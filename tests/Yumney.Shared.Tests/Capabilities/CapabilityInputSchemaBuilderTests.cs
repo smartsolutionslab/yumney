@@ -18,7 +18,10 @@ public class CapabilityInputSchemaBuilderTests
 
 	public enum TestMealType
 	{
+		/// <summary>Morning meal.</summary>
 		Breakfast,
+
+		/// <summary>Evening meal.</summary>
 		Dinner,
 	}
 
