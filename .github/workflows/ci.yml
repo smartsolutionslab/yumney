@@ -28,6 +28,7 @@ jobs:
       run_integration: ${{ steps.affected.outputs.run_integration }}
       frontend_affected: ${{ steps.affected.outputs.frontend_affected }}
       changed_csharp: ${{ steps.affected.outputs.changed_csharp }}
+      coverage_assemblies: ${{ steps.affected.outputs.coverage_assemblies }}
 
     steps:
       - uses: actions/checkout@v6
@@ -188,6 +189,8 @@ jobs:
           merge-multiple: true
 
       - name: Enforce thresholds
+        env:
+          COVERAGE_ASSEMBLIES: ${{ needs.changes.outputs.coverage_assemblies }}
         run: python3 scripts/check-coverage-thresholds.py
 
   frontend-quality:
