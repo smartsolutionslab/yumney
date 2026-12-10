@@ -173,7 +173,7 @@ public class CapabilityToolRegistrationTests
 	[Fact]
 	public void BuildTools_DescriptorWithInputSchema_PublishesSchema()
 	{
-		var inputSchema = JsonDocument.Parse("""{"type":"object","properties":{"day":{"type":"string"}},"required":["day"]}""").RootElement.Clone();
+		var inputSchema = JsonElement.Parse("""{"type":"object","properties":{"day":{"type":"string"}},"required":["day"]}""");
 		var registry = new AggregatedCapabilityRegistry();
 		registry.SetManifest("mealplan-api", new CapabilityManifest(
 			"mealplan-api",

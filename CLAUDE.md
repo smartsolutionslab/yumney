@@ -14,7 +14,7 @@ Each module ships its own ASP.NET Core host (`Yumney.{Module}.Api`). They run as
 
 The "monolith" framing is intentional: modules share the same repo, the same release pipeline, and the same Aspire deployment unit. Each module owns its own database; cross-module communication is the consumer-defined-contracts / integration-events pattern documented below — never direct DbContext access. See [docs/adr/0001-persistence-paradigm-per-aggregate.md](docs/adr/0001-persistence-paradigm-per-aggregate.md) for the rationale on why Shopping is event-sourced while the rest stay state-based.
 
-- **Backend:** ASP.NET Core 10, Minimal APIs, Clean Architecture, .NET Aspire
+- **Backend:** ASP.NET Core 11, Minimal APIs, Clean Architecture, .NET Aspire
 - **Frontend:** Angular 19+ Micro-Frontends (Native Federation), Nx Monorepo
 - **Database:** PostgreSQL 16 (EF Core, Code-First)
 - **LLM:** Microsoft.Extensions.AI `IChatClient` via Aspire client integrations (OpenAI, Ollama); JSON-schema structured output; in-app chat tools as `AIFunction`s
