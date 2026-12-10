@@ -10,6 +10,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- ModelContextProtocol is centrally pinned to 1.x for Aspire and transitive pinning
+         applies that pin here too. The MCP server runs on 2.x (see Directory.Packages.props). -->
+    <PackageReference Include="ModelContextProtocol" VersionOverride="2.3.0" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
