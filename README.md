@@ -8,7 +8,7 @@ Yumney is a Progressive Web App that extracts recipes from any URL using LLM, ge
 
 | Area | Technology |
 |------|-----------|
-| Backend | ASP.NET Core 10, Minimal APIs, Clean Architecture |
+| Backend | ASP.NET Core 11, Minimal APIs, Clean Architecture |
 | Frontend | Angular 19+, Micro-Frontends (Native Federation), Nx Monorepo |
 | Database | PostgreSQL 16 (EF Core, Code-First) |
 | LLM | Microsoft.Extensions.AI `IChatClient` (OpenAI or any OpenAI-compatible API, Ollama) |
@@ -29,7 +29,7 @@ Yumney is a Progressive Web App that extracts recipes from any URL using LLM, ge
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 22+](https://nodejs.org/)
 - [Yarn](https://yarnpkg.com/)
 - [Docker](https://docker.com/) (required -- Aspire runs PostgreSQL, Redis, Keycloak, Mailpit and optionally Ollama via containers)

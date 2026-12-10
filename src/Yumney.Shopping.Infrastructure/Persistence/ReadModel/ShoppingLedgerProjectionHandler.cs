@@ -94,7 +94,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 				},
 				cancellationToken);
 
-		await context.Database.ExecuteSqlInterpolatedAsync(
+		await context.Database.ExecuteSqlAsync(
 			$"""
 			UPDATE "ShoppingListReadItems"
 			SET "SourcesJson" = "SourcesJson" || {sourcesJson}::jsonb

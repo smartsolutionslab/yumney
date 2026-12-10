@@ -234,7 +234,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 		var dayName = slot.DayName;
 		var mealTypeName = slot.MealTypeName;
 
-		return context.Database.ExecuteSqlInterpolatedAsync(
+		return context.Database.ExecuteSqlAsync(
 			$@"INSERT INTO ""MealPlanSlotReadItems""
 				(""Id"", ""OwnerId"", ""Week"", ""Day"", ""MealType"", ""ContentType"", ""Servings"", ""State"", ""LastUpdated"")
 			   VALUES ({newId}, {ownerValue}, {weekValue}, {dayName}, {mealTypeName}, {emptyContent}, {defaultServings}, {plannedState}, {now})

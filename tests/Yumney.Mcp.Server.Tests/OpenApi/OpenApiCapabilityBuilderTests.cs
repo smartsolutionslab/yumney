@@ -192,5 +192,5 @@ public class OpenApiCapabilityBuilderTests
 	}
 
 	private static JsonElement Schema(string properties, string required) =>
-		JsonDocument.Parse($$"""{"type":"object","properties":{{properties}},"required":{{required}}}""").RootElement.Clone();
+		JsonElement.Parse($$"""{"type":"object","properties":{{properties}},"required":{{required}}}""");
 }
