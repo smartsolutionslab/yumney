@@ -79,7 +79,7 @@ jobs:
           fi
 
   backend-test:
-    name: "Test ${{ matrix.project.name }}"
+    name: "Test ${{ matrix.group.name }}"
     needs: changes
     if: needs.changes.outputs.backend_has_tests == 'true'
     runs-on: ubuntu-24.04
@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: ${{ fromJSON(needs.changes.outputs.backend_matrix) }}
+        group: ${{ fromJSON(needs.changes.outputs.backend_matrix) }}
 
     steps:
       - uses: actions/checkout@v6
@@ -108,21 +108,28 @@ jobs:
       - name: Install Aspire workload
         run: dotnet workload install aspire
 
-      - name: Restore
-        run: dotnet restore ${{ matrix.project.path }}
-
-      - name: Build
-        run: dotnet build ${{ matrix.project.path }} --no-restore --configuration Release
-
-      - name: Test
-        run: >-
-          dotnet test ${{ matrix.project.path }} --no-build --configuration Release
-          --collect:"XPlat Code Coverage" --results-directory ./coverage --settings coverlet.runsettings
+      - name: Build and test
+        # Projects in a group share most dependencies, so the incremental build
+        # compiles them once. Every project runs even after a failure, and the
+        # step fails at the end if any of them did.
+        env:
+          PROJECTS: ${{ matrix.group.projects }}
+        run: |
+          read -r -a projects <<< "$PROJECTS"
+          status=0
+          for project in "${projects[@]}"; do
+            echo "::group::$project"
+            dotnet test "$project" --configuration Release \
+              --collect:"XPlat Code Coverage" --results-directory ./coverage --settings coverlet.runsettings || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
 
       - name: Upload coverage
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-${{ matrix.project.name }}
+          name: coverage-${{ matrix.group.name }}
           path: ./coverage
           if-no-files-found: ignore
 
