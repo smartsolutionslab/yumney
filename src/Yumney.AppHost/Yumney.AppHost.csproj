@@ -6,10 +6,11 @@
     <IsAspireHost>true</IsAspireHost>
     <UserSecretsId>yumney-apphost</UserSecretsId>
     <!-- Aspire 17 staged migration: Aspire.AppHost.Sdk (ASPIRE012) and AddProject<T>
-         (CS0618) are obsolete but still supported. They stay warnings, not errors,
-         until the AppHost moves to Microsoft.NET.Sdk + AddDotnetProject. See
+         (CS0618) are obsolete but still supported. Suppressed here, in the AppHost only,
+         until it moves to Microsoft.NET.Sdk + AddDotnetProject; left as warnings they
+         fail the dotnet format check in CI. See
          https://aspire.dev/whats-new/upgrade-aspire/ (project resource v2). -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0618;ASPIRE012</WarningsNotAsErrors>
+    <NoWarn>$(NoWarn);CS0618;ASPIRE012</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
