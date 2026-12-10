@@ -13,10 +13,124 @@ env:
   DOTNET_VERSION: '10.0.x'
   NODE_VERSION: '22'
 
+# Pull requests only build and test what changed (plus everything that depends
+# on it). Pushes and workflow_call runs (deploy) select the full set, because
+# the deploy job consumes the complete frontend-dist artifact.
 jobs:
-  backend:
-    name: Backend (Build + Test)
-    runs-on: ubuntu-latest
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend_matrix: ${{ steps.affected.outputs.backend_matrix }}
+      backend_has_tests: ${{ steps.affected.outputs.backend_has_tests }}
+      backend_affected: ${{ steps.affected.outputs.backend_affected }}
+      run_integration: ${{ steps.affected.outputs.run_integration }}
+      frontend_affected: ${{ steps.affected.outputs.frontend_affected }}
+      changed_csharp: ${{ steps.affected.outputs.changed_csharp }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select affected projects
+        id: affected
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci-affected.py --base "$BASE_SHA" --head "${HEAD_SHA:-HEAD}"
+
+  format:
+    name: Check C# formatting
+    needs: changes
+    if: needs.changes.outputs.changed_csharp != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore Yumney.slnx
+
+      - name: Check formatting
+        env:
+          CHANGED_CSHARP: ${{ needs.changes.outputs.changed_csharp }}
+        run: |
+          if [ "$CHANGED_CSHARP" = "ALL" ]; then
+            dotnet format Yumney.slnx --verify-no-changes --no-restore
+          else
+            read -r -a changed_files <<< "$CHANGED_CSHARP"
+            dotnet format Yumney.slnx --verify-no-changes --no-restore --include "${changed_files[@]}"
+          fi
+
+  backend-test:
+    name: "Test ${{ matrix.project.name }}"
+    needs: changes
+    if: needs.changes.outputs.backend_has_tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.backend_matrix) }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Install Aspire workload
+        run: dotnet workload install aspire
+
+      - name: Restore
+        run: dotnet restore ${{ matrix.project.path }}
+
+      - name: Build
+        run: dotnet build ${{ matrix.project.path }} --no-restore --configuration Release
+
+      - name: Test
+        run: >-
+          dotnet test ${{ matrix.project.path }} --no-build --configuration Release
+          --collect:"XPlat Code Coverage" --results-directory ./coverage --settings coverlet.runsettings
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.project.name }}
+          path: ./coverage
+          if-no-files-found: ignore
+
+  integration:
+    name: Integration Tests
+    needs: changes
+    if: needs.changes.outputs.run_integration == 'true'
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -39,41 +153,54 @@ jobs:
         run: dotnet workload install aspire
 
       - name: Restore
-        run: dotnet restore Yumney.slnx
-
-      - name: Check formatting
-        run: dotnet format Yumney.slnx --verify-no-changes
+        run: dotnet restore tests/Yumney.Integration.Tests/Yumney.Integration.Tests.csproj
 
       - name: Build
-        run: dotnet build Yumney.slnx --no-restore --configuration Release
+        run: dotnet build tests/Yumney.Integration.Tests/Yumney.Integration.Tests.csproj --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test Yumney.slnx --no-build --configuration Release --filter "FullyQualifiedName!~SmartSolutionsLab.Yumney.Integration.Tests" --collect:"XPlat Code Coverage" --results-directory ./coverage --settings coverlet.runsettings
-
-      - name: Integration Tests
         run: dotnet test tests/Yumney.Integration.Tests/Yumney.Integration.Tests.csproj --no-build --configuration Release
 
-      - name: Upload coverage
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-coverage
-          path: ./coverage
-
-      - name: Enforce CLAUDE.md coverage thresholds
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'coverage-exempt') }}
-        run: python3 scripts/check-coverage-thresholds.py
-
-  frontend:
-    name: Frontend (Build + Test)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    defaults:
-      run:
-        working-directory: client
+  backend-coverage:
+    name: Enforce CLAUDE.md coverage thresholds
+    needs: [changes, backend-test]
+    if: >-
+      needs.changes.outputs.backend_has_tests == 'true' &&
+      !contains(github.event.pull_request.labels.*.name, 'coverage-exempt')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v6
+
+      - name: Download coverage from all test projects
+        uses: actions/download-artifact@v5
+        with:
+          pattern: coverage-*
+          path: coverage
+          merge-multiple: true
+
+      - name: Enforce thresholds
+        run: python3 scripts/check-coverage-thresholds.py
+
+  frontend-quality:
+    name: Frontend (Lint + Typecheck + Format)
+    needs: changes
+    if: needs.changes.outputs.frontend_affected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      NX_BASE: ${{ github.event.pull_request.base.sha }}
+      NX_HEAD: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -81,26 +208,14 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install Yarn
-        # Pre-activate the pinned Yarn before any later step shells out to
-        # `yarn`. Newer Corepack versions print a "Corepack is about to
-        # download..." banner on first invocation that races with the
-        # cacheFolder lookup, returning an empty value and tripping the
-        # downstream actions/cache `Input required and not supplied: path`
-        # error. Setting COREPACK_ENABLE_DOWNLOAD_PROMPT=0 suppresses the
-        # banner; explicitly preparing yarn here guarantees subsequent
-        # `yarn` calls are warm.
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        # Pre-activate the pinned Yarn so later `yarn` calls don't race Corepack's
+        # first-run download banner (COREPACK_ENABLE_DOWNLOAD_PROMPT=0 above).
         run: |
           corepack enable
           corepack prepare --activate
           yarn --version
 
       - name: Cache Yarn
-        # The cache folder is Yarn 4's default (`.yarn/cache` next to the
-        # lockfile) — pin it directly instead of fishing it out of
-        # `yarn config get cacheFolder`, which has been intermittently
-        # empty under newer Corepack.
         uses: actions/cache@v4
         with:
           path: client/.yarn/cache
@@ -109,29 +224,124 @@ jobs:
             yarn-${{ runner.os }}-
 
       - name: Install dependencies
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
         run: yarn install --immutable
 
       - name: Verify i18n in sync
         run: yarn sync:i18n:check
 
-      - name: Lint
-        run: yarn nx run-many -t lint
-
-      - name: Typecheck
-        run: yarn nx run-many -t typecheck
-
       - name: Check formatting
         run: yarn prettier --check "**/*.{ts,html,scss,json}"
 
+      - name: Lint and typecheck
+        run: |
+          if [ -n "$NX_BASE" ]; then
+            yarn nx affected -t lint typecheck --base="$NX_BASE" --head="$NX_HEAD" --parallel=4
+          else
+            yarn nx run-many -t lint typecheck --parallel=4
+          fi
+
+  frontend-test:
+    name: Frontend (Test)
+    needs: changes
+    if: needs.changes.outputs.frontend_affected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      NX_BASE: ${{ github.event.pull_request.base.sha }}
+      NX_HEAD: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Yarn
+        run: |
+          corepack enable
+          corepack prepare --activate
+          yarn --version
+
+      - name: Cache Yarn
+        uses: actions/cache@v4
+        with:
+          path: client/.yarn/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
+          restore-keys: |
+            yarn-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
       - name: Test
-        run: yarn nx run-many -t test --coverage
+        run: |
+          if [ -n "$NX_BASE" ]; then
+            yarn nx affected -t test --coverage --base="$NX_BASE" --head="$NX_HEAD" --parallel=4
+          else
+            yarn nx run-many -t test --coverage --parallel=4
+          fi
+
+  frontend-build:
+    name: Frontend (Build)
+    needs: changes
+    if: needs.changes.outputs.frontend_affected == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      NX_BASE: ${{ github.event.pull_request.base.sha }}
+      NX_HEAD: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Yarn
+        run: |
+          corepack enable
+          corepack prepare --activate
+          yarn --version
+
+      - name: Cache Yarn
+        uses: actions/cache@v4
+        with:
+          path: client/.yarn/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
+          restore-keys: |
+            yarn-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: yarn install --immutable
 
       - name: Build
-        run: yarn build:all
+        run: |
+          if [ -n "$NX_BASE" ]; then
+            node scripts/generate-validation-constants.mjs
+            yarn nx affected -t build --base="$NX_BASE" --head="$NX_HEAD" --parallel=4
+          else
+            yarn build:all
+          fi
 
       - name: Upload frontend dist
+        # Only deploy runs need the full bundle; PR builds just verify it compiles.
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
@@ -140,7 +350,7 @@ jobs:
 
   commitlint:
     name: Commit Messages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request'
 
     steps:

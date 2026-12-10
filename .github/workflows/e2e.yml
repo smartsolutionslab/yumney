@@ -18,7 +18,7 @@ env:
 jobs:
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       # Opt the AppHost into E2E mode — skips persistent volumes, pgAdmin,
