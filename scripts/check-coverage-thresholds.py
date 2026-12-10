@@ -15,6 +15,13 @@ Naive summing (the original implementation) inflates the denominator by
 N (number of test projects), producing artificially low percentages
 that the gate rejects even when real coverage is high.
 
+On a pull request CI runs only the test projects affected by the change.
+An assembly that did not change can still show up in the reports, loaded
+by an affected test project but without its own tests having run, so its
+percentage is meaningless. COVERAGE_ASSEMBLIES (space-separated assembly
+names, written by scripts/ci-affected.py) limits the gate to assemblies
+whose complete test set ran. Unset, empty or "ALL" judges everything.
+
 Exit codes:
   0 — every blocking threshold met (warnings may still be printed)
   1 — at least one blocking threshold missed
@@ -28,6 +35,9 @@ CLAUDE.md table:
   Components      70%   warn  (frontend, enforced via Vitest configs, not here)
 """
 
+from __future__ import annotations
+
+import os
 import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -54,6 +64,14 @@ EXEMPTIONS: dict[str, str] = {
     "Yumney.Shared.Events.InProcess": "In-process bus + dispatcher — currently 74.5%, exercised end-to-end by per-module Application.Tests and Integration.Tests. Uplift tracked under #464 follow-up.",
     "Yumney.Shared.Persistence": "EventStoreBase + Inbox + outbox-aware DbContext registration — currently 80.7%, exercised end-to-end by Integration.Tests (ShoppingEventStoreTests, OutboxDeliveryTests). Uplift tracked under #464 follow-up.",
 }
+
+
+def judged_assemblies() -> set[str] | None:
+    """Assemblies the gate may judge; None means all of them."""
+    value = os.environ.get("COVERAGE_ASSEMBLIES", "").strip()
+    if not value or value == "ALL":
+        return None
+    return set(value.split())
 
 
 def main() -> int:
@@ -102,10 +120,15 @@ def main() -> int:
     failures: list[str] = []
     warnings: list[str] = []
     exempted: list[str] = []
+    skipped: list[str] = []
+    judged = judged_assemblies()
 
     for name in sorted(coverable):
         total = coverable[name]
         if total == 0:
+            continue
+        if judged is not None and name not in judged:
+            skipped.append(name)
             continue
         pct = covered[name] / total * 100
         for pattern, threshold, blocking in THRESHOLDS:
@@ -119,6 +142,9 @@ def main() -> int:
                     else:
                         warnings.append(line)
                 break
+
+    if skipped:
+        print(f"SKIP {len(skipped)} unaffected assemblies (their tests did not run): {', '.join(skipped)}")
 
     if exempted:
         print("EXEMPT coverage shortfalls allow-listed for uplift:")

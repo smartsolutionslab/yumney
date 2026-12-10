@@ -6,7 +6,10 @@ A project is *affected* when it changed or when a project it references
 (transitively) changed. Test projects that are affected become the CI
 matrix, grouped per module so a full run stays at a handful of jobs;
 the Integration test project runs whenever any src project is
-affected. Changes to repo-wide build inputs (props, global.json, the
+affected. The affected src projects are also the only assemblies the
+coverage gate may judge: every test project that references them runs,
+so their coverage is complete, while an unaffected assembly that is
+merely loaded by one of those test projects shows partial coverage. Changes to repo-wide build inputs (props, global.json, the
 solution file, CI itself) mark everything as affected.
 
 Without a base revision (push, workflow_call, manual runs) the full set
@@ -128,11 +131,13 @@ def select(base: str, head: str) -> dict[str, object]:
         reason = "full run (no base revision)"
         frontend_affected = True
         changed_csharp = "ALL"
+        full_run = True
     else:
         files = changed_files(base, head)
         frontend_affected = any(file.startswith("client/") for file in files) or is_global(files)
         changed_csharp = " ".join(file for file in files if file.endswith(".cs") and Path(file).exists())
-        if is_global(files):
+        full_run = is_global(files)
+        if full_run:
             affected = set(projects)
             reason = "global build input changed"
             changed_csharp = "ALL"
@@ -154,6 +159,9 @@ def select(base: str, head: str) -> dict[str, object]:
         groups.setdefault(test_group(project), []).append(project)
     matrix = [{"name": name, "projects": " ".join(paths)} for name, paths in sorted(groups.items())]
     run_integration = INTEGRATION_PROJECT in affected or any(p.startswith("src/") for p in affected)
+    coverage_assemblies = "ALL" if full_run else " ".join(
+        sorted(Path(project).stem for project in affected if project.startswith("src/"))
+    )
 
     return {
         "reason": reason,
@@ -162,6 +170,7 @@ def select(base: str, head: str) -> dict[str, object]:
         "run_integration": run_integration,
         "frontend_affected": frontend_affected,
         "changed_csharp": changed_csharp,
+        "coverage_assemblies": coverage_assemblies,
         "affected_projects": sorted(affected),
     }
 
@@ -175,6 +184,7 @@ def write_outputs(result: dict[str, object]) -> None:
         "run_integration": "true" if result["run_integration"] else "false",
         "frontend_affected": "true" if result["frontend_affected"] else "false",
         "changed_csharp": str(result["changed_csharp"]),
+        "coverage_assemblies": str(result["coverage_assemblies"]),
     }
     if output_path:
         with open(output_path, "a", encoding="utf-8") as handle:
