@@ -15,6 +15,9 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <!-- ModelContextProtocol is centrally pinned to 1.x for Aspire and transitive pinning
+         applies that pin here too. The MCP server runs on 2.x (see Directory.Packages.props). -->
+    <PackageReference Include="ModelContextProtocol" VersionOverride="2.3.0" />
     <PackageReference Include="RedisRateLimiting" />
   </ItemGroup>
 
