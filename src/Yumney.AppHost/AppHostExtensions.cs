@@ -8,6 +8,9 @@ namespace SmartSolutionsLab.Yumney.AppHost;
 
 internal static class AppHostExtensions
 {
+	/// <summary>Fixed local port of the gateway, the public entry point in run mode.</summary>
+	public const int GatewayPort = 5100;
+
 	public static IResourceBuilder<ProjectResource> AsYumneyApi(
 		this IResourceBuilder<ProjectResource> api,
 		AppHostOptions options,
@@ -120,10 +123,12 @@ internal static class AppHostExtensions
 		var http = context.Urls.FirstOrDefault(url => url.Endpoint?.EndpointName == "http");
 		if (http is null) return;
 
+		// Scalar is linked through the gateway, not the module port: Keycloak only
+		// answers the token request with CORS headers for the gateway origin, so the
+		// "Authorize" flow fails on the module's own (random) port.
 		context.Urls.Add(new ResourceUrlAnnotation
 		{
-			Url = $"{http.Url.TrimEnd('/')}/scalar/v1",
-			Endpoint = http.Endpoint,
+			Url = ApiDocsRoutes.ScalarUrl(context.Resource.Name),
 			DisplayText = "Scalar",
 		});
 		context.Urls.Add(new ResourceUrlAnnotation

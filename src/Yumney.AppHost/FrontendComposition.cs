@@ -24,7 +24,7 @@ internal static class FrontendComposition
 		var shell = AddMfes(builder, options);
 
 		var gateway = builder.AddProject<Projects.Yumney_Gateway>("yumney-gateway")
-			.WithHttpEndpoint(port: 5100)
+			.WithHttpEndpoint(port: AppHostExtensions.GatewayPort)
 			.WithReference(recipesApi)
 			.WithReference(shoppingApi)
 			.WithReference(usersApi)
@@ -32,7 +32,8 @@ internal static class FrontendComposition
 			.WithReference(mcpServer)
 			.WithReference(shell)
 			.WithReference(keycloak)
-			.WaitFor(keycloak);
+			.WaitFor(keycloak)
+			.WithApiDocsRoutes(recipesApi, shoppingApi, usersApi, mealplanApi);
 
 		// MCP's OAuth challenge advertises the public discovery URL via
 		// resource_metadata. Without this env var it would build the URL
