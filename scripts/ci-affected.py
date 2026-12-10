@@ -4,7 +4,8 @@ Decides which backend projects CI has to build and test.
 
 A project is *affected* when it changed or when a project it references
 (transitively) changed. Test projects that are affected become the CI
-matrix; the Integration test project runs whenever any src project is
+matrix, grouped per module so a full run stays at a handful of jobs;
+the Integration test project runs whenever any src project is
 affected. Changes to repo-wide build inputs (props, global.json, the
 solution file, CI itself) mark everything as affected.
 
@@ -90,6 +91,12 @@ def is_test_project(project: str) -> bool:
     return project.startswith("tests/") and Path(project).stem.endswith(".Tests")
 
 
+def test_group(project: str) -> str:
+    """Matrix group for a test project: its module (Yumney.<Module>.*), with cross-cutting suites in Platform."""
+    module = Path(project).stem.split(".")[1]
+    return "Platform" if module in ("Architecture", "Mcp") else module
+
+
 def is_global(files: list[str]) -> bool:
     return any(file in GLOBAL_TRIGGERS or file.startswith(".github/workflows/") for file in files)
 
@@ -142,7 +149,10 @@ def select(base: str, head: str) -> dict[str, object]:
         project for project in affected
         if is_test_project(project) and project != INTEGRATION_PROJECT
     )
-    matrix = [{"name": Path(project).stem, "path": project} for project in test_projects]
+    groups: dict[str, list[str]] = {}
+    for project in test_projects:
+        groups.setdefault(test_group(project), []).append(project)
+    matrix = [{"name": name, "projects": " ".join(paths)} for name, paths in sorted(groups.items())]
     run_integration = INTEGRATION_PROJECT in affected or any(p.startswith("src/") for p in affected)
 
     return {
