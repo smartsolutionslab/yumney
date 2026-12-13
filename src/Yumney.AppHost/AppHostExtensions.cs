@@ -1,6 +1,7 @@
 using System.Globalization;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Azure;
+using Aspire.Hosting.Dotnet;
 using Azure.Provisioning.AppContainers;
 using SmartSolutionsLab.Yumney.AppHost.Options;
 
@@ -11,14 +12,14 @@ internal static class AppHostExtensions
 	/// <summary>Fixed local port of the gateway, the public entry point in run mode.</summary>
 	public const int GatewayPort = 5100;
 
-	public static IResourceBuilder<ProjectResource> AsYumneyApi(
-		this IResourceBuilder<ProjectResource> api,
+	public static IResourceBuilder<DotnetProjectResource> AsYumneyApi(
+		this IResourceBuilder<DotnetProjectResource> api,
 		AppHostOptions options,
 		IResourceBuilder<IResourceWithConnectionString> database,
 		IResourceBuilder<KeycloakResource> keycloak,
 		IResourceBuilder<IResourceWithConnectionString> redis,
 		IResourceBuilder<IResourceWithConnectionString> messaging,
-		IResourceBuilder<ProjectResource> migrationRunner)
+		IResourceBuilder<DotnetProjectResource> migrationRunner)
 	{
 		var configured = api
 			.WithHttpEndpoint()
@@ -64,7 +65,7 @@ internal static class AppHostExtensions
 		return new LlmResources(openAiModel, options.LlmProvider, WaitForModel: false, OpenAiHostSettings(options));
 	}
 
-	public static IResourceBuilder<ProjectResource> WithLlmProvider(this IResourceBuilder<ProjectResource> builder, LlmResources llm)
+	public static IResourceBuilder<DotnetProjectResource> WithLlmProvider(this IResourceBuilder<DotnetProjectResource> builder, LlmResources llm)
 	{
 		if (llm.ChatModel is not { } chatModel) return builder;
 
@@ -87,8 +88,8 @@ internal static class AppHostExtensions
 		return builder;
 	}
 
-	public static IResourceBuilder<ProjectResource> PublishAsScaledContainerApp(
-		this IResourceBuilder<ProjectResource> project,
+	public static IResourceBuilder<DotnetProjectResource> PublishAsScaledContainerApp(
+		this IResourceBuilder<DotnetProjectResource> project,
 		int min,
 		int max,
 		int? concurrentRequests = null) =>

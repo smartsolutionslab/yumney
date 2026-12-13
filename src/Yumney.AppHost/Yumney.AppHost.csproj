@@ -1,30 +1,15 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.1">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <IsAspireHost>true</IsAspireHost>
     <UserSecretsId>yumney-apphost</UserSecretsId>
-    <!-- Aspire 17 staged migration: Aspire.AppHost.Sdk (ASPIRE012) and AddProject<T>
-         (CS0618) are obsolete but still supported. Suppressed here, in the AppHost only,
-         until it moves to Microsoft.NET.Sdk + AddDotnetProject; left as warnings they
-         fail the dotnet format check in CI. See
-         https://aspire.dev/whats-new/upgrade-aspire/ (project resource v2). -->
-    <NoWarn>$(NoWarn);CS0618;ASPIRE012</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Yumney.Recipes.Api\Yumney.Recipes.Api.csproj" />
-    <ProjectReference Include="..\Yumney.Shopping.Api\Yumney.Shopping.Api.csproj" />
-    <ProjectReference Include="..\Yumney.Users.Api\Yumney.Users.Api.csproj" />
-    <ProjectReference Include="..\Yumney.MealPlan.Api\Yumney.MealPlan.Api.csproj" />
-    <ProjectReference Include="..\Yumney.Gateway\Yumney.Gateway.csproj" />
-    <ProjectReference Include="..\Yumney.Mcp.Server\Yumney.Mcp.Server.csproj" />
-    <ProjectReference Include="..\Yumney.MigrationRunner\Yumney.MigrationRunner.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.Browsers" />
     <PackageReference Include="Aspire.Hosting.Keycloak" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />

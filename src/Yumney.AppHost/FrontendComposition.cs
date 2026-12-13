@@ -1,3 +1,4 @@
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
 using Aspire.Hosting.Yarp;
 using SmartSolutionsLab.Yumney.AppHost.Options;
@@ -14,16 +15,16 @@ internal static class FrontendComposition
 	public static IDistributedApplicationBuilder AddRunModeFrontend(
 		this IDistributedApplicationBuilder builder,
 		AppHostOptions options,
-		IResourceBuilder<ProjectResource> recipesApi,
-		IResourceBuilder<ProjectResource> shoppingApi,
-		IResourceBuilder<ProjectResource> usersApi,
-		IResourceBuilder<ProjectResource> mealplanApi,
-		IResourceBuilder<ProjectResource> mcpServer,
+		IResourceBuilder<DotnetProjectResource> recipesApi,
+		IResourceBuilder<DotnetProjectResource> shoppingApi,
+		IResourceBuilder<DotnetProjectResource> usersApi,
+		IResourceBuilder<DotnetProjectResource> mealplanApi,
+		IResourceBuilder<DotnetProjectResource> mcpServer,
 		IResourceBuilder<KeycloakResource> keycloak)
 	{
 		var shell = AddMfes(builder, options);
 
-		var gateway = builder.AddProject<Projects.Yumney_Gateway>("yumney-gateway")
+		var gateway = builder.AddDotnetProject("yumney-gateway", "../Yumney.Gateway/Yumney.Gateway.csproj")
 			.WithHttpEndpoint(port: AppHostExtensions.GatewayPort)
 			.WithReference(recipesApi)
 			.WithReference(shoppingApi)
@@ -51,11 +52,11 @@ internal static class FrontendComposition
 	// resource well-known path.
 	public static IDistributedApplicationBuilder AddPublishModeFrontend(
 		this IDistributedApplicationBuilder builder,
-		IResourceBuilder<ProjectResource> recipesApi,
-		IResourceBuilder<ProjectResource> shoppingApi,
-		IResourceBuilder<ProjectResource> usersApi,
-		IResourceBuilder<ProjectResource> mealplanApi,
-		IResourceBuilder<ProjectResource> mcpServer)
+		IResourceBuilder<DotnetProjectResource> recipesApi,
+		IResourceBuilder<DotnetProjectResource> shoppingApi,
+		IResourceBuilder<DotnetProjectResource> usersApi,
+		IResourceBuilder<DotnetProjectResource> mealplanApi,
+		IResourceBuilder<DotnetProjectResource> mcpServer)
 	{
 		var frontend = builder
 			.AddDockerfile("yumney-frontend", "../../client", "docker/Dockerfile")

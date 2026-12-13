@@ -1,3 +1,5 @@
+using Aspire.Hosting.Dotnet;
+
 namespace SmartSolutionsLab.Yumney.AppHost;
 
 // Run mode only: exposes each module's Scalar UI and OpenAPI document through
@@ -15,9 +17,9 @@ internal static class ApiDocsRoutes
 	public static string ScalarUrl(string apiResourceName) =>
 		$"http://localhost:{AppHostExtensions.GatewayPort}{PathPrefix(apiResourceName)}/scalar/v1";
 
-	public static IResourceBuilder<ProjectResource> WithApiDocsRoutes(
-		this IResourceBuilder<ProjectResource> gateway,
-		params IResourceBuilder<ProjectResource>[] apis)
+	public static IResourceBuilder<DotnetProjectResource> WithApiDocsRoutes(
+		this IResourceBuilder<DotnetProjectResource> gateway,
+		params IResourceBuilder<DotnetProjectResource>[] apis)
 	{
 		foreach (var api in apis)
 		{

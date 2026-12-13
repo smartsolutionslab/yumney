@@ -8,6 +8,7 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!-- Aspire -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <!-- Aspire.Hosting.Browsers / .Keycloak / Aspire.Keycloak.Authentication
          have no GA on NuGet — every published version is a -preview.1.X.Y.
          Stay on the matched 17.0.1 preview revision that the rest of the
