@@ -17,24 +17,24 @@ public sealed partial class KeycloakAdminService
 
 		var url = $"/admin/realms/{options.Value.Realm}/users/{keycloakUserId.Value}";
 
-		var response = await SendAuthenticatedAsync(
+		var sent = await SendAuthenticatedAsync(
 			HttpMethod.Delete, url, null, "delete_user", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
-		if (response.IsFailure)
+		if (sent is not HttpResponseMessage response)
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, response.Error!.Message);
-			return Result.Failure(response.Error!);
+			activity?.SetStatus(ActivityStatusCode.Error, sent.AsError().Message);
+			return sent.AsError();
 		}
 
 		// 404 means the user is already gone — treat as success so the call is idempotent.
-		if (response.Value.IsSuccessStatusCode || response.Value.StatusCode == HttpStatusCode.NotFound)
+		if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
 		{
 			activity?.SetStatus(ActivityStatusCode.Ok);
 			return Result.Success();
 		}
 
-		var body = await response.Value.Content.ReadAsStringAsync(cancellationToken);
-		activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.Value.StatusCode}");
-		LogDeleteUserFailed(response.Value.StatusCode, body);
+		var body = await response.Content.ReadAsStringAsync(cancellationToken);
+		activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
+		LogDeleteUserFailed(response.StatusCode, body);
 		return Result.Failure(VerificationErrors.IdentityProviderUnavailable);
 	}
 

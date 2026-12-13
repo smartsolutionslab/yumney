@@ -36,8 +36,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.NoIngredients);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.NoIngredients);
 		await suggestionService.DidNotReceiveWithAnyArgs().SuggestAsync(default!, default, default!, default);
 	}
 
@@ -146,8 +145,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.SuggestionFailed);
 	}
 
 	[Fact]
@@ -168,8 +166,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().ContainSingle().Which.Title.Should().Be("Apple Pie");
+		result.ShouldSucceed().Should().ContainSingle().Which.Title.Should().Be("Apple Pie");
 	}
 
 	[Fact]

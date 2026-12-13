@@ -40,9 +40,9 @@ public sealed class GetCookableRecipesTool(
 	{
 		var paging = PagingOptions.From(1, defaultPageSize);
 		var result = await handler.HandleAsync(new GetCookableRecipesQuery(paging, fullMatchOnly), cancellationToken);
-		if (result.IsFailure) return [];
+		if (result is not PagedResult<CookableRecipeDto> page) return [];
 
-		List<CookableRecipeChatHit> hits = [.. result.Value.Items.Select(item => item.ToChatHit())];
+		List<CookableRecipeChatHit> hits = [.. page.Items.Select(item => item.ToChatHit())];
 
 		foreach (var hit in hits)
 		{

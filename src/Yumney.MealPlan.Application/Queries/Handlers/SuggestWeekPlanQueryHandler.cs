@@ -43,8 +43,8 @@ public sealed class SuggestWeekPlanQueryHandler(
 			dietaryProfile,
 			cancellationToken);
 
-		if (entries.IsFailure) return entries.Error!;
+		if (entries is not IReadOnlyList<WeekSuggestionEntryDto> suggestedEntries) return entries.AsError();
 
-		return Result<WeekSuggestionDto>.Success(new WeekSuggestionDto(query.Week.ToString(), entries.Value!));
+		return new WeekSuggestionDto(query.Week.ToString(), suggestedEntries);
 	}
 }

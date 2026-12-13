@@ -57,8 +57,7 @@ public class ChangeItemCategoryCommandHandlerTests
 		var result = await handler.HandleAsync(
 			new ChangeItemCategoryCommand(list.Identifier, itemId, IngredientCategory.Bakery));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(CheckOffItemErrors.AccessDenied);
+		result.ShouldFail().Should().Be(CheckOffItemErrors.AccessDenied);
 		await eventStore.DidNotReceive().SaveAsync(Arg.Any<ShoppingList>(), Arg.Any<CancellationToken>());
 	}
 

@@ -1,3 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- StyleCop.Analyzers 1.2.0-beta.556 does not know C# union declarations: SA1649
+         (file name must match type name) throws "Unhandled declaration kind:
+         UnionDeclaration" and fails the build with AD0001. Switched off for this
+         project only; remove once StyleCop supports unions. -->
+    <NoWarn>$(NoWarn);SA1649</NoWarn>
+  </PropertyGroup>
+
 </Project>

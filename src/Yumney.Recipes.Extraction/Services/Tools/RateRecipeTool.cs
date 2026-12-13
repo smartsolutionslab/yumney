@@ -38,7 +38,7 @@ public sealed class RateRecipeTool(ICommandHandler<RateRecipeCommand, Result> ha
 
 		var command = new RateRecipeCommand(recipe, Rating.From(rating));
 		var result = await handler.HandleAsync(command, cancellationToken);
-		return result.IsSuccess
+		return result is Success
 			? $"Saved your {rating}-star rating."
 			: "Couldn't save the rating — make sure the recipe is in your collection.";
 	}

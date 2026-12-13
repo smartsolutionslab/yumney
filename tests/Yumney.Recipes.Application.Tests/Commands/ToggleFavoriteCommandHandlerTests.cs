@@ -37,8 +37,7 @@ public class ToggleFavoriteCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ToggleFavoriteCommand(recipe.Id));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.IsFavorite.Should().BeTrue();
+		result.ShouldSucceed().IsFavorite.Should().BeTrue();
 	}
 
 	[Fact]
@@ -68,8 +67,7 @@ public class ToggleFavoriteCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ToggleFavoriteCommand(recipe.Id));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.IsFavorite.Should().BeFalse();
+		result.ShouldSucceed().IsFavorite.Should().BeFalse();
 	}
 
 	[Fact]
@@ -109,8 +107,7 @@ public class ToggleFavoriteCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ToggleFavoriteCommand(recipe.Id));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ToggleFavoriteErrors.AccessDenied);
+		result.ShouldFail().Should().Be(ToggleFavoriteErrors.AccessDenied);
 	}
 
 	[Fact]

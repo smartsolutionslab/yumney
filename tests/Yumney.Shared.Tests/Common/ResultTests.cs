@@ -10,79 +10,77 @@ public class ResultTests
 	private static readonly ApiError NotFoundError = new("NOT_FOUND", "Not found", 404);
 
 	[Fact]
-	public void Success_CreatesSuccessfulResult()
+	public void Success_MatchesTheSuccessCase()
 	{
 		var result = Result.Success();
 
-		result.IsSuccess.Should().BeTrue();
-		result.IsFailure.Should().BeFalse();
-		result.Error.Should().BeNull();
+		(result is Success).Should().BeTrue();
 	}
 
 	[Fact]
-	public void Failure_CreatesFailedResult()
+	public void Failure_MatchesTheErrorCase()
 	{
 		var result = Result.Failure(TestError);
 
-		result.IsSuccess.Should().BeFalse();
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(TestError);
+		(result is ApiError error ? error : null).Should().Be(TestError);
 	}
 
 	[Fact]
-	public void GenericSuccess_CreatesSuccessfulResultWithValue()
-	{
-		var result = Result<int>.Success(42);
-
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().Be(42);
-	}
-
-	[Fact]
-	public void GenericFailure_CreatesFailedResult()
-	{
-		var result = Result<int>.Failure(NotFoundError);
-
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(NotFoundError);
-	}
-
-	[Fact]
-	public void GenericFailure_AccessingValue_ThrowsInvalidOperationException()
-	{
-		var result = Result<int>.Failure(NotFoundError);
-
-		var act = () => result.Value;
-
-		act.Should().Throw<InvalidOperationException>();
-	}
-
-	[Fact]
-	public void Failure_WithNullError_ThrowsInvalidOperationException()
+	public void Failure_WithNullError_ThrowsArgumentNullException()
 	{
 		var act = () => Result.Failure(null!);
 
+		act.Should().Throw<ArgumentNullException>();
+	}
+
+	[Fact]
+	public void AsError_FailedResult_ReturnsTheError()
+	{
+		var result = Result.Failure(TestError);
+
+		result.AsError().Should().Be(TestError);
+	}
+
+	[Fact]
+	public void AsError_SuccessfulResult_ThrowsInvalidOperationException()
+	{
+		var result = Result.Success();
+
+		var act = () => result.AsError();
+
 		act.Should().Throw<InvalidOperationException>();
 	}
 
 	[Fact]
-	public void BaseSuccessOfT_CreatesSuccessfulResultWithValue()
+	public void ImplicitConversion_FromApiError_ProducesFailure()
 	{
-		// Result.Success<T>(value) is the static factory on the base class —
-		// equivalent to Result<T>.Success(value) but reachable without the
-		// generic at the call site.
-		var result = Result.Success("hello");
+		Result result = TestError;
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().Be("hello");
+		(result is ApiError).Should().BeTrue();
 	}
 
 	[Fact]
-	public void BaseSuccessOfT_WithNullValue_ThrowsArgumentNullException()
+	public void GenericSuccess_MatchesTheValueCase()
 	{
-		var act = () => Result.Success<string>(null!);
+		var result = Result<int>.Success(42);
 
-		act.Should().Throw<ArgumentNullException>();
+		(result is int value ? value : 0).Should().Be(42);
+	}
+
+	[Fact]
+	public void GenericFailure_MatchesTheErrorCase()
+	{
+		var result = Result<int>.Failure(NotFoundError);
+
+		(result is ApiError error ? error : null).Should().Be(NotFoundError);
+	}
+
+	[Fact]
+	public void GenericFailure_DoesNotMatchTheValueCase()
+	{
+		var result = Result<int>.Failure(NotFoundError);
+
+		(result is int).Should().BeFalse();
 	}
 
 	[Fact]
@@ -94,40 +92,82 @@ public class ResultTests
 	}
 
 	[Fact]
-	public void BaseFailureOfT_CreatesFailedTypedResult()
+	public void GenericFailure_WithNullError_ThrowsArgumentNullException()
 	{
-		// Result.Failure<T>(error) — typed failure factory on the base class.
-		var result = Result.Failure<int>(TestError);
+		var act = () => Result<int>.Failure(null!);
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(TestError);
+		act.Should().Throw<ArgumentNullException>();
 	}
 
 	[Fact]
-	public void ImplicitOperator_FromValue_ProducesSuccess()
+	public void GenericAsError_FailedResult_ReturnsTheError()
+	{
+		var result = Result<int>.Failure(NotFoundError);
+
+		result.AsError().Should().Be(NotFoundError);
+	}
+
+	[Fact]
+	public void GenericAsError_SuccessfulResult_ThrowsInvalidOperationException()
+	{
+		var result = Result<int>.Success(42);
+
+		var act = () => result.AsError();
+
+		act.Should().Throw<InvalidOperationException>();
+	}
+
+	[Fact]
+	public void SuccessOfT_OnTheNonGenericResult_ProducesTypedSuccess()
+	{
+		var result = Result.Success("hello");
+
+		(result is string text ? text : null).Should().Be("hello");
+	}
+
+	[Fact]
+	public void SuccessOfT_WithNullValue_ThrowsArgumentNullException()
+	{
+		var act = () => Result.Success<string>(null!);
+
+		act.Should().Throw<ArgumentNullException>();
+	}
+
+	[Fact]
+	public void FailureOfT_OnTheNonGenericResult_ProducesTypedFailure()
+	{
+		var result = Result.Failure<int>(TestError);
+
+		(result is ApiError error ? error : null).Should().Be(TestError);
+	}
+
+	[Fact]
+	public void ImplicitConversion_FromValue_ProducesSuccess()
 	{
 		Result<int> result = 42;
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().Be(42);
+		(result is int value ? value : 0).Should().Be(42);
 	}
 
 	[Fact]
-	public void ImplicitOperator_FromApiError_ProducesFailure()
+	public void GenericImplicitConversion_FromApiError_ProducesFailure()
 	{
 		Result<int> result = TestError;
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(TestError);
+		(result is ApiError error ? error : null).Should().Be(TestError);
 	}
 
 	[Fact]
-	public void GenericFailure_WithNullError_ThrowsInvalidOperationException()
+	public void Switch_OverBothCases_IsExhaustive()
 	{
-		// Reaches the "failed result must have an error" guard inside the
-		// shared protected ctor via the typed Failure helper.
-		var act = () => Result.Failure<int>(null!);
+		Result<int> result = 42;
 
-		act.Should().Throw<InvalidOperationException>();
+		var described = result switch
+		{
+			int value => $"value {value}",
+			ApiError error => $"error {error.Code}",
+		};
+
+		described.Should().Be("value 42");
 	}
 }

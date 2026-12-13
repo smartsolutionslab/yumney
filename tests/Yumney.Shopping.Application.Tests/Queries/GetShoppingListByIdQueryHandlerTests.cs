@@ -33,8 +33,7 @@ public class GetShoppingListByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetShoppingListByIdQuery(listId));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Test List");
+		result.ShouldSucceed().Title.Should().Be("Test List");
 	}
 
 	[Fact]
@@ -59,8 +58,7 @@ public class GetShoppingListByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetShoppingListByIdQuery(listId));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(GetShoppingListByIdErrors.AccessDenied);
+		result.ShouldFail().Should().Be(GetShoppingListByIdErrors.AccessDenied);
 	}
 
 	[Fact]

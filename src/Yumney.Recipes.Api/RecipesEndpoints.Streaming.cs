@@ -82,9 +82,9 @@ public static partial class RecipesEndpoints
 		await WriteSseEventAsync(SseEvent.Status, ImportStreaming.FetchingStatusMessage);
 
 		var scrapeResult = await scraper.ScrapeAsync(recipeUrl, cancellationToken);
-		if (scrapeResult.IsFailure)
+		if (scrapeResult is not ScrapedContent content)
 		{
-			await WriteSseEventAsync(SseEvent.Fail, scrapeResult.Error!.Message);
+			await WriteSseEventAsync(SseEvent.Fail, scrapeResult.AsError().Message);
 			return;
 		}
 
@@ -94,7 +94,7 @@ public static partial class RecipesEndpoints
 		var detector = new StreamingJsonFieldDetector();
 		try
 		{
-			await foreach (var chunk in extraction.StreamExtractAsync(scrapeResult.Value, cancellationToken))
+			await foreach (var chunk in extraction.StreamExtractAsync(content, cancellationToken))
 			{
 				if (buffer.Length + chunk.Length > ImportStreaming.MaxBufferLength)
 				{

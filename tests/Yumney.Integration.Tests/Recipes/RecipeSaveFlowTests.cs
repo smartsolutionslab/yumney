@@ -146,7 +146,7 @@ public class RecipeSaveFlowTests(AspireFixture fixture)
 		response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 	}
 
-	// Regression: the Created location used to be built from result.Value before the
+	// Regression: the Created location used to be built from result.ShouldSucceed() before the
 	// failure check, so a duplicate save threw and surfaced as 500 instead of 409.
 	[Fact]
 	public async Task Save_DuplicateSourceUrl_ReturnsConflictWithErrorCode()

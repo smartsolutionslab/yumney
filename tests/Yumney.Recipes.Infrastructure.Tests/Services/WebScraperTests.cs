@@ -37,10 +37,9 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Recipe");
-		result.Value.CleanedText.Should().Contain("Delicious pasta");
-		result.Value.SourceUrl.Should().Be(RecipeUrl.From("https://example.com/recipe"));
+		result.ShouldSucceed().CleanedText.Should().Contain("Recipe");
+		result.ShouldSucceed().CleanedText.Should().Contain("Delicious pasta");
+		result.ShouldSucceed().SourceUrl.Should().Be(RecipeUrl.From("https://example.com/recipe"));
 	}
 
 	[Fact]
@@ -58,10 +57,9 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().NotContain("alert");
-		result.Value.CleanedText.Should().NotContain("display: none");
-		result.Value.CleanedText.Should().Contain("Recipe content");
+		result.ShouldSucceed().CleanedText.Should().NotContain("alert");
+		result.ShouldSucceed().CleanedText.Should().NotContain("display: none");
+		result.ShouldSucceed().CleanedText.Should().Contain("Recipe content");
 	}
 
 	[Fact]
@@ -81,12 +79,11 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().NotContain("Menu items");
-		result.Value.CleanedText.Should().NotContain("Site header");
-		result.Value.CleanedText.Should().NotContain("Sidebar ads");
-		result.Value.CleanedText.Should().NotContain("Footer links");
-		result.Value.CleanedText.Should().Contain("Recipe content");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Menu items");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Site header");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Sidebar ads");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Footer links");
+		result.ShouldSucceed().CleanedText.Should().Contain("Recipe content");
 	}
 
 	[Fact]
@@ -111,11 +108,10 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Real Recipe Title");
-		result.Value.CleanedText.Should().Contain("Ingredients and steps");
-		result.Value.CleanedText.Should().NotContain("Sponsored content");
-		result.Value.CleanedText.Should().NotContain("Comments section");
+		result.ShouldSucceed().CleanedText.Should().Contain("Real Recipe Title");
+		result.ShouldSucceed().CleanedText.Should().Contain("Ingredients and steps");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Sponsored content");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Comments section");
 	}
 
 	[Fact]
@@ -136,9 +132,8 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Canonical recipe block");
-		result.Value.CleanedText.Should().NotContain("Main with ads");
+		result.ShouldSucceed().CleanedText.Should().Contain("Canonical recipe block");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Main with ads");
 	}
 
 	[Fact]
@@ -155,8 +150,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Main content");
+		result.ShouldSucceed().CleanedText.Should().Contain("Main content");
 	}
 
 	[Fact]
@@ -173,8 +167,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Article content");
+		result.ShouldSucceed().CleanedText.Should().Contain("Article content");
 	}
 
 	[Fact]
@@ -186,8 +179,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Body only content");
+		result.ShouldSucceed().CleanedText.Should().Contain("Body only content");
 	}
 
 	[Fact]
@@ -199,8 +191,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.NoRecipeFound);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.NoRecipeFound);
 	}
 
 	[Fact]
@@ -211,8 +202,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.PageUnreachable);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.PageUnreachable);
 	}
 
 	[Fact]
@@ -224,8 +214,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ScrapeTimeout);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ScrapeTimeout);
 	}
 
 	[Fact]
@@ -256,9 +245,8 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().NotContain("Ad content");
-		result.Value.CleanedText.Should().NotContain("Enable JavaScript");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Ad content");
+		result.ShouldSucceed().CleanedText.Should().NotContain("Enable JavaScript");
 	}
 
 	[Fact]
@@ -270,8 +258,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ContentTooLarge);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ContentTooLarge);
 	}
 
 	[Fact]
@@ -284,8 +271,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Length.Should().BeLessThanOrEqualTo(100);
+		result.ShouldSucceed().CleanedText.Length.Should().BeLessThanOrEqualTo(100);
 	}
 
 	[Fact]
@@ -297,8 +283,7 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().Contain("Short recipe content");
+		result.ShouldSucceed().CleanedText.Should().Contain("Short recipe content");
 	}
 
 	[Fact]
@@ -310,9 +295,8 @@ public class WebScraperTests
 
 		var result = await scraper.ScrapeAsync(RecipeUrl.From("https://example.com/recipe"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.CleanedText.Should().NotEndWith("t");
-		result.Value.CleanedText.Should().EndWith("world");
+		result.ShouldSucceed().CleanedText.Should().NotEndWith("t");
+		result.ShouldSucceed().CleanedText.Should().EndWith("world");
 	}
 
 	private static HttpClient CreateHttpClient(string content = "", HttpStatusCode statusCode = HttpStatusCode.OK)

@@ -32,9 +32,8 @@ public class GetUserProfileQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetUserProfileQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DisplayName.Should().Be("Test User");
-		result.Value.DefaultServings.Should().Be(4);
+		result.ShouldSucceed().DisplayName.Should().Be("Test User");
+		result.ShouldSucceed().DefaultServings.Should().Be(4);
 	}
 
 	[Fact]
@@ -45,8 +44,7 @@ public class GetUserProfileQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetUserProfileQuery());
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("PROFILE_NOT_FOUND");
+		result.ShouldFail().Code.Should().Be("PROFILE_NOT_FOUND");
 	}
 
 	[Fact]
@@ -67,11 +65,10 @@ public class GetUserProfileQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetUserProfileQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DietaryProfile.DietaryType.Should().Be("vegan");
-		result.Value.DietaryProfile.Restrictions.Should().ContainSingle().Which.Should().Be("gluten-free");
-		result.Value.DietaryProfile.MinVeggieMeals.Should().Be(4);
-		result.Value.DietaryProfile.MaxRedMeatMeals.Should().Be(0);
-		result.Value.DietaryProfile.CookingEffort.Should().Be("balanced");
+		result.ShouldSucceed().DietaryProfile.DietaryType.Should().Be("vegan");
+		result.ShouldSucceed().DietaryProfile.Restrictions.Should().ContainSingle().Which.Should().Be("gluten-free");
+		result.ShouldSucceed().DietaryProfile.MinVeggieMeals.Should().Be(4);
+		result.ShouldSucceed().DietaryProfile.MaxRedMeatMeals.Should().Be(0);
+		result.ShouldSucceed().DietaryProfile.CookingEffort.Should().Be("balanced");
 	}
 }

@@ -13,10 +13,6 @@ public sealed class ImportRecipeFromTextCommandHandler(IRecipeExtractionService 
 		var text = command.RecipeText;
 
 		var content = new ScrapedContent(text, SourceUrl: null);
-		var extractResult = await extraction.ExtractAsync(content, cancellationToken);
-
-		if (extractResult.IsFailure) return extractResult.Error!;
-
-		return extractResult;
+		return await extraction.ExtractAsync(content, cancellationToken);
 	}
 }

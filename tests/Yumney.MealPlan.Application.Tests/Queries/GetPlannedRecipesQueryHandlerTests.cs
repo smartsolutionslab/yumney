@@ -22,8 +22,7 @@ public class GetPlannedRecipesQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Recipes.Should().BeEmpty();
+		result.ShouldSucceed().Recipes.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -37,8 +36,8 @@ public class GetPlannedRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
-		result.Value.Recipes.Should().HaveCount(1);
-		result.Value.Recipes[0].RecipeTitle.Should().Be("Pasta");
+		result.ShouldSucceed().Recipes.Should().HaveCount(1);
+		result.ShouldSucceed().Recipes[0].RecipeTitle.Should().Be("Pasta");
 	}
 
 	[Fact]
@@ -52,7 +51,7 @@ public class GetPlannedRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
-		result.Value.Recipes.Should().HaveCount(3);
+		result.ShouldSucceed().Recipes.Should().HaveCount(3);
 	}
 
 	[Fact]
@@ -64,7 +63,7 @@ public class GetPlannedRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
-		result.Value.Recipes[0].Servings.Should().Be(8);
+		result.ShouldSucceed().Recipes[0].Servings.Should().Be(8);
 	}
 
 	[Fact]
@@ -75,6 +74,6 @@ public class GetPlannedRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
-		result.Value.Recipes.Should().BeEmpty();
+		result.ShouldSucceed().Recipes.Should().BeEmpty();
 	}
 }

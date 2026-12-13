@@ -36,9 +36,8 @@ public sealed class GetRecipeTool(IQueryHandler<GetRecipeByIdQuery, Result<Recip
 		if (recipe is null) return null;
 
 		var result = await handler.HandleAsync(new GetRecipeByIdQuery(recipe), cancellationToken);
-		if (result.IsFailure) return null;
+		if (result is not RecipeDetailDto detail) return null;
 
-		var detail = result.Value;
 		context.AppendRecipeMatch(detail.Identifier, detail.Title);
 		return detail;
 	}

@@ -33,8 +33,7 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().BeEmpty();
+		result.ShouldSucceed().Should().BeEmpty();
 	}
 
 	[Fact]
@@ -51,7 +50,7 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.Value.Should().BeEmpty();
+		result.ShouldSucceed().Should().BeEmpty();
 	}
 
 	[Fact]
@@ -71,13 +70,12 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().Contain("Produce");
-		result.Value.Should().Contain("Dairy");
-		result.Value.Should().Contain("Meat & Fish");
-		result.Value.Should().Contain("Onion");
-		result.Value.Should().Contain("Milk");
-		result.Value.Should().Contain("Chicken");
+		result.ShouldSucceed().Should().Contain("Produce");
+		result.ShouldSucceed().Should().Contain("Dairy");
+		result.ShouldSucceed().Should().Contain("Meat & Fish");
+		result.ShouldSucceed().Should().Contain("Onion");
+		result.ShouldSucceed().Should().Contain("Milk");
+		result.ShouldSucceed().Should().Contain("Chicken");
 	}
 
 	[Fact]
@@ -93,8 +91,8 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.Value.Should().Contain("Eggs");
-		result.Value.Should().NotContain("Milk");
+		result.ShouldSucceed().Should().Contain("Eggs");
+		result.ShouldSucceed().Should().NotContain("Milk");
 	}
 
 	[Fact]
@@ -112,7 +110,7 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.Value.Should().Contain("6 L Milk");
+		result.ShouldSucceed().Should().Contain("6 L Milk");
 	}
 
 	[Fact]
@@ -131,8 +129,8 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		var produceIndex = result.Value.IndexOf("Produce", StringComparison.Ordinal);
-		var householdIndex = result.Value.IndexOf("Household", StringComparison.Ordinal);
+		var produceIndex = result.ShouldSucceed().IndexOf("Produce", StringComparison.Ordinal);
+		var householdIndex = result.ShouldSucceed().IndexOf("Household", StringComparison.Ordinal);
 		produceIndex.Should().BeLessThan(householdIndex);
 	}
 }

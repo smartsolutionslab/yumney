@@ -50,16 +50,17 @@ public sealed partial class KeycloakAdminService(
 		var url = $"/admin/realms/{options.Value.Realm}/users";
 		var content = JsonContent.Create(BuildUserPayload(email, password, displayName), options: jsonOptions);
 
-		var response = await SendAuthenticatedAsync(
+		var sent = await SendAuthenticatedAsync(
 			HttpMethod.Post, url, content, "create_user", RegistrationErrors.IdentityProviderUnavailable, cancellationToken);
-		if (response.IsFailure)
+		if (sent is not HttpResponseMessage response)
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, response.Error!.Message);
-			return response.Error!;
+			activity?.SetStatus(ActivityStatusCode.Error, sent.AsError().Message);
+			return sent.AsError();
 		}
 
-		var result = await HandleUserCreationResponseAsync(response.Value, cancellationToken);
-		activity?.SetStatus(result.IsSuccess ? ActivityStatusCode.Ok : ActivityStatusCode.Error, result.Error?.Message);
+		var result = await HandleUserCreationResponseAsync(response, cancellationToken);
+		var creationError = result.Value as ApiError;
+		activity?.SetStatus(creationError is null ? ActivityStatusCode.Ok : ActivityStatusCode.Error, creationError?.Message);
 		return result;
 	}
 
@@ -71,22 +72,22 @@ public sealed partial class KeycloakAdminService(
 		var encodedEmail = Uri.EscapeDataString(email.Value);
 		var url = $"/admin/realms/{options.Value.Realm}/users?email={encodedEmail}&exact=true";
 
-		var response = await SendAuthenticatedAsync(
+		var sent = await SendAuthenticatedAsync(
 			HttpMethod.Get, url, null, "search_users", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
-		if (response.IsFailure)
+		if (sent is not HttpResponseMessage response)
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, response.Error!.Message);
-			return response.Error!;
+			activity?.SetStatus(ActivityStatusCode.Error, sent.AsError().Message);
+			return sent.AsError();
 		}
 
-		if (!response.Value.IsSuccessStatusCode)
+		if (!response.IsSuccessStatusCode)
 		{
-			LogSearchUsersFailed(response.Value.StatusCode);
-			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.Value.StatusCode}");
+			LogSearchUsersFailed(response.StatusCode);
+			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
 			return VerificationErrors.IdentityProviderUnavailable;
 		}
 
-		var users = await response.Value.Content.ReadFromJsonAsync<KeycloakUserRepresentation[]>(jsonOptions, cancellationToken);
+		var users = await response.Content.ReadFromJsonAsync<KeycloakUserRepresentation[]>(jsonOptions, cancellationToken);
 		if (users is null || users.Length == 0)
 		{
 			activity?.SetStatus(ActivityStatusCode.Error, "User not found");
@@ -104,19 +105,19 @@ public sealed partial class KeycloakAdminService(
 		var url = $"/admin/realms/{options.Value.Realm}/users/{keycloakUserId.Value}/execute-actions-email";
 		var content = JsonContent.Create(verifyEmailActions, options: jsonOptions);
 
-		var response = await SendAuthenticatedAsync(
+		var sent = await SendAuthenticatedAsync(
 			HttpMethod.Put, url, content, "send_verification", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
-		if (response.IsFailure)
+		if (sent is not HttpResponseMessage response)
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, response.Error!.Message);
-			return Result.Failure(response.Error!);
+			activity?.SetStatus(ActivityStatusCode.Error, sent.AsError().Message);
+			return sent.AsError();
 		}
 
-		if (!response.Value.IsSuccessStatusCode)
+		if (!response.IsSuccessStatusCode)
 		{
-			var body = await response.Value.Content.ReadAsStringAsync(cancellationToken);
-			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.Value.StatusCode}");
-			LogSendVerificationFailed(response.Value.StatusCode, body);
+			var body = await response.Content.ReadAsStringAsync(cancellationToken);
+			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
+			LogSendVerificationFailed(response.StatusCode, body);
 			return Result.Failure(VerificationErrors.SendFailed);
 		}
 
@@ -150,10 +151,10 @@ public sealed partial class KeycloakAdminService(
 		CancellationToken cancellationToken)
 	{
 		var token = await GetServiceAccountTokenAsync(cancellationToken);
-		if (token.IsFailure) return transportFailureError;
+		if (token is not string accessToken) return transportFailureError;
 
 		using var request = new HttpRequestMessage(method, url);
-		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Value);
+		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 		if (content is not null) request.Content = content;
 
 		try

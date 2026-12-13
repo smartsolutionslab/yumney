@@ -45,16 +45,15 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
-		result.Value.Description.Should().Be("A classic Italian dish");
-		result.Value.Ingredients.Should().HaveCount(2);
-		result.Value.Ingredients[0].Name.Should().Be("Spaghetti");
-		result.Value.Ingredients[0].Amount.Should().Be(400);
-		result.Value.Ingredients[0].Unit.Should().Be("g");
-		result.Value.Steps.Should().HaveCount(2);
-		result.Value.Servings.Should().Be(4);
-		result.Value.Difficulty.Should().Be("medium");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Description.Should().Be("A classic Italian dish");
+		result.ShouldSucceed().Ingredients.Should().HaveCount(2);
+		result.ShouldSucceed().Ingredients[0].Name.Should().Be("Spaghetti");
+		result.ShouldSucceed().Ingredients[0].Amount.Should().Be(400);
+		result.ShouldSucceed().Ingredients[0].Unit.Should().Be("g");
+		result.ShouldSucceed().Steps.Should().HaveCount(2);
+		result.ShouldSucceed().Servings.Should().Be(4);
+		result.ShouldSucceed().Difficulty.Should().Be("medium");
 	}
 
 	[Fact]
@@ -66,8 +65,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 	}
 
 	[Fact]
@@ -79,8 +77,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 	}
 
 	[Fact]
@@ -91,8 +88,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.NoRecipeFound);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.NoRecipeFound);
 	}
 
 	[Fact]
@@ -103,8 +99,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	[Fact]
@@ -115,8 +110,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	[Fact]
@@ -148,11 +142,10 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Simple Toast");
-		result.Value.Description.Should().BeNull();
-		result.Value.Servings.Should().BeNull();
-		result.Value.Difficulty.Should().BeNull();
+		result.ShouldSucceed().Title.Should().Be("Simple Toast");
+		result.ShouldSucceed().Description.Should().BeNull();
+		result.ShouldSucceed().Servings.Should().BeNull();
+		result.ShouldSucceed().Difficulty.Should().BeNull();
 	}
 
 	[Fact]
@@ -163,8 +156,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	[Fact]
@@ -175,8 +167,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	private LlmRecipeExtractionService CreateService(string llmResponse) => CreateService(new ScriptedChatClient(llmResponse));

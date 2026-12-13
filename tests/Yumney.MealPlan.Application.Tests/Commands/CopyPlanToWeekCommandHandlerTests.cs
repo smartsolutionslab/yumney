@@ -25,8 +25,7 @@ public class CopyPlanToWeekCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(CopyPlanToWeekErrors.SourcePlanNotFound);
+		result.ShouldFail().Should().Be(CopyPlanToWeekErrors.SourcePlanNotFound);
 	}
 
 	[Fact]
@@ -34,8 +33,7 @@ public class CopyPlanToWeekCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, SourceWeek));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(CopyPlanToWeekErrors.SameWeek);
+		result.ShouldFail().Should().Be(CopyPlanToWeekErrors.SameWeek);
 	}
 
 	[Fact]
@@ -48,7 +46,7 @@ public class CopyPlanToWeekCommandHandlerTests
 
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		var saved = eventStore.LastSavedPlan!;
 		saved.Week.Should().Be(TargetWeek);
 		saved.Slots.Where(slot => slot.ContentType == SlotContentType.Recipe).Should().HaveCount(2);
@@ -66,7 +64,7 @@ public class CopyPlanToWeekCommandHandlerTests
 
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		var copied = eventStore.LastSavedPlan!.Slots.Single(slot => slot.Day == DayOfWeek.Monday && slot.MealType == MealType.Dinner);
 		copied.State.Should().Be(MealState.Planned);
 	}
@@ -81,7 +79,7 @@ public class CopyPlanToWeekCommandHandlerTests
 
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		eventStore.LastSavedPlan!.Slots
 			.Where(slot => slot.ContentType == SlotContentType.Leftover)
 			.Should().BeEmpty();
@@ -96,7 +94,7 @@ public class CopyPlanToWeekCommandHandlerTests
 
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		eventStore.LastSavedPlan!.Slots
 			.Should().Contain(s =>
 				s.ContentType == SlotContentType.Freetext
@@ -114,7 +112,7 @@ public class CopyPlanToWeekCommandHandlerTests
 
 		var result = await handler.HandleAsync(new CopyPlanToWeekCommand(SourceWeek, TargetWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		eventStore.LastSavedPlan!.IsExtendedMode.Should().BeTrue();
 		eventStore.LastSavedPlan.Slots
 			.Should().Contain(s => s.MealType == MealType.Breakfast && s.Recipe != null && s.Recipe.Title.Value == "Pancakes");

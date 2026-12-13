@@ -31,8 +31,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(defaultServings: 6));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DefaultServings.Should().Be(6);
+		result.ShouldSucceed().DefaultServings.Should().Be(6);
 		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
@@ -43,8 +42,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(dietaryType: "vegetarian"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DietaryProfile.DietaryType.Should().Be("vegetarian");
+		result.ShouldSucceed().DietaryProfile.DietaryType.Should().Be("vegetarian");
 	}
 
 	[Fact]
@@ -54,8 +52,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(restrictions: ["gluten-free", "nut-allergy"]));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DietaryProfile.Restrictions.Should().BeEquivalentTo(["gluten-free", "nut-allergy"]);
+		result.ShouldSucceed().DietaryProfile.Restrictions.Should().BeEquivalentTo(["gluten-free", "nut-allergy"]);
 	}
 
 	[Fact]
@@ -65,9 +62,8 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(minVeggieMeals: 3, maxRedMeatMeals: 2));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DietaryProfile.MinVeggieMeals.Should().Be(3);
-		result.Value.DietaryProfile.MaxRedMeatMeals.Should().Be(2);
+		result.ShouldSucceed().DietaryProfile.MinVeggieMeals.Should().Be(3);
+		result.ShouldSucceed().DietaryProfile.MaxRedMeatMeals.Should().Be(2);
 	}
 
 	[Fact]
@@ -77,8 +73,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(cookingEffort: "quick-weekdays"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DietaryProfile.CookingEffort.Should().Be("quick-weekdays");
+		result.ShouldSucceed().DietaryProfile.CookingEffort.Should().Be("quick-weekdays");
 	}
 
 	[Fact]
@@ -88,11 +83,10 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.DisplayName.Should().Be("Test User");
-		result.Value.Email.Should().Be("test@example.com");
-		result.Value.PreferredLanguage.Should().Be("en");
-		result.Value.PreferredUnitSystem.Should().Be("metric");
+		result.ShouldSucceed().DisplayName.Should().Be("Test User");
+		result.ShouldSucceed().Email.Should().Be("test@example.com");
+		result.ShouldSucceed().PreferredLanguage.Should().Be("en");
+		result.ShouldSucceed().PreferredUnitSystem.Should().Be("metric");
 	}
 
 	[Fact]
@@ -102,7 +96,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(displayName: "Renamed"));
 
-		result.Value.DisplayName.Should().Be("Renamed");
+		result.ShouldSucceed().DisplayName.Should().Be("Renamed");
 	}
 
 	[Fact]
@@ -112,7 +106,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(preferredLanguage: "de"));
 
-		result.Value.PreferredLanguage.Should().Be("de");
+		result.ShouldSucceed().PreferredLanguage.Should().Be("de");
 	}
 
 	[Fact]
@@ -122,7 +116,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(preferredUnitSystem: "imperial"));
 
-		result.Value.PreferredUnitSystem.Should().Be("imperial");
+		result.ShouldSucceed().PreferredUnitSystem.Should().Be("imperial");
 	}
 
 	[Fact]
@@ -132,7 +126,7 @@ public class UpdateUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(Command(theme: "dark"));
 
-		result.Value.Theme.Should().Be("dark");
+		result.ShouldSucceed().Theme.Should().Be("dark");
 	}
 
 	[Fact]
@@ -143,9 +137,9 @@ public class UpdateUserProfileCommandHandlerTests
 		var result = await handler.HandleAsync(Command(
 			voiceSettings: new VoiceSettingsDto(false, "fast", true)));
 
-		result.Value.VoiceSettings.Enabled.Should().BeFalse();
-		result.Value.VoiceSettings.Speed.Should().Be("fast");
-		result.Value.VoiceSettings.AutoReadInCookMode.Should().BeTrue();
+		result.ShouldSucceed().VoiceSettings.Enabled.Should().BeFalse();
+		result.ShouldSucceed().VoiceSettings.Speed.Should().Be("fast");
+		result.ShouldSucceed().VoiceSettings.AutoReadInCookMode.Should().BeTrue();
 	}
 
 	[Fact]
@@ -156,8 +150,8 @@ public class UpdateUserProfileCommandHandlerTests
 		var result = await handler.HandleAsync(Command(
 			notificationPreferences: new NotificationPreferencesDto(false, false)));
 
-		result.Value.NotificationPreferences.TimerHapticFeedback.Should().BeFalse();
-		result.Value.NotificationPreferences.TimerSoundAlerts.Should().BeFalse();
+		result.ShouldSucceed().NotificationPreferences.TimerHapticFeedback.Should().BeFalse();
+		result.ShouldSucceed().NotificationPreferences.TimerSoundAlerts.Should().BeFalse();
 	}
 
 	private static UpdateUserProfileCommand Command(

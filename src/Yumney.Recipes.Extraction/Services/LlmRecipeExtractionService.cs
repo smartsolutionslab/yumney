@@ -60,9 +60,9 @@ public sealed partial class LlmRecipeExtractionService(
 		var result = await CallLlmAndParseAsync(new LlmCall(chatClient, messages, sourceUrl), cancellationToken);
 		SetActivityResult(activity, result);
 
-		if (result.IsSuccess)
+		if (result is ExtractedRecipeDto extracted)
 		{
-			await cache.SetAsync(cacheKey, result.Value!, cancellationToken);
+			await cache.SetAsync(cacheKey, extracted, cancellationToken);
 		}
 
 		return result;
@@ -121,15 +121,15 @@ public sealed partial class LlmRecipeExtractionService(
 
 	private static void SetActivityResult(Activity? activity, Result<ExtractedRecipeDto> result)
 	{
-		activity?.SetTag("extract.success", result.IsSuccess);
-		if (result.IsSuccess)
+		activity?.SetTag("extract.success", result is ExtractedRecipeDto);
+		if (result is ExtractedRecipeDto extracted)
 		{
-			activity?.SetTag("extract.recipe_title", result.Value!.Title);
+			activity?.SetTag("extract.recipe_title", extracted.Title);
 			activity?.SetStatus(ActivityStatusCode.Ok);
 		}
 		else
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, result.Error?.Message);
+			activity?.SetStatus(ActivityStatusCode.Error, result.AsError().Message);
 		}
 	}
 
@@ -143,7 +143,7 @@ public sealed partial class LlmRecipeExtractionService(
 		if (firstResponse is null) return ImportRecipeErrors.ExtractionFailed;
 
 		var parsed = ParseResponse(firstResponse, source, quiet: true);
-		if (parsed.IsSuccess || IsNoRecipeFound(parsed)) return parsed;
+		if (parsed is not ApiError || IsNoRecipeFound(parsed)) return parsed;
 
 		// Parse failed. Ask the LLM to repair its previous response once.
 		LogParseRetry(source);
@@ -181,7 +181,7 @@ public sealed partial class LlmRecipeExtractionService(
 
 #pragma warning disable SA1204
 	private static bool IsNoRecipeFound(Result<ExtractedRecipeDto> result)
-		=> result.IsFailure && result.Error == ImportRecipeErrors.NoRecipeFound;
+		=> result is ApiError error && error == ImportRecipeErrors.NoRecipeFound;
 #pragma warning restore SA1204
 
 	private Result<ExtractedRecipeDto> ParseResponse(string response, string sourceUrl, bool quiet = false)

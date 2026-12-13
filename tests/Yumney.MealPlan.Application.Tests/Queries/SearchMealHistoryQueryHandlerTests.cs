@@ -25,8 +25,7 @@ public class SearchMealHistoryQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -38,7 +37,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging));
 
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -51,7 +50,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging));
 
-		result.Value.Items.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
+		result.ShouldSucceed().Items.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
 	}
 
 	[Fact]
@@ -66,7 +65,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging, SearchTerm.From("LASAGNA")));
 
-		result.Value.Items.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
+		result.ShouldSucceed().Items.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
 	}
 
 	[Fact]
@@ -79,7 +78,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging, SearchTerm.From("Tacos")));
 
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -96,7 +95,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(DefaultPaging));
 
-		result.Value.Items.Select(entry => entry.RecipeTitle).Should().Equal("New Soup", "Old Soup");
+		result.ShouldSucceed().Items.Select(entry => entry.RecipeTitle).Should().Equal("New Soup", "Old Soup");
 	}
 
 	[Fact]
@@ -114,7 +113,7 @@ public class SearchMealHistoryQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SearchMealHistoryQuery(PagingOptions.From(1, 2)));
 
-		result.Value.Items.Should().HaveCount(2);
-		result.Value.TotalCount.Should().Be(3);
+		result.ShouldSucceed().Items.Should().HaveCount(2);
+		result.ShouldSucceed().TotalCount.Should().Be(3);
 	}
 }

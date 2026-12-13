@@ -19,8 +19,7 @@ public class GetMealAnalyticsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		result.IsSuccess.Should().BeTrue();
-		var dto = result.Value;
+		var dto = result.ShouldSucceed();
 		dto.Period.Should().Be("2026-05");
 		dto.TotalCooked.Should().Be(0);
 		dto.TotalSkipped.Should().Be(0);
@@ -42,9 +41,9 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		result.Value.TotalCooked.Should().Be(2);
-		result.Value.TotalSkipped.Should().Be(1);
-		result.Value.UniqueRecipes.Should().Be(1);
+		result.ShouldSucceed().TotalCooked.Should().Be(2);
+		result.ShouldSucceed().TotalSkipped.Should().Be(1);
+		result.ShouldSucceed().UniqueRecipes.Should().Be(1);
 	}
 
 	[Fact]
@@ -60,11 +59,11 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		result.Value.TopRecipes.Should().HaveCount(2);
-		result.Value.TopRecipes[0].RecipeTitle.Should().Be("Lasagna");
-		result.Value.TopRecipes[0].CookCount.Should().Be(3);
-		result.Value.TopRecipes[1].RecipeTitle.Should().Be("Pizza");
-		result.Value.TopRecipes[1].CookCount.Should().Be(1);
+		result.ShouldSucceed().TopRecipes.Should().HaveCount(2);
+		result.ShouldSucceed().TopRecipes[0].RecipeTitle.Should().Be("Lasagna");
+		result.ShouldSucceed().TopRecipes[0].CookCount.Should().Be(3);
+		result.ShouldSucceed().TopRecipes[1].RecipeTitle.Should().Be("Pizza");
+		result.ShouldSucceed().TopRecipes[1].CookCount.Should().Be(1);
 	}
 
 	[Fact]
@@ -80,7 +79,7 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		result.Value.DiscoveryRate.Should().Be(1);
+		result.ShouldSucceed().DiscoveryRate.Should().Be(1);
 	}
 
 	[Fact]
@@ -99,7 +98,7 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		var byCategory = result.Value.CategoryDistribution.ToDictionary(share => share.Category);
+		var byCategory = result.ShouldSucceed().CategoryDistribution.ToDictionary(share => share.Category);
 		byCategory.Should().ContainKey("meat").WhoseValue.Count.Should().Be(2);
 		byCategory.Should().ContainKey("veggie").WhoseValue.Count.Should().Be(1);
 		byCategory.Should().ContainKey("other").WhoseValue.Count.Should().Be(1);
@@ -118,7 +117,7 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, 5));
 
-		result.Value.MealsPerWeek.Should().Be(3.2m);
+		result.ShouldSucceed().MealsPerWeek.Should().Be(3.2m);
 	}
 
 	[Fact]
@@ -130,8 +129,8 @@ public class GetMealAnalyticsQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new GetMealAnalyticsQuery(2026, null));
 
-		result.Value.Period.Should().Be("2026");
-		result.Value.TotalCooked.Should().Be(2);
+		result.ShouldSucceed().Period.Should().Be("2026");
+		result.ShouldSucceed().TotalCooked.Should().Be(2);
 	}
 
 	private GetMealAnalyticsQueryHandler BuildHandler() => new(readModel, tagsLookup, CreateCurrentUser());

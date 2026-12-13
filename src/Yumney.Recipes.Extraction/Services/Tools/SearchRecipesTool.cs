@@ -40,9 +40,9 @@ public sealed class SearchRecipesTool(IQueryHandler<GetRecipesQuery, Result<Page
 		var search = SearchTerm.FromNullable(query);
 
 		var result = await handler.HandleAsync(new GetRecipesQuery(paging, sorting, search), cancellationToken);
-		if (result.IsFailure) return [];
+		if (result is not PagedResult<RecipeListItemDto> page) return [];
 
-		List<RecipeChatHit> hits = [.. result.Value.Items.Select(item => item.ToChatHit())];
+		List<RecipeChatHit> hits = [.. page.Items.Select(item => item.ToChatHit())];
 		foreach (var hit in hits)
 		{
 			context.AppendRecipeMatch(hit.Identifier, hit.Title);

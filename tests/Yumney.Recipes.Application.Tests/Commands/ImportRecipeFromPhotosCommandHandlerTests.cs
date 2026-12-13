@@ -24,8 +24,7 @@ public class ImportRecipeFromPhotosCommandHandlerTests
 
 		var result = await CreateHandler().HandleAsync(new ImportRecipeFromPhotosCommand(photos));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Test Recipe");
+		result.ShouldSucceed().Title.Should().Be("Test Recipe");
 	}
 
 	[Fact]
@@ -56,8 +55,7 @@ public class ImportRecipeFromPhotosCommandHandlerTests
 
 		var result = await CreateHandler().HandleAsync(new ImportRecipeFromPhotosCommand(photos));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	private static PhotoData CreatePhoto(string fileName = "recipe.jpg") =>

@@ -30,9 +30,8 @@ public class ParseIntentCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Intent.Should().Be("add_to_list");
-		result.Value.Entities["item"].Should().Be("milk");
+		result.ShouldSucceed().Intent.Should().Be("add_to_list");
+		result.ShouldSucceed().Entities["item"].Should().Be("milk");
 	}
 
 	[Fact]
@@ -46,7 +45,7 @@ public class ParseIntentCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await intentParser.Received(1).ParseAsync("Add milk", "shopping-list", Arg.Any<CancellationToken>());
 	}
 
@@ -60,8 +59,7 @@ public class ParseIntentCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("intent.parse.failed");
+		result.ShouldFail().Code.Should().Be("intent.parse.failed");
 	}
 
 	[Fact]
@@ -78,8 +76,7 @@ public class ParseIntentCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Intent.Should().Be("general_chat");
-		result.Value.Clarification.Should().NotBeNull();
+		result.ShouldSucceed().Intent.Should().Be("general_chat");
+		result.ShouldSucceed().Clarification.Should().NotBeNull();
 	}
 }

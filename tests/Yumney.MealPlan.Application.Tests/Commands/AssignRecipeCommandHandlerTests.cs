@@ -24,8 +24,7 @@ public class AssignRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Slots.Should().HaveCount(7);
+		result.ShouldSucceed().Slots.Should().HaveCount(7);
 		eventStore.SaveCount.Should().Be(1);
 	}
 
@@ -38,7 +37,7 @@ public class AssignRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		eventStore.SaveCount.Should().Be(1);
 	}
 
@@ -49,7 +48,7 @@ public class AssignRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Week.Should().Be("2026-W15");
+		result.ShouldSucceed().Week.Should().Be("2026-W15");
 	}
 
 	[Fact]
@@ -63,7 +62,6 @@ public class AssignRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Slots.Should().Contain(s => s.RecipeTitle == "Pancakes" && s.MealType == "Breakfast");
+		result.ShouldSucceed().Slots.Should().Contain(s => s.RecipeTitle == "Pancakes" && s.MealType == "Breakfast");
 	}
 }

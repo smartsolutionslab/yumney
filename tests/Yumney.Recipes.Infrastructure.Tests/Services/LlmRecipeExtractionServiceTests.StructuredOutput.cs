@@ -31,7 +31,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(new ScrapedContent("text", RecipeUrl.From("https://example.com/r")));
 
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	[Fact]

@@ -34,7 +34,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -46,7 +46,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 	}
 
 	[Fact]
@@ -58,7 +58,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.Value.Identifier.Should().Be(recipe.Id.Value);
+		result.ShouldSucceed().Identifier.Should().Be(recipe.Id.Value);
 	}
 
 	[Fact]
@@ -82,8 +82,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(GetRecipeByIdErrors.AccessDenied);
+		result.ShouldFail().Should().Be(GetRecipeByIdErrors.AccessDenied);
 	}
 
 	[Fact]
@@ -97,7 +96,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipe.Id));
 
-		result.Value.IsFavorite.Should().BeTrue();
+		result.ShouldSucceed().IsFavorite.Should().BeTrue();
 	}
 
 	[Fact]
@@ -111,7 +110,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipe.Id));
 
-		result.Value.IsFavorite.Should().BeFalse();
+		result.ShouldSucceed().IsFavorite.Should().BeFalse();
 	}
 
 	[Fact]
@@ -137,7 +136,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		var dto = result.Value;
+		var dto = result.ShouldSucceed();
 		dto.Description.Should().Be("A test recipe");
 		dto.Servings.Should().Be(4);
 		dto.PrepTimeMinutes.Should().Be(10);
@@ -156,7 +155,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		var dto = result.Value;
+		var dto = result.ShouldSucceed();
 		dto.Description.Should().BeNull();
 		dto.Servings.Should().BeNull();
 		dto.PrepTimeMinutes.Should().BeNull();
@@ -175,13 +174,13 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.Value.Ingredients.Should().HaveCount(2);
-		result.Value.Ingredients[0].Name.Should().Be("Flour");
-		result.Value.Ingredients[0].Amount.Should().Be(500m);
-		result.Value.Ingredients[0].Unit.Should().Be("g");
-		result.Value.Ingredients[1].Name.Should().Be("Eggs");
-		result.Value.Ingredients[1].Amount.Should().BeNull();
-		result.Value.Ingredients[1].Unit.Should().BeNull();
+		result.ShouldSucceed().Ingredients.Should().HaveCount(2);
+		result.ShouldSucceed().Ingredients[0].Name.Should().Be("Flour");
+		result.ShouldSucceed().Ingredients[0].Amount.Should().Be(500m);
+		result.ShouldSucceed().Ingredients[0].Unit.Should().Be("g");
+		result.ShouldSucceed().Ingredients[1].Name.Should().Be("Eggs");
+		result.ShouldSucceed().Ingredients[1].Amount.Should().BeNull();
+		result.ShouldSucceed().Ingredients[1].Unit.Should().BeNull();
 	}
 
 	[Fact]
@@ -193,11 +192,11 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.Value.Steps.Should().HaveCount(2);
-		result.Value.Steps[0].Number.Should().Be(1);
-		result.Value.Steps[0].Description.Should().Be("Mix flour");
-		result.Value.Steps[1].Number.Should().Be(2);
-		result.Value.Steps[1].Description.Should().Be("Add eggs");
+		result.ShouldSucceed().Steps.Should().HaveCount(2);
+		result.ShouldSucceed().Steps[0].Number.Should().Be(1);
+		result.ShouldSucceed().Steps[0].Description.Should().Be("Mix flour");
+		result.ShouldSucceed().Steps[1].Number.Should().Be(2);
+		result.ShouldSucceed().Steps[1].Description.Should().Be("Add eggs");
 	}
 
 	[Fact]
@@ -221,7 +220,7 @@ public class GetRecipeByIdQueryHandlerTests
 
 		var result = await handler.HandleAsync(new(recipeId));
 
-		result.Value.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+		result.ShouldSucceed().CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 	}
 
 	[Fact]

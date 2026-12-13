@@ -21,10 +21,9 @@ public class GetWeeklyPlanQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetWeeklyPlanQuery(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Week.Should().Be("2026-W15");
-		result.Value.Slots.Should().HaveCount(7);
-		result.Value.Slots.Should().OnlyContain(s => s.IsEmpty);
+		result.ShouldSucceed().Week.Should().Be("2026-W15");
+		result.ShouldSucceed().Slots.Should().HaveCount(7);
+		result.ShouldSucceed().Slots.Should().OnlyContain(s => s.IsEmpty);
 	}
 
 	[Fact]
@@ -36,7 +35,6 @@ public class GetWeeklyPlanQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetWeeklyPlanQuery(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Slots.Should().Contain(s => s.RecipeTitle == "Pasta");
+		result.ShouldSucceed().Slots.Should().Contain(s => s.RecipeTitle == "Pasta");
 	}
 }

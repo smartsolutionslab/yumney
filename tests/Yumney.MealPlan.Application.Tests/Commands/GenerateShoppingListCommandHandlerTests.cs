@@ -30,8 +30,7 @@ public class GenerateShoppingListCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("MEALPLAN_NO_RECIPES");
+		result.ShouldFail().Code.Should().Be("MEALPLAN_NO_RECIPES");
 	}
 
 	[Fact]
@@ -41,8 +40,7 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("MEALPLAN_NO_RECIPES");
+		result.ShouldFail().Code.Should().Be("MEALPLAN_NO_RECIPES");
 	}
 
 	[Fact]
@@ -59,8 +57,7 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.ItemsAdded.Should().Be(2);
+		result.ShouldSucceed().ItemsAdded.Should().Be(2);
 		await shoppingListWriter.Received(1).AddItemsAsync(
 			Arg.Is<IReadOnlyList<ShoppingItemRequest>>(items => items.Count == 2),
 			Arg.Any<CancellationToken>());
@@ -79,7 +76,7 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await shoppingListWriter.Received(1).AddItemsAsync(
 			Arg.Is<IReadOnlyList<ShoppingItemRequest>>(items =>
 				items.Count == 1 && items[0].Quantity == 1000m),
@@ -104,8 +101,7 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.ItemsAdded.Should().Be(1);
+		result.ShouldSucceed().ItemsAdded.Should().Be(1);
 		await shoppingListWriter.Received(1).AddItemsAsync(
 			Arg.Is<IReadOnlyList<ShoppingItemRequest>>(items =>
 				items.Count == 1 && items[0].Quantity == 5m),
@@ -127,9 +123,8 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.ItemsAdded.Should().Be(1);
-		result.Value.StaplesSkipped.Should().Be(2);
+		result.ShouldSucceed().ItemsAdded.Should().Be(1);
+		result.ShouldSucceed().StaplesSkipped.Should().Be(2);
 	}
 
 	[Fact]
@@ -146,8 +141,7 @@ public class GenerateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.ItemsAdded.Should().Be(0);
+		result.ShouldSucceed().ItemsAdded.Should().Be(0);
 		await shoppingListWriter.DidNotReceive().AddItemsAsync(
 			Arg.Any<IReadOnlyList<ShoppingItemRequest>>(),
 			Arg.Any<CancellationToken>());

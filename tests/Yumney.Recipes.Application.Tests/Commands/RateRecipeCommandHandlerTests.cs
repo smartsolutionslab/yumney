@@ -30,7 +30,7 @@ public class RateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new RateRecipeCommand(recipe.Id, Rating.From(4)));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		recipe.Rating!.Value.Should().Be(4);
 		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
@@ -43,8 +43,7 @@ public class RateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new RateRecipeCommand(recipe.Id, Rating.From(5)));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(RateRecipeErrors.AccessDenied);
+		result.ShouldFail().Should().Be(RateRecipeErrors.AccessDenied);
 		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 }

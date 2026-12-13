@@ -96,7 +96,7 @@ public class DeleteAccountCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -107,8 +107,7 @@ public class DeleteAccountCommandHandlerTests
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(DeleteAccountErrors.IdentityProviderUnavailable);
+		result.ShouldFail().Should().Be(DeleteAccountErrors.IdentityProviderUnavailable);
 
 		// Local data was still erased — that's the GDPR-correct behaviour.
 		await profiles.Received(1).DeleteByKeycloakUserIdAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>());
@@ -132,7 +131,7 @@ public class DeleteAccountCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await emailSender.Received(1).SendAsync(
 			Arg.Is<AccountDeletionEmailPayload>(p =>
 				p.RecipientEmail.Value == "user@example.com"
@@ -165,7 +164,7 @@ public class DeleteAccountCommandHandlerTests
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await emailSender.Received(1).SendAsync(Arg.Any<AccountDeletionEmailPayload>(), Arg.Any<CancellationToken>());
 	}
 
@@ -177,7 +176,7 @@ public class DeleteAccountCommandHandlerTests
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await emailSender.DidNotReceive().SendAsync(Arg.Any<AccountDeletionEmailPayload>(), Arg.Any<CancellationToken>());
 	}
 
@@ -189,7 +188,7 @@ public class DeleteAccountCommandHandlerTests
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await emailSender.DidNotReceive().SendAsync(Arg.Any<AccountDeletionEmailPayload>(), Arg.Any<CancellationToken>());
 	}
 

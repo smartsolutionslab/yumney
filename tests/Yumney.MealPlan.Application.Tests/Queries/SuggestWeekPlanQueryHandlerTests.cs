@@ -24,8 +24,7 @@ public class SuggestWeekPlanQueryHandlerTests
 
 		var result = await handler.HandleAsync(new SuggestWeekPlanQuery(TestWeek));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(SuggestWeekPlanErrors.NoRecipes);
+		result.ShouldFail().Should().Be(SuggestWeekPlanErrors.NoRecipes);
 	}
 
 	[Fact]
@@ -42,7 +41,7 @@ public class SuggestWeekPlanQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new SuggestWeekPlanQuery(TestWeek));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		suggestionService.LastCatalog.Should().HaveCount(2);
 		suggestionService.LastDietary.DietaryType.Should().Be("Vegetarian");
 		suggestionService.LastDietary.Restrictions.Should().Equal("gluten-free");
@@ -58,8 +57,7 @@ public class SuggestWeekPlanQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new SuggestWeekPlanQuery(TestWeek));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(SuggestWeekPlanErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(SuggestWeekPlanErrors.SuggestionFailed);
 	}
 
 	[Fact]
@@ -75,8 +73,8 @@ public class SuggestWeekPlanQueryHandlerTests
 		var handler = BuildHandler();
 		var result = await handler.HandleAsync(new SuggestWeekPlanQuery(TestWeek));
 
-		result.Value.Week.Should().Be(TestWeek.ToString());
-		result.Value.Entries.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
+		result.ShouldSucceed().Week.Should().Be(TestWeek.ToString());
+		result.ShouldSucceed().Entries.Should().ContainSingle().Which.RecipeTitle.Should().Be("Lasagna");
 	}
 
 	private SuggestWeekPlanQueryHandler BuildHandler() => new(

@@ -31,7 +31,7 @@ public class CheckOffItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -43,7 +43,7 @@ public class CheckOffItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -68,8 +68,7 @@ public class CheckOffItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(CheckOffItemErrors.AccessDenied);
+		result.ShouldFail().Should().Be(CheckOffItemErrors.AccessDenied);
 	}
 
 	[Fact]

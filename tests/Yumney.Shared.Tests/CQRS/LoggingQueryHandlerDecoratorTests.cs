@@ -24,7 +24,7 @@ public class LoggingQueryHandlerDecoratorTests
 
 		var result = await decorator.HandleAsync(new TestQuery());
 
-		result.Should().BeSameAs(expected);
+		result.Should().Be(expected);
 		await inner.Received(1).HandleAsync(Arg.Any<TestQuery>(), Arg.Any<CancellationToken>());
 	}
 
@@ -38,8 +38,7 @@ public class LoggingQueryHandlerDecoratorTests
 
 		var result = await decorator.HandleAsync(new TestQuery());
 
-		result.IsFailure.Should().BeTrue();
-		result.Error!.Code.Should().Be("NOT_FOUND");
+		result.ShouldFail().Code.Should().Be("NOT_FOUND");
 	}
 
 	[Fact]

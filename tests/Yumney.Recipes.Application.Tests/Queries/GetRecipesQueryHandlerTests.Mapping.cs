@@ -21,7 +21,7 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		var item = result.Value.Items[0];
+		var item = result.ShouldSucceed().Items[0];
 		item.Description.Should().Be("A test recipe");
 		item.Servings.Should().Be(4);
 		item.PrepTimeMinutes.Should().Be(10);
@@ -39,7 +39,7 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		var item = result.Value.Items[0];
+		var item = result.ShouldSucceed().Items[0];
 		item.Description.Should().BeNull();
 		item.Servings.Should().BeNull();
 		item.PrepTimeMinutes.Should().BeNull();
@@ -59,10 +59,10 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Items.Should().HaveCount(3);
-		result.Value.Items[0].Title.Should().Be("Recipe One");
-		result.Value.Items[1].Title.Should().Be("Recipe Two");
-		result.Value.Items[2].Title.Should().Be("Recipe Three");
+		result.ShouldSucceed().Items.Should().HaveCount(3);
+		result.ShouldSucceed().Items[0].Title.Should().Be("Recipe One");
+		result.ShouldSucceed().Items[1].Title.Should().Be("Recipe Two");
+		result.ShouldSucceed().Items[2].Title.Should().Be("Recipe Three");
 	}
 
 	[Fact]
@@ -74,8 +74,8 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(2, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Items.Should().HaveCount(1);
-		result.Value.TotalCount.Should().Be(25);
+		result.ShouldSucceed().Items.Should().HaveCount(1);
+		result.ShouldSucceed().TotalCount.Should().Be(25);
 	}
 
 	[Fact]
@@ -89,7 +89,7 @@ public partial class GetRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending));
 
-		result.Value.Items[0].IsFavorite.Should().BeTrue();
+		result.ShouldSucceed().Items[0].IsFavorite.Should().BeTrue();
 	}
 
 	[Fact]
@@ -103,7 +103,7 @@ public partial class GetRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending));
 
-		result.Value.Items[0].IsFavorite.Should().BeFalse();
+		result.ShouldSucceed().Items[0].IsFavorite.Should().BeFalse();
 	}
 
 	[Fact]
@@ -118,8 +118,8 @@ public partial class GetRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending));
 
-		result.Value.Items.Single(item => item.Identifier == fav.Id.Value).IsFavorite.Should().BeTrue();
-		result.Value.Items.Single(item => item.Identifier == notFav.Id.Value).IsFavorite.Should().BeFalse();
+		result.ShouldSucceed().Items.Single(item => item.Identifier == fav.Id.Value).IsFavorite.Should().BeTrue();
+		result.ShouldSucceed().Items.Single(item => item.Identifier == notFav.Id.Value).IsFavorite.Should().BeFalse();
 	}
 
 	[Fact]

@@ -21,9 +21,8 @@ public class ToggleExtendedModeCommandHandlerTests
 	{
 		var result = await handler.HandleAsync(new ToggleExtendedModeCommand(TestWeek, true));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.IsExtendedMode.Should().BeTrue();
-		result.Value.Slots.Should().HaveCount(21);
+		result.ShouldSucceed().IsExtendedMode.Should().BeTrue();
+		result.ShouldSucceed().Slots.Should().HaveCount(21);
 		eventStore.SaveCount.Should().Be(1);
 	}
 
@@ -36,8 +35,7 @@ public class ToggleExtendedModeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ToggleExtendedModeCommand(TestWeek, false));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.IsExtendedMode.Should().BeFalse();
-		result.Value.Slots.Should().HaveCount(7);
+		result.ShouldSucceed().IsExtendedMode.Should().BeFalse();
+		result.ShouldSucceed().Slots.Should().HaveCount(7);
 	}
 }
