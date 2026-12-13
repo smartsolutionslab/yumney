@@ -59,7 +59,7 @@ else
 }
 
 var migrationRunner = builder
-	.AddProject<Projects.Yumney_MigrationRunner>("yumney-migrations")
+	.AddDotnetProject("yumney-migrations", "../Yumney.MigrationRunner/Yumney.MigrationRunner.csproj")
 	.WithReference(recipesDb)
 	.WithReference(shoppingDb)
 	.WithReference(usersDb)
@@ -136,7 +136,7 @@ var apiEnvironment = builder.Environment.EnvironmentName;
 // supplies real production credentials. The Users module is the only
 // consumer today (GDPR account-deletion confirmation, US-567).
 var usersApi = builder
-	.AddProject<Projects.Yumney_Users_Api>("users-api")
+	.AddDotnetProject("users-api", "../Yumney.Users.Api/Yumney.Users.Api.csproj")
 	.WithEnvironment("ASPNETCORE_ENVIRONMENT", apiEnvironment)
 	.WithEnvironment("Keycloak__ClientSecret", yumneyApiClientSecret)
 	.WithEnvironment("Smtp__Host", "localhost")
@@ -153,21 +153,21 @@ var llm = builder.BuildLlmResources(options);
 // Shopping needs the LLM for its item categorizer fallback; without it every
 // item unknown to the static resolver silently lands in "Other".
 var shoppingApi = builder
-	.AddProject<Projects.Yumney_Shopping_Api>("shopping-api")
+	.AddDotnetProject("shopping-api", "../Yumney.Shopping.Api/Yumney.Shopping.Api.csproj")
 	.WithEnvironment("ASPNETCORE_ENVIRONMENT", apiEnvironment)
 	.AsYumneyApi(options, shoppingDb, keycloak, redis, messaging, migrationRunner)
 	.WithLlmProvider(llm)
 	.WithReference(usersApi);
 
 var recipesApi = builder
-	.AddProject<Projects.Yumney_Recipes_Api>("recipes-api")
+	.AddDotnetProject("recipes-api", "../Yumney.Recipes.Api/Yumney.Recipes.Api.csproj")
 	.WithEnvironment("ASPNETCORE_ENVIRONMENT", apiEnvironment)
 	.AsYumneyApi(options, recipesDb, keycloak, redis, messaging, migrationRunner)
 	.WithLlmProvider(llm)
 	.WithReference(shoppingApi)
 	.WithReference(usersApi);
 var mealplanApi = builder
-	.AddProject<Projects.Yumney_MealPlan_Api>("mealplan-api")
+	.AddDotnetProject("mealplan-api", "../Yumney.MealPlan.Api/Yumney.MealPlan.Api.csproj")
 	.WithEnvironment("ASPNETCORE_ENVIRONMENT", apiEnvironment)
 	.AsYumneyApi(options, mealplanDb, keycloak, redis, messaging, migrationRunner)
 	.WithLlmProvider(llm)
@@ -208,7 +208,7 @@ migrationRunner.PublishAsAzureContainerAppJob();
 #pragma warning restore ASPIREAZURE002
 
 // MCP server: aggregates capability manifests, exposes /mcp + dashboard link.
-var mcpServer = builder.AddProject<Projects.Yumney_Mcp_Server>("mcp-server")
+var mcpServer = builder.AddDotnetProject("mcp-server", "../Yumney.Mcp.Server/Yumney.Mcp.Server.csproj")
 	.WithEnvironment("ASPNETCORE_ENVIRONMENT", apiEnvironment)
 	.WithReference(keycloak)
 	.WithReference(redis)

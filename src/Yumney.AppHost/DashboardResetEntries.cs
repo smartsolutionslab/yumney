@@ -1,3 +1,5 @@
+using Aspire.Hosting.Dotnet;
+
 namespace SmartSolutionsLab.Yumney.AppHost;
 
 /// <summary>
@@ -29,7 +31,7 @@ internal static class DashboardResetEntries
 		IResourceBuilder<IResourceWithConnectionString> waitFor,
 		IResourceBuilder<IResourceWithConnectionString>[] references)
 	{
-		var resource = builder.AddProject<Projects.Yumney_MigrationRunner>(resourceName);
+		var resource = builder.AddDotnetProject(resourceName, "../Yumney.MigrationRunner/Yumney.MigrationRunner.csproj");
 		foreach (var reference in references)
 		{
 			resource = resource.WithReference(reference);
