@@ -32,8 +32,7 @@ public class CreateShoppingListFromRecipesCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(CreateShoppingListFromRecipesErrors.NoRecipesProvided);
+		result.ShouldFail().Should().Be(CreateShoppingListFromRecipesErrors.NoRecipesProvided);
 	}
 
 	[Fact]
@@ -48,8 +47,7 @@ public class CreateShoppingListFromRecipesCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(CreateShoppingListFromRecipesErrors.NoIngredientsResolved);
+		result.ShouldFail().Should().Be(CreateShoppingListFromRecipesErrors.NoIngredientsResolved);
 	}
 
 	[Fact]
@@ -77,11 +75,10 @@ public class CreateShoppingListFromRecipesCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().HaveCount(3);
-		result.Value.Items.Should().ContainSingle(item => item.Name == "Onion" && item.Amount == 3);
-		result.Value.Items.Should().ContainSingle(item => item.Name == "Olive Oil" && item.Amount == 2 && item.Unit == "tbsp");
-		result.Value.Items.Should().ContainSingle(item => item.Name == "Rice" && item.Amount == 300 && item.Unit == "g");
+		result.ShouldSucceed().Items.Should().HaveCount(3);
+		result.ShouldSucceed().Items.Should().ContainSingle(item => item.Name == "Onion" && item.Amount == 3);
+		result.ShouldSucceed().Items.Should().ContainSingle(item => item.Name == "Olive Oil" && item.Amount == 2 && item.Unit == "tbsp");
+		result.ShouldSucceed().Items.Should().ContainSingle(item => item.Name == "Rice" && item.Amount == 300 && item.Unit == "g");
 	}
 
 	[Fact]
@@ -107,7 +104,7 @@ public class CreateShoppingListFromRecipesCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Items.Should().ContainSingle(item => item.Name == "Onion" && item.Amount == 3);
+		result.ShouldSucceed().Items.Should().ContainSingle(item => item.Name == "Onion" && item.Amount == 3);
 	}
 
 	[Fact]
@@ -143,7 +140,7 @@ public class CreateShoppingListFromRecipesCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.RecipeReference.Should().BeNull();
+		result.ShouldSucceed().RecipeReference.Should().BeNull();
 	}
 
 	[Fact]

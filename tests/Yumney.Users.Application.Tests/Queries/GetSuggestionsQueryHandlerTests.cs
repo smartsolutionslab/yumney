@@ -27,7 +27,7 @@ public class GetSuggestionsQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -35,7 +35,7 @@ public class GetSuggestionsQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().NotBeEmpty();
+		result.ShouldSucceed().QuickActions.Should().NotBeEmpty();
 	}
 
 	[Fact]
@@ -43,7 +43,7 @@ public class GetSuggestionsQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().HaveCountLessThanOrEqualTo(4);
+		result.ShouldSucceed().QuickActions.Should().HaveCountLessThanOrEqualTo(4);
 	}
 
 	[Fact]
@@ -57,7 +57,7 @@ public class GetSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().Contain("cook_now");
+		result.ShouldSucceed().QuickActions.Should().Contain("cook_now");
 	}
 
 	[Fact]
@@ -71,7 +71,7 @@ public class GetSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions[0].Should().Be("cook_now");
+		result.ShouldSucceed().QuickActions[0].Should().Be("cook_now");
 	}
 
 	[Fact]
@@ -85,7 +85,7 @@ public class GetSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().Contain("add_to_shopping_list");
+		result.ShouldSucceed().QuickActions.Should().Contain("add_to_shopping_list");
 	}
 
 	[Fact]
@@ -99,7 +99,7 @@ public class GetSuggestionsQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().NotContain("cook_now");
+		result.ShouldSucceed().QuickActions.Should().NotContain("cook_now");
 	}
 
 	[Fact]
@@ -107,7 +107,7 @@ public class GetSuggestionsQueryHandlerTests
 	{
 		var result = await handler.HandleAsync(new GetSuggestionsQuery());
 
-		result.Value.QuickActions.Should().OnlyHaveUniqueItems();
+		result.ShouldSucceed().QuickActions.Should().OnlyHaveUniqueItems();
 	}
 
 	[Fact]

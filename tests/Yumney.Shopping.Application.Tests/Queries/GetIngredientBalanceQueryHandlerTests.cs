@@ -31,8 +31,7 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -43,7 +42,7 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
-		result.Value.Items.Should().ContainSingle()
+		result.ShouldSucceed().Items.Should().ContainSingle()
 			.Which.Should().BeEquivalentTo(atHome);
 	}
 
@@ -54,14 +53,14 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
-		result.Value.Items.Should().HaveCount(2);
-		result.Value.Items.Should().AllSatisfy(i =>
+		result.ShouldSucceed().Items.Should().HaveCount(2);
+		result.ShouldSucceed().Items.Should().AllSatisfy(i =>
 		{
 			i.Source.Should().Be(IngredientBalanceSource.Staple);
 			i.Quantity.Should().BeNull();
 			i.Unit.Should().BeNull();
 		});
-		result.Value.Items.Select(item => item.ItemName).Should().BeEquivalentTo(["salt", "pepper"]);
+		result.ShouldSucceed().Items.Select(item => item.ItemName).Should().BeEquivalentTo(["salt", "pepper"]);
 	}
 
 	[Fact]
@@ -72,8 +71,8 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
-		result.Value.Items.Should().HaveCount(2);
-		result.Value.Items.Where(item => string.Equals(item.ItemName, "Butter", StringComparison.OrdinalIgnoreCase))
+		result.ShouldSucceed().Items.Should().HaveCount(2);
+		result.ShouldSucceed().Items.Where(item => string.Equals(item.ItemName, "Butter", StringComparison.OrdinalIgnoreCase))
 			.Should().ContainSingle()
 			.Which.Source.Should().Be(IngredientBalanceSource.AtHome);
 	}
@@ -102,7 +101,7 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
-		var names = result.Value.Items.Select(item => item.ItemName).ToList();
+		var names = result.ShouldSucceed().Items.Select(item => item.ItemName).ToList();
 		names.Should().Equal("Apple", "Tomato", "Yogurt");
 	}
 

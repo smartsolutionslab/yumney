@@ -1,31 +1,33 @@
 namespace SmartSolutionsLab.Yumney.Shared.Outcomes;
 
-public class Result
+/// <summary>
+/// The outcome of an operation without a return value: either <see cref="Outcomes.Success"/>
+/// or the <see cref="ApiError"/> it failed with. Match on the case instead of asking
+/// for a flag: <c>if (result is ApiError error) return error;</c>.
+/// </summary>
+public union Result(Success, ApiError)
 {
-	public bool IsSuccess { get; }
+	public static Result Success() => default(Success);
 
-	public ApiError? Error { get; }
-
-	public bool IsFailure => !IsSuccess;
-
-	protected Result(bool isSuccess, ApiError? error)
+	public static Result Failure(ApiError error)
 	{
-		if (isSuccess && error is not null) throw new InvalidOperationException("A successful result cannot have an error.");
-		if (!isSuccess && error is null) throw new InvalidOperationException("A failed result must have an error.");
-
-		IsSuccess = isSuccess;
-		Error = error;
+		ArgumentNullException.ThrowIfNull(error);
+		return error;
 	}
 
-	public static Result Success() => new(true, null);
-
-	public static Result Failure(ApiError error) => new(false, error);
+	/// <summary>
+	/// The error of a failed result, for passing a failure on after the success
+	/// pattern did not match.
+	/// </summary>
+	/// <returns>The error this result failed with.</returns>
+	/// <exception cref="InvalidOperationException">The result is not a failure.</exception>
+	public ApiError AsError() => this is ApiError error
+		? error
+		: throw new InvalidOperationException("Cannot take the error of a result that did not fail.");
 
 	public static Result<T> Success<T>(T value)
-	{
-		ArgumentNullException.ThrowIfNull(value);
-		return new(value, true, null);
-	}
+		where T : notnull => Result<T>.Success(value);
 
-	public static Result<T> Failure<T>(ApiError error) => new(default, false, error);
+	public static Result<T> Failure<T>(ApiError error)
+		where T : notnull => Result<T>.Failure(error);
 }

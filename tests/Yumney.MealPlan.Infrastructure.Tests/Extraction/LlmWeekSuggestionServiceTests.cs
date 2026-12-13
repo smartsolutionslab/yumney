@@ -30,7 +30,7 @@ public class LlmWeekSuggestionServiceTests
 
 		var result = await SuggestAsync(chatClient);
 
-		result.Value.Select(entry => (entry.Day, entry.RecipeTitle))
+		result.ShouldSucceed().Select(entry => (entry.Day, entry.RecipeTitle))
 			.Should().Equal(("Monday", "Carbonara"), ("Tuesday", "Risotto"));
 	}
 
@@ -41,7 +41,7 @@ public class LlmWeekSuggestionServiceTests
 
 		var result = await SuggestAsync(chatClient);
 
-		result.Value.Should().ContainSingle().Which.RecipeIdentifier.Should().Be(Carbonara);
+		result.ShouldSucceed().Should().ContainSingle().Which.RecipeIdentifier.Should().Be(Carbonara);
 	}
 
 	[Fact]
@@ -51,7 +51,7 @@ public class LlmWeekSuggestionServiceTests
 
 		var result = await SuggestAsync(chatClient);
 
-		result.Value.Should().ContainSingle();
+		result.ShouldSucceed().Should().ContainSingle();
 	}
 
 	[Fact]
@@ -61,7 +61,7 @@ public class LlmWeekSuggestionServiceTests
 
 		var result = await SuggestAsync(chatClient);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		chatClient.InvocationCount.Should().Be(2);
 	}
 
@@ -72,7 +72,7 @@ public class LlmWeekSuggestionServiceTests
 
 		var result = await SuggestAsync(chatClient);
 
-		result.Error.Should().Be(SuggestWeekPlanErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(SuggestWeekPlanErrors.SuggestionFailed);
 	}
 
 	[Fact]

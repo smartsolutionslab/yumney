@@ -31,7 +31,7 @@ public class SaveRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -41,7 +41,7 @@ public class SaveRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 	}
 
 	[Fact]
@@ -51,7 +51,7 @@ public class SaveRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+		result.ShouldSucceed().CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 	}
 
 	[Fact]
@@ -75,8 +75,7 @@ public class SaveRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(SaveRecipeErrors.AlreadyImported);
+		result.ShouldFail().Should().Be(SaveRecipeErrors.AlreadyImported);
 	}
 
 	[Fact]
@@ -237,7 +236,7 @@ public class SaveRecipeCommandHandlerTests
 		var result = await handler.HandleAsync(command);
 
 		capturedRecipe.Should().NotBeNull();
-		result.Value.Identifier.Should().Be(capturedRecipe!.Id.Value);
+		result.ShouldSucceed().Identifier.Should().Be(capturedRecipe!.Id.Value);
 	}
 
 	[Fact]
@@ -288,7 +287,7 @@ public class SaveRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]

@@ -26,9 +26,8 @@ public class SwapMealSlotsCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Slots.First(slot => slot.Day == "Monday").IsEmpty.Should().BeTrue();
-		result.Value.Slots.First(slot => slot.Day == "Wednesday").RecipeTitle.Should().Be("Pasta");
+		result.ShouldSucceed().Slots.First(slot => slot.Day == "Monday").IsEmpty.Should().BeTrue();
+		result.ShouldSucceed().Slots.First(slot => slot.Day == "Wednesday").RecipeTitle.Should().Be("Pasta");
 		eventStore.SaveCount.Should().Be(1);
 	}
 

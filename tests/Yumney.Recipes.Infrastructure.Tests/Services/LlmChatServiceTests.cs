@@ -55,12 +55,11 @@ public sealed partial class LlmChatServiceTests
 			[],
 			Owner());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Reply.Should().Contain("2 recipes");
-		result.Value.Suggestions.Should().HaveCount(2);
-		result.Value.Actions.Should().HaveCount(2);
-		result.Value.Actions.Should().AllSatisfy(action => action.Type.Should().Be(ChatActionType.OpenRecipe));
-		result.Value.Actions.Select(action => action.RecipeIdentifier).Should().Contain([firstId, secondId]);
+		result.ShouldSucceed().Reply.Should().Contain("2 recipes");
+		result.ShouldSucceed().Suggestions.Should().HaveCount(2);
+		result.ShouldSucceed().Actions.Should().HaveCount(2);
+		result.ShouldSucceed().Actions.Should().AllSatisfy(action => action.Type.Should().Be(ChatActionType.OpenRecipe));
+		result.ShouldSucceed().Actions.Select(action => action.RecipeIdentifier).Should().Contain([firstId, secondId]);
 		context.Matches.Should().HaveCount(2);
 		await searchHandler.Received(1).HandleAsync(Arg.Any<GetRecipesQuery>(), Arg.Any<CancellationToken>());
 	}
@@ -83,13 +82,13 @@ public sealed partial class LlmChatServiceTests
 			[],
 			Owner());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		context.ProposeStartCookMode.Should().BeTrue();
-		result.Value.Actions.Should().HaveCount(2);
-		result.Value.Actions[0].Type.Should().Be(ChatActionType.OpenRecipe);
-		result.Value.Actions[0].RecipeIdentifier.Should().Be(id);
-		result.Value.Actions[1].Type.Should().Be(ChatActionType.StartCookMode);
-		result.Value.Actions[1].RecipeIdentifier.Should().Be(id);
+		result.ShouldSucceed().Actions.Should().HaveCount(2);
+		result.ShouldSucceed().Actions[0].Type.Should().Be(ChatActionType.OpenRecipe);
+		result.ShouldSucceed().Actions[0].RecipeIdentifier.Should().Be(id);
+		result.ShouldSucceed().Actions[1].Type.Should().Be(ChatActionType.StartCookMode);
+		result.ShouldSucceed().Actions[1].RecipeIdentifier.Should().Be(id);
 	}
 
 	[Fact]
@@ -104,10 +103,9 @@ public sealed partial class LlmChatServiceTests
 			[],
 			Owner());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Reply.Should().Contain("simmer");
-		result.Value.Suggestions.Should().BeEmpty();
-		result.Value.Actions.Should().BeEmpty();
+		result.ShouldSucceed().Reply.Should().Contain("simmer");
+		result.ShouldSucceed().Suggestions.Should().BeEmpty();
+		result.ShouldSucceed().Actions.Should().BeEmpty();
 		context.Matches.Should().BeEmpty();
 		await searchHandler.DidNotReceiveWithAnyArgs().HandleAsync(default!, default);
 	}
@@ -130,12 +128,12 @@ public sealed partial class LlmChatServiceTests
 			[],
 			Owner());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		context.Matches.Should().ContainSingle();
 		context.Matches[0].Identifier.Should().Be(id);
-		result.Value.Actions.Should().ContainSingle();
-		result.Value.Actions[0].Type.Should().Be(ChatActionType.OpenRecipe);
-		result.Value.Actions[0].RecipeIdentifier.Should().Be(id);
+		result.ShouldSucceed().Actions.Should().ContainSingle();
+		result.ShouldSucceed().Actions[0].Type.Should().Be(ChatActionType.OpenRecipe);
+		result.ShouldSucceed().Actions[0].RecipeIdentifier.Should().Be(id);
 	}
 
 	[Fact]
@@ -161,7 +159,7 @@ public sealed partial class LlmChatServiceTests
 			[],
 			Owner());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		context.Matches.Should().HaveCount(2);
 		context.Matches.Select(match => match.Identifier).Should().Contain([firstId, secondId]);
 	}

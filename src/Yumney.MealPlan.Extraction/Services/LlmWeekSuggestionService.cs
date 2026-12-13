@@ -33,7 +33,7 @@ public sealed partial class LlmWeekSuggestionService(IChatClient chatClient, ILo
 		if (firstResponse is null) return SuggestWeekPlanErrors.SuggestionFailed;
 
 		var parsed = Parse(firstResponse, catalog, quiet: true);
-		if (parsed.IsSuccess) return parsed;
+		if (parsed is not ApiError) return parsed;
 
 		LogParseRetry();
 		messages.Add(new ChatMessage(ChatRole.Assistant, firstResponse));

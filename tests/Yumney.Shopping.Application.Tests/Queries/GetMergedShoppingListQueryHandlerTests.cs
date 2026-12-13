@@ -30,8 +30,7 @@ public class GetMergedShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetMergedShoppingListQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -47,8 +46,7 @@ public class GetMergedShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetMergedShoppingListQuery());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().HaveCount(2);
+		result.ShouldSucceed().Items.Should().HaveCount(2);
 	}
 
 	[Fact]

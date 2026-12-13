@@ -29,7 +29,7 @@ public class MarkAsFrozenCommandHandlerTests
 
 		var result = await handler.HandleAsync(new MarkAsFrozenCommand(ItemName.From("Chicken"), Unit.From("g")));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.DidNotReceive().SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 
@@ -43,7 +43,7 @@ public class MarkAsFrozenCommandHandlerTests
 
 		var result = await handler.HandleAsync(new MarkAsFrozenCommand(ItemName.From("Chicken"), Unit.From("g")));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		ledger.UncommittedEvents.OfType<ShoppingItemMarkedAsFrozen>().Should().ContainSingle();
 		await eventStore.Received(1).SaveAsync(ledger, Arg.Any<CancellationToken>());
 	}

@@ -35,10 +35,9 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.ItemName.Should().Be("Potatoes");
-		result.Value.Quantity.Should().Be(2);
-		result.Value.Unit.Should().Be("kg");
+		result.ShouldSucceed().ItemName.Should().Be("Potatoes");
+		result.ShouldSucceed().Quantity.Should().Be(2);
+		result.ShouldSucceed().Unit.Should().Be("kg");
 	}
 
 	[Fact]
@@ -52,9 +51,8 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Quantity.Should().Be(1);
-		result.Value.Unit.Should().Be("L");
+		result.ShouldSucceed().Quantity.Should().Be(1);
+		result.ShouldSucceed().Unit.Should().Be("L");
 	}
 
 	[Fact]
@@ -68,8 +66,7 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Category.Should().Be("meat-fish");
+		result.ShouldSucceed().Category.Should().Be("meat-fish");
 	}
 
 	[Fact]
@@ -82,7 +79,7 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.Received(1).SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 
@@ -97,7 +94,7 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Source.Should().Be("manual");
+		result.ShouldSucceed().Source.Should().Be("manual");
 	}
 
 	[Fact]
@@ -111,6 +108,6 @@ public class AddManualItemCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Source.Should().Be("meal-plan");
+		result.ShouldSucceed().Source.Should().Be("meal-plan");
 	}
 }

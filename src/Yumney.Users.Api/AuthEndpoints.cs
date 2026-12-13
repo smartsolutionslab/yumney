@@ -65,9 +65,9 @@ public static class AuthEndpoints
 			{
 				var result = await handler.HandleAsync(command, cancellationToken);
 
-				if (result.IsFailure && result.Error == VerificationErrors.IdentityProviderUnavailable)
+				if (result is ApiError error && error == VerificationErrors.IdentityProviderUnavailable)
 				{
-					return Results.Problem(result.Error);
+					return Results.Problem(error);
 				}
 			}
 			catch (Exception ex)

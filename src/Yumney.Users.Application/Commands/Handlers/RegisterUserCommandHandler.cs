@@ -15,9 +15,8 @@ public sealed class RegisterUserCommandHandler(IKeycloakAdminService keycloakAdm
 
 		var keycloakResult = await keycloakAdmin.CreateUserAsync(email, password, displayName, cancellationToken);
 
-		if (keycloakResult.IsFailure) return keycloakResult.Error!;
+		if (keycloakResult is not KeycloakUserId keycloakUserId) return keycloakResult.AsError();
 
-		var keycloakUserId = keycloakResult.Value;
 		var profile = AppUserProfile.Create(keycloakUserId, displayName);
 		await unitOfWork.Profiles.AddAsync(profile, cancellationToken);
 		await unitOfWork.SaveChangesAsync(cancellationToken);

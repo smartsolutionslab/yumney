@@ -40,8 +40,7 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, history));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Reply.Should().Be("Try pasta!");
+		result.ShouldSucceed().Reply.Should().Be("Try pasta!");
 	}
 
 	[Fact]
@@ -85,7 +84,7 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, history));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await chatService.Received(1).ChatAsync(
 			message,
 			Arg.Is<IReadOnlyList<ChatHistoryEntry>>(h => h.Count == 2),
@@ -108,8 +107,7 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("CHAT_FAILED");
+		result.ShouldFail().Code.Should().Be("CHAT_FAILED");
 	}
 
 	[Fact]
@@ -126,10 +124,9 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Actions.Should().ContainSingle();
-		result.Value.Actions[0].Type.Should().Be(ChatActionType.Navigate);
-		result.Value.Actions[0].Route.Should().Be("/shopping");
+		result.ShouldSucceed().Actions.Should().ContainSingle();
+		result.ShouldSucceed().Actions[0].Type.Should().Be(ChatActionType.Navigate);
+		result.ShouldSucceed().Actions[0].Route.Should().Be("/shopping");
 	}
 
 	[Fact]
@@ -143,8 +140,7 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Actions.Should().BeEmpty();
+		result.ShouldSucceed().Actions.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -158,8 +154,7 @@ public class ChatCommandHandlerTests
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Reply.Should().Be("Sure!");
-		result.Value.Actions.Should().BeEmpty();
+		result.ShouldSucceed().Reply.Should().Be("Sure!");
+		result.ShouldSucceed().Actions.Should().BeEmpty();
 	}
 }

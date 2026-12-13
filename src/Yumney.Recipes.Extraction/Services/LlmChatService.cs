@@ -37,12 +37,12 @@ public sealed partial class LlmChatService(
 		activity?.SetTag("chat.history_length", history.Count);
 
 		var replyResult = await GetChatReplyAsync(BuildMessages(message, history), activity, cancellationToken);
-		if (replyResult.IsFailure) return replyResult.Error!;
+		if (replyResult is not string reply) return replyResult.AsError();
 
 		activity?.SetTag("chat.tool_match_count", toolContext.Matches.Count);
 		var suggestions = toolContext.Matches.ToSuggestions();
 		var actions = BuildActions(toolContext);
-		return new ChatResponseDto(replyResult.Value, suggestions, actions);
+		return new ChatResponseDto(reply, suggestions, actions);
 	}
 
 	private static List<ChatActionDto> BuildActions(ChatToolContext context)

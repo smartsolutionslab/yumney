@@ -31,8 +31,7 @@ public class ConfirmMealCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		var slot = result.Value.Slots.First(slot => slot.Day == "Monday");
+		var slot = result.ShouldSucceed().Slots.First(slot => slot.Day == "Monday");
 		slot.State.Should().Be("Cooked");
 		eventStore.SaveCount.Should().Be(1);
 	}
@@ -45,8 +44,7 @@ public class ConfirmMealCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		var slot = result.Value.Slots.First(slot => slot.Day == "Monday");
+		var slot = result.ShouldSucceed().Slots.First(slot => slot.Day == "Monday");
 		slot.State.Should().Be("Skipped");
 	}
 
@@ -60,8 +58,7 @@ public class ConfirmMealCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		var slot = result.Value.Slots.First(slot => slot.Day == "Monday");
+		var slot = result.ShouldSucceed().Slots.First(slot => slot.Day == "Monday");
 		slot.State.Should().Be("Planned");
 	}
 }

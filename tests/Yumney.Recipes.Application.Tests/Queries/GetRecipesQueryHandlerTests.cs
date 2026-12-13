@@ -36,7 +36,7 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -47,8 +47,8 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Items.Should().BeEmpty();
-		result.Value.TotalCount.Should().Be(0);
+		result.ShouldSucceed().Items.Should().BeEmpty();
+		result.ShouldSucceed().TotalCount.Should().Be(0);
 	}
 
 	[Fact]
@@ -60,9 +60,9 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Items.Should().HaveCount(1);
-		result.Value.Items[0].Title.Should().Be("Pasta Carbonara");
-		result.Value.Items[0].Identifier.Should().Be(recipe.Id.Value);
+		result.ShouldSucceed().Items.Should().HaveCount(1);
+		result.ShouldSucceed().Items[0].Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Items[0].Identifier.Should().Be(recipe.Id.Value);
 	}
 
 	[Fact]
@@ -74,7 +74,7 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(1, 20, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Items[0].CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+		result.ShouldSucceed().Items[0].CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 	}
 
 	[Fact]
@@ -85,9 +85,9 @@ public partial class GetRecipesQueryHandlerTests
 		var query = CreateQuery(3, 10, RecipeSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Page.Should().Be(3);
-		result.Value.PageSize.Should().Be(10);
-		result.Value.TotalCount.Should().Be(50);
+		result.ShouldSucceed().Page.Should().Be(3);
+		result.ShouldSucceed().PageSize.Should().Be(10);
+		result.ShouldSucceed().TotalCount.Should().Be(50);
 	}
 
 	[Fact]

@@ -20,7 +20,7 @@ public class LlmIngredientRecognitionServiceTests
 
 		var result = await Recognizer(chatClient).RecognizeAsync(Photo);
 
-		result.Value.Ingredients.Should().ContainSingle().Which.Name.Should().Be("Tomato");
+		result.ShouldSucceed().Ingredients.Should().ContainSingle().Which.Name.Should().Be("Tomato");
 	}
 
 	[Fact]
@@ -39,7 +39,7 @@ public class LlmIngredientRecognitionServiceTests
 	{
 		var result = await Recognizer(new ScriptedChatClient(new HttpRequestException("down"))).RecognizeAsync(Photo);
 
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	private static LlmIngredientRecognitionService Recognizer(ScriptedChatClient chatClient) =>

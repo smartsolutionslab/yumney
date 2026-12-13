@@ -39,9 +39,8 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], "vegetarian", [], 2);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().HaveCount(2);
-		result.Value[0].Title.Should().Be("Apple Pie");
+		result.ShouldSucceed().Should().HaveCount(2);
+		result.ShouldSucceed()[0].Title.Should().Be("Apple Pie");
 	}
 
 	[Fact]
@@ -51,8 +50,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().HaveCount(2);
+		result.ShouldSucceed().Should().HaveCount(2);
 	}
 
 	[Fact]
@@ -62,8 +60,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.SuggestionFailed);
 	}
 
 	[Fact]
@@ -80,8 +77,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.SuggestionFailed);
 	}
 
 	[Fact]
@@ -103,8 +99,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Should().ContainSingle().Which.Title.Should().Be("Apple Pie");
+		result.ShouldSucceed().Should().ContainSingle().Which.Title.Should().Be("Apple Pie");
 	}
 
 	[Fact]
@@ -115,7 +110,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		fake.InvocationCount.Should().Be(2);
 	}
 
@@ -127,8 +122,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.SuggestionFailed);
 		fake.InvocationCount.Should().Be(2);
 	}
 
@@ -140,8 +134,7 @@ public class LlmRecipeSuggestionServiceTests
 
 		var result = await service.SuggestAsync(["apple"], null, [], 2);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RecipeSuggestionErrors.SuggestionFailed);
+		result.ShouldFail().Should().Be(RecipeSuggestionErrors.SuggestionFailed);
 	}
 
 	[Fact]

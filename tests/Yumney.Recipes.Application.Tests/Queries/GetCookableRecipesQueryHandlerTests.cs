@@ -41,8 +41,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -53,7 +52,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		var match = result.Value.Items.Should().ContainSingle().Subject;
+		var match = result.ShouldSucceed().Items.Should().ContainSingle().Subject;
 		match.Title.Should().Be("Pancakes");
 		match.Tier.Should().Be(CookableRecipeMatchTier.Full);
 		match.MissingIngredients.Should().BeEmpty();
@@ -67,7 +66,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		var match = result.Value.Items.Should().ContainSingle().Subject;
+		var match = result.ShouldSucceed().Items.Should().ContainSingle().Subject;
 		match.Tier.Should().Be(CookableRecipeMatchTier.Near);
 		match.MissingIngredients.Should().BeEquivalentTo(["Milk"]);
 	}
@@ -80,7 +79,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Should().BeEmpty();
+		result.ShouldSucceed().Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -93,7 +92,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query(fullMatchOnly: true));
 
-		result.Value.Items.Should().ContainSingle().Which.Title.Should().Be("Crepes");
+		result.ShouldSucceed().Items.Should().ContainSingle().Which.Title.Should().Be("Crepes");
 	}
 
 	[Fact]
@@ -104,7 +103,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Should().ContainSingle().Which.Tier.Should().Be(CookableRecipeMatchTier.Full);
+		result.ShouldSucceed().Items.Should().ContainSingle().Which.Tier.Should().Be(CookableRecipeMatchTier.Full);
 	}
 
 	[Fact]
@@ -115,7 +114,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Should().ContainSingle().Which.Tier.Should().Be(CookableRecipeMatchTier.Full);
+		result.ShouldSucceed().Items.Should().ContainSingle().Which.Tier.Should().Be(CookableRecipeMatchTier.Full);
 	}
 
 	[Fact]
@@ -128,7 +127,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("Crepes", "Pancakes");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("Crepes", "Pancakes");
 	}
 
 	[Fact]
@@ -141,7 +140,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("RecipeB", "RecipeA");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("RecipeB", "RecipeA");
 	}
 
 	[Fact]
@@ -154,7 +153,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("Apple Pie", "Zuppa");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("Apple Pie", "Zuppa");
 	}
 
 	[Fact]
@@ -167,7 +166,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("UsesMilk", "FreshOnly");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("UsesMilk", "FreshOnly");
 	}
 
 	[Fact]
@@ -183,7 +182,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("TwoUrgent", "OneUrgent");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("TwoUrgent", "OneUrgent");
 	}
 
 	[Fact]
@@ -196,7 +195,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("UsesMilk", "StaplesOnly");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("UsesMilk", "StaplesOnly");
 	}
 
 	[Fact]
@@ -210,7 +209,7 @@ public class GetCookableRecipesQueryHandlerTests
 
 		var result = await handler.HandleAsync(Query());
 
-		result.Value.Items.Select(recipe => recipe.Title).Should().Equal("FullMatchFresh", "NearMatchUrgent");
+		result.ShouldSucceed().Items.Select(recipe => recipe.Title).Should().Equal("FullMatchFresh", "NearMatchUrgent");
 	}
 
 	[Fact]

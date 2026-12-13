@@ -19,30 +19,30 @@ public sealed partial class KeycloakAdminService
 
 		var url = $"/admin/realms/{options.Value.Realm}/users/{keycloakUserId.Value}";
 
-		var response = await SendAuthenticatedAsync(
+		var sent = await SendAuthenticatedAsync(
 			HttpMethod.Get, url, null, "get_email", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
-		if (response.IsFailure)
+		if (sent is not HttpResponseMessage response)
 		{
-			activity?.SetStatus(ActivityStatusCode.Error, response.Error!.Message);
-			return Result<Email>.Failure(response.Error!);
+			activity?.SetStatus(ActivityStatusCode.Error, sent.AsError().Message);
+			return sent.AsError();
 		}
 
-		if (response.Value.StatusCode == HttpStatusCode.NotFound)
+		if (response.StatusCode == HttpStatusCode.NotFound)
 		{
 			activity?.SetStatus(ActivityStatusCode.Error, "user not found");
 			LogGetEmailUserMissing(keycloakUserId.Value);
 			return Result<Email>.Failure(VerificationErrors.IdentityProviderUnavailable);
 		}
 
-		if (!response.Value.IsSuccessStatusCode)
+		if (!response.IsSuccessStatusCode)
 		{
-			var body = await response.Value.Content.ReadAsStringAsync(cancellationToken);
-			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.Value.StatusCode}");
-			LogGetEmailFailed(response.Value.StatusCode, body);
+			var body = await response.Content.ReadAsStringAsync(cancellationToken);
+			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
+			LogGetEmailFailed(response.StatusCode, body);
 			return Result<Email>.Failure(VerificationErrors.IdentityProviderUnavailable);
 		}
 
-		var representation = await response.Value.Content.ReadFromJsonAsync<KeycloakUserEmailRepresentation>(jsonOptions, cancellationToken);
+		var representation = await response.Content.ReadFromJsonAsync<KeycloakUserEmailRepresentation>(jsonOptions, cancellationToken);
 		if (representation?.Email is null)
 		{
 			activity?.SetStatus(ActivityStatusCode.Error, "email missing on Keycloak user");

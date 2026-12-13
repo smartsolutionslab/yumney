@@ -21,22 +21,23 @@ public sealed partial class ChatCommandHandler(
 		var owner = currentUser.AsOwner();
 
 		var chatResult = await chatService.ChatAsync(message, history, owner, cancellationToken);
-		if (chatResult.IsFailure) return chatResult;
+		if (chatResult is not ChatResponseDto response) return chatResult;
 
 		var actions = await ResolveActionsAsync(message.Value, cancellationToken);
-		return chatResult.Value with { Actions = actions };
+		return response with { Actions = actions };
 	}
 
 	private async Task<IReadOnlyList<ChatActionDto>> ResolveActionsAsync(string message, CancellationToken cancellationToken)
 	{
 		var intentResult = await intentParser.ParseAsync(message, pageContext: null, cancellationToken);
-		if (intentResult.IsFailure)
+		if (intentResult is not ParsedIntentDto intent)
 		{
-			LogIntentParseFailed(intentResult.Error!.Message);
+			var parseError = intentResult.AsError();
+			LogIntentParseFailed(parseError.Message);
 			return [];
 		}
 
-		return IntentToActionMapper.Map(intentResult.Value);
+		return IntentToActionMapper.Map(intent);
 	}
 
 	[LoggerMessage(Level = LogLevel.Debug, Message = "Intent parse failed for chat action mapping: {Reason}")]

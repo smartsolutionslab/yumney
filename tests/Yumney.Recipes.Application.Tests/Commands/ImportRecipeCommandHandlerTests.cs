@@ -39,9 +39,8 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
-		result.Value.Identifier.Should().NotBe(Guid.Empty);
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Identifier.Should().NotBe(Guid.Empty);
 	}
 
 	[Fact]
@@ -97,8 +96,7 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.PageUnreachable);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.PageUnreachable);
 		await saveHandler.DidNotReceive().HandleAsync(Arg.Any<SaveRecipeCommand>(), Arg.Any<CancellationToken>());
 	}
 
@@ -116,8 +114,7 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.NoRecipeFound);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.NoRecipeFound);
 		await saveHandler.DidNotReceive().HandleAsync(Arg.Any<SaveRecipeCommand>(), Arg.Any<CancellationToken>());
 	}
 
@@ -137,8 +134,7 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(SaveRecipeErrors.AlreadyImported);
+		result.ShouldFail().Should().Be(SaveRecipeErrors.AlreadyImported);
 	}
 
 	[Fact]
@@ -166,8 +162,7 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ScrapeTimeout);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ScrapeTimeout);
 	}
 
 	[Fact]
@@ -235,8 +230,7 @@ public class ImportRecipeCommandHandlerTests
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ContentTooLarge);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ContentTooLarge);
 	}
 
 	[Fact]

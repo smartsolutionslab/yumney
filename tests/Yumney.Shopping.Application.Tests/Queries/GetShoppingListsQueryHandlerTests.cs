@@ -30,9 +30,8 @@ public class GetShoppingListsQueryHandlerTests
 		var query = CreateQuery(1, 20, ShoppingListSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
-		result.Value.TotalCount.Should().Be(0);
+		result.ShouldSucceed().Items.Should().BeEmpty();
+		result.ShouldSucceed().TotalCount.Should().Be(0);
 	}
 
 	[Fact]
@@ -49,12 +48,11 @@ public class GetShoppingListsQueryHandlerTests
 		var query = CreateQuery(1, 20, ShoppingListSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().HaveCount(2);
-		result.Value.Items[0].Title.Should().Be("List 1");
-		result.Value.Items[0].ItemCount.Should().Be(1);
-		result.Value.Items[1].Title.Should().Be("List 2");
-		result.Value.Items[1].ItemCount.Should().Be(2);
+		result.ShouldSucceed().Items.Should().HaveCount(2);
+		result.ShouldSucceed().Items[0].Title.Should().Be("List 1");
+		result.ShouldSucceed().Items[0].ItemCount.Should().Be(1);
+		result.ShouldSucceed().Items[1].Title.Should().Be("List 2");
+		result.ShouldSucceed().Items[1].ItemCount.Should().Be(2);
 	}
 
 	[Fact]
@@ -65,9 +63,9 @@ public class GetShoppingListsQueryHandlerTests
 		var query = CreateQuery(2, 5, ShoppingListSortField.Date, SortDirection.Descending);
 		var result = await handler.HandleAsync(query);
 
-		result.Value.Page.Should().Be(2);
-		result.Value.PageSize.Should().Be(5);
-		result.Value.TotalCount.Should().Be(15);
+		result.ShouldSucceed().Page.Should().Be(2);
+		result.ShouldSucceed().PageSize.Should().Be(5);
+		result.ShouldSucceed().TotalCount.Should().Be(15);
 	}
 
 	[Fact]

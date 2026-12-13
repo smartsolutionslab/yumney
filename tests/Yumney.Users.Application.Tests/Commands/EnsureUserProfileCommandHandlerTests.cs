@@ -35,7 +35,7 @@ public class EnsureUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(new EnsureUserProfileCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await profiles.DidNotReceive().AddAsync(Arg.Any<AppUserProfile>(), Arg.Any<CancellationToken>());
 		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
@@ -48,7 +48,7 @@ public class EnsureUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(new EnsureUserProfileCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await profiles.Received(1).AddAsync(
 			Arg.Is<AppUserProfile>(p => p.DisplayName.Value == "Test User"),
 			Arg.Any<CancellationToken>());
@@ -64,7 +64,7 @@ public class EnsureUserProfileCommandHandlerTests
 
 		var result = await handler.HandleAsync(new EnsureUserProfileCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await profiles.Received(1).AddAsync(
 			Arg.Is<AppUserProfile>(p => p.DisplayName.Value == "test@yumney.dev"),
 			Arg.Any<CancellationToken>());

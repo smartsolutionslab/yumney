@@ -757,9 +757,41 @@ public async Task<Result<ExtractedRecipeDto>> Handle(ImportRecipeCommand cmd)
 {
     var (url, userId) = cmd;
     if (await recipes.ExistsWithUrl(url, userId))
-        return Result<ExtractedRecipeDto>.Failure(Errors.Recipe.AlreadyImported);
+        return Errors.Recipe.AlreadyImported;
     // ...
 }
+```
+
+`Result` and `Result<T>` are C# union types (`Yumney.Shared.Outcomes`):
+`union Result<T>(T, ApiError)` and `union Result(Success, ApiError)`. A value
+and an `ApiError` convert implicitly. There is no `IsSuccess` / `IsFailure` /
+`Error` and no typed `Value` — consumers match on the case:
+
+```csharp
+// ✅ REQUIRED — match the success case, pass the failure on
+var scrapeResult = await scraper.ScrapeAsync(url, cancellationToken);
+if (scrapeResult is not ScrapedContent content) return scrapeResult.AsError();
+
+// ✅ only the failure matters
+if (result is ApiError error) return Results.Problem(error);
+
+// ✅ both cases — the compiler checks the switch is exhaustive
+return result switch
+{
+    RecipeDto recipe => recipe.Title,
+    ApiError error => error.Message,
+};
+
+// ❌ FORBIDDEN — the union's own Value is an untyped object?
+var content = (ScrapedContent)scrapeResult.Value!;
+```
+
+In tests, `result.ShouldSucceed()` returns the value and `result.ShouldFail()`
+the error (`tests/Shared/ResultAssertions.cs`, compiled into every test project):
+
+```csharp
+result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
+result.ShouldFail().Should().Be(ImportRecipeErrors.NoRecipeFound);
 ```
 
 ### Exceptions only for unexpected errors
@@ -853,7 +885,7 @@ private static async Task<IResult> SaveAsync(...) { ... } // disconnected from r
 
 ### Result → HTTP Response Mapping
 
-Handler results are mapped with the helpers in `Yumney.Shared.Web/ResultExtensions.cs`. Never branch on `IsSuccess` / `IsFailure` by hand in an endpoint, and never build a problem response from `ApiError` fields: the helpers add the `code` and `traceId` extensions that clients rely on.
+Handler results are mapped with the helpers in `Yumney.Shared.Web/ResultExtensions.cs`. Never match on the result's cases by hand in an endpoint, and never build a problem response from `ApiError` fields: the helpers add the `code` and `traceId` extensions that clients rely on.
 
 | Success response | Helper |
 |---|---|
@@ -861,18 +893,15 @@ Handler results are mapped with the helpers in `Yumney.Shared.Web/ResultExtensio
 | 201 Created | `result.ToCreated(recipe => $"/api/v1/recipes/{recipe.Identifier}")` or, for a constant URI, `result.ToCreated("/api/v1/users/me")` |
 | 204 No Content | `result.ToNoContent()` |
 | anything else | `result.ToResult(export => Results.Text(export, MediaTypes.TextPlain))` |
-| problem from an `ApiError` | `Results.Problem(result.Error)` |
+| problem from an `ApiError` | `Results.Problem(error)` |
 
 ```csharp
-// ❌ FORBIDDEN — result.Value throws on a failed result, so this returns 500 instead of the error
-return result.ToCreated($"/api/v1/recipes/{result.Value.Identifier}");
-
 // ❌ FORBIDDEN — drops the code / traceId extensions
-return Results.Problem(result.Error.Message, statusCode: result.Error.HttpStatusCode);
+return Results.Problem(error.Message, statusCode: error.HttpStatusCode);
 
 // ✅ REQUIRED
 return result.ToCreated(recipe => $"/api/v1/recipes/{recipe.Identifier}");
-return Results.Problem(result.Error);
+return Results.Problem(error);
 ```
 
 ### Request DTO → Value Object Conversion

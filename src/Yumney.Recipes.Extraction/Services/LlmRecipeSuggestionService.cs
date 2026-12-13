@@ -30,7 +30,7 @@ public sealed partial class LlmRecipeSuggestionService(IChatClient chatClient, I
 		if (firstResponse is null) return RecipeSuggestionErrors.SuggestionFailed;
 
 		var parsed = Parse(firstResponse, quiet: true);
-		if (parsed.IsSuccess) return parsed;
+		if (parsed is not ApiError) return parsed;
 
 		LogParseRetry();
 		messages.Add(new ChatMessage(ChatRole.Assistant, firstResponse));

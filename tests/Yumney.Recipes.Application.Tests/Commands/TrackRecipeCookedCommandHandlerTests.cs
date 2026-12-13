@@ -33,7 +33,7 @@ public class TrackRecipeCookedCommandHandlerTests
 
 		var result = await handler.HandleAsync(new TrackRecipeCookedCommand(recipe.Id));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventBus.Received(1).PublishAsync(
 			Arg.Is<RecipeCookedIntegrationEvent>(@event =>
 				@event.OwnerId == "user-123"
@@ -51,8 +51,7 @@ public class TrackRecipeCookedCommandHandlerTests
 
 		var result = await handler.HandleAsync(new TrackRecipeCookedCommand(recipe.Id));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(TrackRecipeCookedErrors.AccessDenied);
+		result.ShouldFail().Should().Be(TrackRecipeCookedErrors.AccessDenied);
 		await eventBus.DidNotReceiveWithAnyArgs().PublishAsync<RecipeCookedIntegrationEvent>(default!, default);
 		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 	}

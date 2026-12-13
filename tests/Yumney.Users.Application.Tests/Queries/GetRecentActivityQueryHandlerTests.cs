@@ -35,9 +35,8 @@ public class GetRecentActivityQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecentActivityQuery(ActivityLimit.Default()));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().HaveCount(1);
-		result.Value.Items[0].Type.Should().Be("recipe_imported");
+		result.ShouldSucceed().Items.Should().HaveCount(1);
+		result.ShouldSucceed().Items[0].Type.Should().Be("recipe_imported");
 	}
 
 	[Fact]
@@ -48,9 +47,8 @@ public class GetRecentActivityQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecentActivityQuery(ActivityLimit.Default()));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Items.Should().BeEmpty();
-		result.Value.NextCursor.Should().BeNull();
+		result.ShouldSucceed().Items.Should().BeEmpty();
+		result.ShouldSucceed().NextCursor.Should().BeNull();
 	}
 
 	[Fact]
@@ -77,8 +75,8 @@ public class GetRecentActivityQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecentActivityQuery(ActivityLimit.From(5)));
 
-		result.Value.NextCursor.Should().NotBeNull();
-		ActivityCursor.TryDecode(result.Value.NextCursor).Should().NotBeNull();
+		result.ShouldSucceed().NextCursor.Should().NotBeNull();
+		ActivityCursor.TryDecode(result.ShouldSucceed().NextCursor).Should().NotBeNull();
 	}
 
 	[Fact]
@@ -94,7 +92,7 @@ public class GetRecentActivityQueryHandlerTests
 
 		var result = await handler.HandleAsync(new GetRecentActivityQuery(ActivityLimit.From(10)));
 
-		result.Value.NextCursor.Should().BeNull();
+		result.ShouldSucceed().NextCursor.Should().BeNull();
 	}
 
 	[Fact]

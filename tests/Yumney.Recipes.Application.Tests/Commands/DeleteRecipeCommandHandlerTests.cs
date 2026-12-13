@@ -37,7 +37,7 @@ public class DeleteRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -65,8 +65,7 @@ public class DeleteRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(DeleteRecipeErrors.AccessDenied);
+		result.ShouldFail().Should().Be(DeleteRecipeErrors.AccessDenied);
 	}
 
 	[Fact]

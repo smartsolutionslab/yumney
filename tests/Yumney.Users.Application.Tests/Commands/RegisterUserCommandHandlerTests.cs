@@ -39,8 +39,7 @@ public class RegisterUserCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Message.Should().Contain("check your email");
+		result.ShouldSucceed().Message.Should().Contain("check your email");
 
 		await users.Received(1).AddAsync(
 			Arg.Is<AppUserProfile>(p =>
@@ -60,8 +59,7 @@ public class RegisterUserCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RegistrationErrors.EmailAlreadyExists);
+		result.ShouldFail().Should().Be(RegistrationErrors.EmailAlreadyExists);
 
 		await users.DidNotReceive().AddAsync(
 			Arg.Any<AppUserProfile>(),
@@ -79,8 +77,7 @@ public class RegisterUserCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RegistrationErrors.IdentityProviderUnavailable);
+		result.ShouldFail().Should().Be(RegistrationErrors.IdentityProviderUnavailable);
 	}
 
 	[Fact]
@@ -94,8 +91,7 @@ public class RegisterUserCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RegistrationErrors.UserCreationFailed);
+		result.ShouldFail().Should().Be(RegistrationErrors.UserCreationFailed);
 	}
 
 	[Fact]

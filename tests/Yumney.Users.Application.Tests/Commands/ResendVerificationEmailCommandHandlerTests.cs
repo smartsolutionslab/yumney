@@ -39,7 +39,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 
 		await keycloakAdmin.Received(1).SendVerificationEmailAsync(
 			keycloakUserId,
@@ -57,7 +57,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -87,8 +87,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(VerificationErrors.IdentityProviderUnavailable);
+		result.ShouldFail().Should().Be(VerificationErrors.IdentityProviderUnavailable);
 	}
 
 	[Fact]
@@ -123,7 +122,6 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(VerificationErrors.SendFailed);
+		result.ShouldFail().Should().Be(VerificationErrors.SendFailed);
 	}
 }

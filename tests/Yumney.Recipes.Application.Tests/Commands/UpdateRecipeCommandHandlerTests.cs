@@ -36,7 +36,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -48,7 +48,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Identifier.Should().Be(recipe.Id.Value);
+		result.ShouldSucceed().Identifier.Should().Be(recipe.Id.Value);
 	}
 
 	[Fact]
@@ -60,7 +60,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Title.Should().Be("Updated Pasta");
+		result.ShouldSucceed().Title.Should().Be("Updated Pasta");
 	}
 
 	[Fact]
@@ -72,7 +72,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Ingredients.Should().HaveCount(1);
+		result.ShouldSucceed().Ingredients.Should().HaveCount(1);
 	}
 
 	[Fact]
@@ -84,7 +84,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Steps.Should().HaveCount(1);
+		result.ShouldSucceed().Steps.Should().HaveCount(1);
 	}
 
 	[Fact]
@@ -111,8 +111,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(UpdateRecipeErrors.AccessDenied);
+		result.ShouldFail().Should().Be(UpdateRecipeErrors.AccessDenied);
 	}
 
 	[Fact]
@@ -161,7 +160,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Title.Should().Be("New Title");
+		result.ShouldSucceed().Title.Should().Be("New Title");
 	}
 
 	[Fact]
@@ -169,7 +168,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Description.Should().Be("New description");
+		result.ShouldSucceed().Description.Should().Be("New description");
 	}
 
 	[Fact]
@@ -177,7 +176,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Servings.Should().Be(6);
+		result.ShouldSucceed().Servings.Should().Be(6);
 	}
 
 	[Fact]
@@ -185,7 +184,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.PrepTimeMinutes.Should().Be(15);
+		result.ShouldSucceed().PrepTimeMinutes.Should().Be(15);
 	}
 
 	[Fact]
@@ -193,7 +192,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.CookTimeMinutes.Should().Be(30);
+		result.ShouldSucceed().CookTimeMinutes.Should().Be(30);
 	}
 
 	[Fact]
@@ -201,7 +200,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Difficulty.Should().Be("hard");
+		result.ShouldSucceed().Difficulty.Should().Be("hard");
 	}
 
 	[Fact]
@@ -209,7 +208,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.ImageUrl.Should().Be("https://example.com/new.jpg");
+		result.ShouldSucceed().ImageUrl.Should().Be("https://example.com/new.jpg");
 	}
 
 	[Fact]
@@ -217,7 +216,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Ingredients[0].Name.Should().Be("Butter");
+		result.ShouldSucceed().Ingredients[0].Name.Should().Be("Butter");
 	}
 
 	[Fact]
@@ -225,7 +224,7 @@ public class UpdateRecipeCommandHandlerTests
 	{
 		var result = await ExecuteFullUpdateAsync();
 
-		result.Value.Steps[0].Description.Should().Be("Melt butter");
+		result.ShouldSucceed().Steps[0].Description.Should().Be("Melt butter");
 	}
 
 	[Fact]
@@ -267,7 +266,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.SourceUrl.Should().Be("https://example.com/recipe");
+		result.ShouldSucceed().SourceUrl.Should().Be("https://example.com/recipe");
 	}
 
 	[Fact]
@@ -293,12 +292,12 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Description.Should().BeNull();
-		result.Value.Servings.Should().BeNull();
-		result.Value.PrepTimeMinutes.Should().BeNull();
-		result.Value.CookTimeMinutes.Should().BeNull();
-		result.Value.Difficulty.Should().BeNull();
-		result.Value.ImageUrl.Should().BeNull();
+		result.ShouldSucceed().Description.Should().BeNull();
+		result.ShouldSucceed().Servings.Should().BeNull();
+		result.ShouldSucceed().PrepTimeMinutes.Should().BeNull();
+		result.ShouldSucceed().CookTimeMinutes.Should().BeNull();
+		result.ShouldSucceed().Difficulty.Should().BeNull();
+		result.ShouldSucceed().ImageUrl.Should().BeNull();
 	}
 
 	[Fact]
@@ -313,7 +312,7 @@ public class UpdateRecipeCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.CreatedAt.Should().Be(originalCreatedAt);
+		result.ShouldSucceed().CreatedAt.Should().Be(originalCreatedAt);
 	}
 
 	private static UpdateRecipeCommand CreateValidCommand(RecipeIdentifier identifier)

@@ -30,8 +30,7 @@ public class ImportRecipeFromTextCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 	}
 
 	[Fact]
@@ -44,8 +43,7 @@ public class ImportRecipeFromTextCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("IMPORT_EXTRACTION_FAILED");
+		result.ShouldFail().Code.Should().Be("IMPORT_EXTRACTION_FAILED");
 	}
 
 	[Fact]

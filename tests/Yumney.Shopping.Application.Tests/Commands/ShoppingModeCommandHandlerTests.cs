@@ -28,7 +28,7 @@ public class ShoppingModeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new StartShoppingModeCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.Received(1).SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 
@@ -40,7 +40,7 @@ public class ShoppingModeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new StartShoppingModeCommand());
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.Received(1).SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 
@@ -55,7 +55,7 @@ public class ShoppingModeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new EndShoppingModeCommand(true));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.Received(1).SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 
@@ -67,7 +67,7 @@ public class ShoppingModeCommandHandlerTests
 
 		var result = await handler.HandleAsync(new EndShoppingModeCommand(false));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		await eventStore.DidNotReceive().SaveAsync(Arg.Any<ShoppingLedger>(), Arg.Any<CancellationToken>());
 	}
 

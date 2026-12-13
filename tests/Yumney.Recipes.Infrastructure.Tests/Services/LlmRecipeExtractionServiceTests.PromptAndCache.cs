@@ -73,8 +73,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("Pasta Carbonara");
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
 		fake.InvocationCount.Should().Be(2);
 	}
 
@@ -87,8 +86,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 		fake.InvocationCount.Should().Be(2);
 	}
 
@@ -101,8 +99,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(ImportRecipeErrors.NoRecipeFound);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.NoRecipeFound);
 		fake.InvocationCount.Should().Be(1);
 	}
 
@@ -117,8 +114,8 @@ public partial class LlmRecipeExtractionServiceTests
 		var first = await service.ExtractAsync(content);
 		var second = await service.ExtractAsync(content);
 
-		first.IsSuccess.Should().BeTrue();
-		second.IsSuccess.Should().BeTrue();
+		first.ShouldSucceed();
+		second.ShouldSucceed();
 		fake.InvocationCount.Should().Be(1, "cache must suppress the second LLM call");
 	}
 
@@ -135,8 +132,7 @@ public partial class LlmRecipeExtractionServiceTests
 
 		var result = await service.ExtractAsync(content);
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Title.Should().Be("From JSON-LD");
+		result.ShouldSucceed().Title.Should().Be("From JSON-LD");
 		fake.CapturedMessages.Should().BeNull("LLM must not be invoked when JSON-LD is available");
 	}
 

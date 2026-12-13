@@ -30,9 +30,8 @@ public class RecognizeIngredientsCommandHandlerTests
 
 		var result = await handler.HandleAsync(new RecognizeIngredientsCommand(photo));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Ingredients.Should().HaveCount(1);
-		result.Value.Ingredients[0].Name.Should().Be("Tomato");
+		result.ShouldSucceed().Ingredients.Should().HaveCount(1);
+		result.ShouldSucceed().Ingredients[0].Name.Should().Be("Tomato");
 	}
 
 	[Fact]
@@ -46,8 +45,7 @@ public class RecognizeIngredientsCommandHandlerTests
 
 		var result = await handler.HandleAsync(new RecognizeIngredientsCommand(photo));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error!.Code.Should().Be("RECOGNITION_FAILED");
+		result.ShouldFail().Code.Should().Be("RECOGNITION_FAILED");
 	}
 
 	[Fact]

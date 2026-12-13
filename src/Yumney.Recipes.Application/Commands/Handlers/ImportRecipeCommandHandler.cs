@@ -24,12 +24,12 @@ public sealed class ImportRecipeCommandHandler(
 		var url = command.Url;
 
 		var scrapeResult = await scraper.ScrapeAsync(url, cancellationToken);
-		if (scrapeResult.IsFailure) return scrapeResult.Error!;
+		if (scrapeResult is not ScrapedContent content) return scrapeResult.AsError();
 
-		var extractResult = await extraction.ExtractAsync(scrapeResult.Value, cancellationToken);
-		if (extractResult.IsFailure) return extractResult.Error!;
+		var extractResult = await extraction.ExtractAsync(content, cancellationToken);
+		if (extractResult is not ExtractedRecipeDto extracted) return extractResult.AsError();
 
-		var saveCommand = BuildSaveCommand(extractResult.Value, url);
+		var saveCommand = BuildSaveCommand(extracted, url);
 		return await saveHandler.HandleAsync(saveCommand, cancellationToken);
 	}
 

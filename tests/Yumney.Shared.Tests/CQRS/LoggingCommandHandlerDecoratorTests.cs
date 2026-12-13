@@ -25,7 +25,7 @@ public class LoggingCommandHandlerDecoratorTests
 
 		var result = await decorator.HandleAsync(new TestCommand());
 
-		result.Should().BeSameAs(expected);
+		result.Should().Be(expected);
 		await inner.Received(1).HandleAsync(Arg.Any<TestCommand>(), Arg.Any<CancellationToken>());
 	}
 
@@ -39,8 +39,7 @@ public class LoggingCommandHandlerDecoratorTests
 
 		var result = await decorator.HandleAsync(new TestCommand());
 
-		result.IsFailure.Should().BeTrue();
-		result.Error!.Code.Should().Be("TEST_ERROR");
+		result.ShouldFail().Code.Should().Be("TEST_ERROR");
 	}
 
 	[Fact]
@@ -65,8 +64,7 @@ public class LoggingCommandHandlerDecoratorTests
 
 		var result = await decorator.HandleAsync(new TestCommand());
 
-		result.IsFailure.Should().BeTrue();
-		result.Error!.Code.Should().Be("CONFLICT");
+		result.ShouldFail().Code.Should().Be("CONFLICT");
 	}
 
 	[Fact]

@@ -1,6 +1,7 @@
 using SmartSolutionsLab.Yumney.Shared.CQRS;
 using SmartSolutionsLab.Yumney.Shared.Outcomes;
 using SmartSolutionsLab.Yumney.Users.Application.Interfaces;
+using SmartSolutionsLab.Yumney.Users.Domain.AppUserProfile;
 
 namespace SmartSolutionsLab.Yumney.Users.Application.Commands.Handlers;
 
@@ -13,18 +14,14 @@ public sealed class ResendVerificationEmailCommandHandler(IKeycloakAdminService 
 
 		var findResult = await keycloakAdmin.FindUserByEmailAsync(email, cancellationToken);
 
-		if (findResult.IsFailure)
+		if (findResult is not KeycloakUserId keycloakUserId)
 		{
-			if (findResult.Error == VerificationErrors.UserNotFound) return Result.Success();
+			var findError = findResult.AsError();
+			if (findError == VerificationErrors.UserNotFound) return Result.Success();
 
-			return Result.Failure(findResult.Error!);
+			return findError;
 		}
 
-		var keycloakUserId = findResult.Value;
-		var sendResult = await keycloakAdmin.SendVerificationEmailAsync(keycloakUserId, cancellationToken);
-
-		if (sendResult.IsFailure) return Result.Failure(sendResult.Error!);
-
-		return Result.Success();
+		return await keycloakAdmin.SendVerificationEmailAsync(keycloakUserId, cancellationToken);
 	}
 }

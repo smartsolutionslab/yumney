@@ -4,4 +4,12 @@
   <PropertyGroup>
     <NoWarn>$(NoWarn);CA1707;IDE1006</NoWarn>
   </PropertyGroup>
+
+  <!-- result.ShouldSucceed() / result.ShouldFail() for every test project. A project
+       that cannot see Yumney.Shared.Outcomes opts out with
+       <IncludeResultAssertions>false</IncludeResultAssertions>. -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And '$(IncludeResultAssertions)' != 'false'">
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/ResultAssertions.cs" Link="Shared/ResultAssertions.cs" />
+    <Using Include="SmartSolutionsLab.Yumney.Testing" />
+  </ItemGroup>
 </Project>

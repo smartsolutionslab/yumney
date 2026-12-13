@@ -59,7 +59,7 @@ public sealed partial class LlmChatServiceTests
 
 		var result = await service.ChatAsync(DomainChat.ChatMessageContent.From("hi"), [], Owner());
 
-		result.Error.Should().Be(ImportRecipeErrors.ExtractionFailed);
+		result.ShouldFail().Should().Be(ImportRecipeErrors.ExtractionFailed);
 	}
 
 	[Fact]
@@ -72,7 +72,7 @@ public sealed partial class LlmChatServiceTests
 
 		var result = await chatService.ChatAsync(DomainChat.ChatMessageContent.From("find pasta"), [], Owner());
 
-		result.Value.Reply.Should().Be("Done.");
+		result.ShouldSucceed().Reply.Should().Be("Done.");
 		fake.CapturedOptions.Should().HaveCount(2, "the model is asked again once the tool result is available");
 	}
 }

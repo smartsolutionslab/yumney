@@ -40,7 +40,7 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -50,9 +50,9 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Title.Should().Be("Weekly Groceries");
-		result.Value.Identifier.Should().NotBeEmpty();
-		result.Value.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+		result.ShouldSucceed().Title.Should().Be("Weekly Groceries");
+		result.ShouldSucceed().Identifier.Should().NotBeEmpty();
+		result.ShouldSucceed().CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 	}
 
 	[Fact]
@@ -85,7 +85,7 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Items.Should().HaveCount(8);
+		result.ShouldSucceed().Items.Should().HaveCount(8);
 	}
 
 	[Fact]
@@ -127,7 +127,7 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.RecipeReference.Should().Be(recipeId);
+		result.ShouldSucceed().RecipeReference.Should().Be(recipeId);
 	}
 
 	[Fact]
@@ -153,8 +153,8 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Items.Single(item => item.Name == "Milk").Category.Should().Be("dairy");
-		result.Value.Items.Single(item => item.Name == "Bread").Category.Should().Be("bakery");
+		result.ShouldSucceed().Items.Single(item => item.Name == "Milk").Category.Should().Be("dairy");
+		result.ShouldSucceed().Items.Single(item => item.Name == "Bread").Category.Should().Be("bakery");
 	}
 
 	[Fact]
@@ -171,7 +171,7 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Items.Single().Category.Should().Be(IngredientCategory.Other.Value);
+		result.ShouldSucceed().Items.Single().Category.Should().Be(IngredientCategory.Other.Value);
 	}
 
 	[Fact]
@@ -186,12 +186,12 @@ public class CreateShoppingListCommandHandlerTests
 
 		var result = await handler.HandleAsync(command);
 
-		result.Value.Items[0].Name.Should().Be("Flour");
-		result.Value.Items[0].Amount.Should().Be(500);
-		result.Value.Items[0].Unit.Should().Be("g");
-		result.Value.Items[1].Name.Should().Be("Salt");
-		result.Value.Items[1].Amount.Should().BeNull();
-		result.Value.Items[1].Unit.Should().BeNull();
+		result.ShouldSucceed().Items[0].Name.Should().Be("Flour");
+		result.ShouldSucceed().Items[0].Amount.Should().Be(500);
+		result.ShouldSucceed().Items[0].Unit.Should().Be("g");
+		result.ShouldSucceed().Items[1].Name.Should().Be("Salt");
+		result.ShouldSucceed().Items[1].Amount.Should().BeNull();
+		result.ShouldSucceed().Items[1].Unit.Should().BeNull();
 	}
 
 	private static CreateShoppingListCommand CreateValidCommand()

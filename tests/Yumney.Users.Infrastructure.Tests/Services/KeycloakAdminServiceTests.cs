@@ -46,8 +46,7 @@ public class KeycloakAdminServiceTests
 			Password.From("Password1!"),
 			DisplayName.From("Test User"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Value.Should().Be(keycloakUserId);
+		result.ShouldSucceed().Value.Should().Be(keycloakUserId);
 	}
 
 	[Fact]
@@ -64,8 +63,7 @@ public class KeycloakAdminServiceTests
 			Password.From("Password1!"),
 			DisplayName.From("Existing User"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RegistrationErrors.EmailAlreadyExists);
+		result.ShouldFail().Should().Be(RegistrationErrors.EmailAlreadyExists);
 	}
 
 	[Fact]
@@ -81,8 +79,7 @@ public class KeycloakAdminServiceTests
 			Password.From("Password1!"),
 			DisplayName.From("Test User"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(RegistrationErrors.IdentityProviderUnavailable);
+		result.ShouldFail().Should().Be(RegistrationErrors.IdentityProviderUnavailable);
 	}
 
 	[Fact]
@@ -100,8 +97,7 @@ public class KeycloakAdminServiceTests
 
 		var result = await service.FindUserByEmailAsync(Email.From("user@test.com"));
 
-		result.IsSuccess.Should().BeTrue();
-		result.Value.Value.Should().Be(keycloakUserId);
+		result.ShouldSucceed().Value.Should().Be(keycloakUserId);
 	}
 
 	[Fact]
@@ -115,8 +111,7 @@ public class KeycloakAdminServiceTests
 
 		var result = await service.FindUserByEmailAsync(Email.From("unknown@test.com"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(VerificationErrors.UserNotFound);
+		result.ShouldFail().Should().Be(VerificationErrors.UserNotFound);
 	}
 
 	[Fact]
@@ -130,7 +125,7 @@ public class KeycloakAdminServiceTests
 
 		var result = await service.SendVerificationEmailAsync(KeycloakUserId.From("user-123"));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 	}
 
 	[Fact]
@@ -144,8 +139,7 @@ public class KeycloakAdminServiceTests
 
 		var result = await service.SendVerificationEmailAsync(KeycloakUserId.From("user-123"));
 
-		result.IsFailure.Should().BeTrue();
-		result.Error.Should().Be(VerificationErrors.SendFailed);
+		result.ShouldFail().Should().Be(VerificationErrors.SendFailed);
 	}
 
 	[Fact]

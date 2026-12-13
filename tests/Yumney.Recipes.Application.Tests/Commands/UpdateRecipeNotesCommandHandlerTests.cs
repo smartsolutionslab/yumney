@@ -31,7 +31,7 @@ public class UpdateRecipeNotesCommandHandlerTests
 		var result = await handler.HandleAsync(
 			new UpdateRecipeNotesCommand(recipe.Id, Notes.From("Used less salt")));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		recipe.Notes!.Value.Should().Be("Used less salt");
 	}
 
@@ -44,7 +44,7 @@ public class UpdateRecipeNotesCommandHandlerTests
 
 		var result = await handler.HandleAsync(new UpdateRecipeNotesCommand(recipe.Id, null));
 
-		result.IsSuccess.Should().BeTrue();
+		result.ShouldSucceed();
 		recipe.Notes.Should().BeNull();
 	}
 
@@ -57,8 +57,7 @@ public class UpdateRecipeNotesCommandHandlerTests
 		var result = await handler.HandleAsync(
 			new UpdateRecipeNotesCommand(recipe.Id, Notes.From("Should not save")));
 
-		result.IsSuccess.Should().BeFalse();
-		result.Error.Should().Be(RateRecipeErrors.AccessDenied);
+		result.ShouldFail().Should().Be(RateRecipeErrors.AccessDenied);
 		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 }

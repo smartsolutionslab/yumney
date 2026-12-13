@@ -49,7 +49,7 @@ public sealed partial class DeleteAccountCommandHandler(
 		// out (no profile, no Keycloak user) but their PII is already gone, which
 		// satisfies GDPR — surface the failure so support can finish manually.
 		var keycloakResult = await keycloak.DeleteUserAsync(keycloakId, cancellationToken);
-		if (keycloakResult.IsFailure)
+		if (keycloakResult is ApiError)
 		{
 			LogKeycloakDeletionFailed(keycloakId.Value);
 			return Result.Failure(DeleteAccountErrors.IdentityProviderUnavailable);
@@ -78,13 +78,13 @@ public sealed partial class DeleteAccountCommandHandler(
 		}
 
 		var emailResult = await keycloak.GetEmailAsync(keycloakId, cancellationToken);
-		if (emailResult.IsFailure)
+		if (emailResult is not Email email)
 		{
 			LogConfirmationEmailUnavailable(keycloakId.Value);
 			return null;
 		}
 
-		return new AccountDeletionEmailPayload(emailResult.Value, profile.DisplayName, profile.PreferredLanguage);
+		return new AccountDeletionEmailPayload(email, profile.DisplayName, profile.PreferredLanguage);
 	}
 
 	private async Task TrySendConfirmationAsync(AccountDeletionEmailPayload payload, CancellationToken cancellationToken)

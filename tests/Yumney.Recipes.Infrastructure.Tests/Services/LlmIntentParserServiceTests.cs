@@ -15,8 +15,8 @@ public class LlmIntentParserServiceTests
 
 		var result = await Parser(chatClient).ParseAsync("add milk", null);
 
-		result.Value.Intent.Should().Be("add_to_list");
-		result.Value.Entities.Should().Contain("ITEM", "milk");
+		result.ShouldSucceed().Intent.Should().Be("add_to_list");
+		result.ShouldSucceed().Entities.Should().Contain("ITEM", "milk");
 	}
 
 	[Fact]
@@ -24,7 +24,7 @@ public class LlmIntentParserServiceTests
 	{
 		var result = await Parser(new ScriptedChatClient("I think you want milk")).ParseAsync("add milk", null);
 
-		result.Value.Intent.Should().Be("general_chat");
+		result.ShouldSucceed().Intent.Should().Be("general_chat");
 	}
 
 	[Fact]
@@ -32,7 +32,7 @@ public class LlmIntentParserServiceTests
 	{
 		var result = await Parser(new ScriptedChatClient(new HttpRequestException("down"))).ParseAsync("add milk", null);
 
-		result.Error!.HttpStatusCode.Should().Be(502);
+		result.ShouldFail().HttpStatusCode.Should().Be(502);
 	}
 
 	[Fact]
