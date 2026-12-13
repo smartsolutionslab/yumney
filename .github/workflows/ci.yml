@@ -58,7 +58,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
@@ -99,7 +99,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
@@ -128,7 +128,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.group.name }}
           path: ./coverage
@@ -150,7 +150,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
@@ -182,7 +182,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Download coverage from all test projects
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: coverage
@@ -226,7 +226,7 @@ jobs:
           yarn --version
 
       - name: Cache Yarn
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: client/.yarn/cache
           key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
@@ -281,7 +281,7 @@ jobs:
           yarn --version
 
       - name: Cache Yarn
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: client/.yarn/cache
           key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
@@ -330,7 +330,7 @@ jobs:
           yarn --version
 
       - name: Cache Yarn
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: client/.yarn/cache
           key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
@@ -352,7 +352,7 @@ jobs:
       - name: Upload frontend dist
         # Only deploy runs need the full bundle; PR builds just verify it compiles.
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: client/dist/
