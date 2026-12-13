@@ -4,6 +4,7 @@ on:
   push:
     branches: [develop]
     tags: ['v*']
+  workflow_dispatch:
 
 concurrency:
   group: deploy-${{ github.ref_type == 'tag' && 'production' || github.ref_name }}

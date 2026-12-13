@@ -42,7 +42,7 @@ Aspire generates a **deterministic** resource-name suffix (e.g. `s4o3y2r2yamcs`)
 
 ```bash
 az keyvault list-deleted --query "[?starts_with(name,'postgreskv')]" -o table
-az keyvault purge --name postgreskv-<suffix> --location canadacentral
+az keyvault purge --name postgreskv-<suffix> --location northeurope
 ```
 
 ## Step 3 — refresh stale CAE-domain repo vars
@@ -58,17 +58,14 @@ gh variable set GATEWAY_URL  -R smartsolutionslab/yumney -b "https://$GW"
 gh variable set KEYCLOAK_URL -R smartsolutionslab/yumney -b "https://$KC"
 ```
 
-The first deploy will ship with the *old* var values and the auth flow will be broken. Re-trigger a second deploy (any push to `develop`, even an empty commit) for the corrected URLs to flow into the frontend container and realm JSON.
+The first deploy will ship with the *old* var values and the auth flow will be broken. Re-trigger a second deploy (`gh workflow run deploy.yml --ref develop`) for the corrected URLs to flow into the frontend container and realm JSON.
 
 ## Step 4 — trigger the deploy
 
-The Deploy workflow has no `workflow_dispatch`, so push an empty commit:
+Start the Deploy workflow by hand on `develop`:
 
 ```bash
-git checkout develop
-git pull --ff-only
-git commit --allow-empty -m "chore(infra): trigger fresh staging deploy after RG wipe"
-git push origin develop
+gh workflow run deploy.yml --ref develop
 ```
 
 Watch with `gh run watch <id>`. Run details: [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml). Notable steps:
@@ -142,4 +139,3 @@ Drive the staging frontend in a browser (or `curl` the gateway) and confirm:
 |---|---|---|
 | Repo vars `GATEWAY_URL` / `KEYCLOAK_URL` need manual refresh after wipe | Step 3 above | Read them dynamically at deploy time, e.g. via `az containerapp show` inside the workflow |
 | `yumney-api` client secret mismatch | Step 5 above | Add `__YUMNEY_API_CLIENT_SECRET__` placeholder in realm JSON + sed step + post-import admin-API update (since `IGNORE_EXISTING` skips it on re-import) |
-| Deploy workflow has no `workflow_dispatch` — needs a push to retrigger | Empty commit | Add a `workflow_dispatch:` trigger to `deploy.yml` |
