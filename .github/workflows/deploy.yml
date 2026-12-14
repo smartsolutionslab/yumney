@@ -111,24 +111,40 @@ jobs:
           name: frontend-dist
           path: client/dist/
 
-      - name: Write environment-specific frontend config
-        run: |
-          echo '{
-            "keycloakUrl": "${{ vars.KEYCLOAK_URL }}",
-            "keycloakRealm": "yumney",
-            "keycloakClientId": "yumney-web"
-          }' > client/dist/apps/shell/browser/assets/config/app-config.json
-
-      - name: Inject gateway URL into Keycloak realm config
-        run: |
-          sed -i "s|__GATEWAY_URL__|${{ vars.GATEWAY_URL }}|g" src/Yumney.AppHost/Realms/yumney-realm.json
-
       - name: Azure login
         uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resolve environment URLs
+        # The Container Apps environment gets a random domain on creation, so
+        # the gateway and Keycloak URLs are read from Azure. The repo vars are
+        # only a fallback for a resource group that does not exist yet; the
+        # deploy step then runs a second pass with the real URLs.
+        id: urls
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          fqdn() {
+            az containerapp show -g "$RG" -n "$1" --query "properties.configuration.ingress.fqdn" -o tsv 2>/dev/null || true
+          }
+          gateway="${{ vars.GATEWAY_URL }}"
+          keycloak="${{ vars.KEYCLOAK_URL }}"
+          if [ "$(az group exists -n "$RG")" = "true" ]; then
+            gateway_fqdn=$(fqdn yumney-gateway)
+            keycloak_fqdn=$(fqdn keycloak)
+            [ -n "$gateway_fqdn" ] && gateway="https://$gateway_fqdn"
+            [ -n "$keycloak_fqdn" ] && keycloak="https://$keycloak_fqdn"
+          fi
+          echo "gateway_url=$gateway" >> "$GITHUB_OUTPUT"
+          echo "keycloak_url=$keycloak" >> "$GITHUB_OUTPUT"
+          echo "Gateway: $gateway"
+          echo "Keycloak: $keycloak"
+
+      - name: Write environment-specific frontend config
+        run: ./.github/scripts/write-environment-config.sh "${{ steps.urls.outputs.gateway_url }}" "${{ steps.urls.outputs.keycloak_url }}"
 
       - name: Diagnose Postgres health
         # Five consecutive deploys (PRs after 2026-05-20) failed at the
@@ -285,9 +301,30 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy to Azure
+        id: deploy
         working-directory: src/Yumney.AppHost
-        run: aspire deploy
+        run: |
+          set -e
+          aspire deploy
+
+          # A new Container Apps environment only knows its URLs after the
+          # first pass. Write them into the frontend config and the realm, and
+          # deploy once more so both ship with the real values.
+          fqdn() {
+            az containerapp show -g "$Azure__ResourceGroup" -n "$1" --query "properties.configuration.ingress.fqdn" -o tsv
+          }
+          gateway="https://$(fqdn yumney-gateway)"
+          keycloak="https://$(fqdn keycloak)"
+          if [ "$gateway" != "$USED_GATEWAY_URL" ] || [ "$keycloak" != "$USED_KEYCLOAK_URL" ]; then
+            echo "::notice::New environment URLs ($gateway, $keycloak); deploying a second time with them"
+            (cd ../.. && ./.github/scripts/write-environment-config.sh "$gateway" "$keycloak")
+            aspire deploy
+          fi
+          echo "gateway_url=$gateway" >> "$GITHUB_OUTPUT"
+          echo "keycloak_url=$keycloak" >> "$GITHUB_OUTPUT"
         env:
+          USED_GATEWAY_URL: ${{ steps.urls.outputs.gateway_url }}
+          USED_KEYCLOAK_URL: ${{ steps.urls.outputs.keycloak_url }}
           ASPNETCORE_ENVIRONMENT: ${{ needs.version.outputs.environment == 'production' && 'Production' || 'Staging' }}
           Azure__SubscriptionId: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           Azure__Location: ${{ vars.AZURE_LOCATION }}
@@ -299,7 +336,6 @@ jobs:
           Parameters__OpenAiApiKey: ${{ secrets.OPENAI_API_KEY }}
           Parameters__MessagingPassword: ${{ secrets.MESSAGING_PASSWORD }}
           Parameters__RedisPassword: ${{ secrets.REDIS_PASSWORD }}
-          Parameters__KeycloakDbHost: ${{ vars.POSTGRES_HOST }}
 
       - name: Seed Keycloak realm to file share
         # Aspire's `WithRealmImport("Realms")` provisions the Azure File
@@ -370,8 +406,9 @@ jobs:
           admin_pass=$(az containerapp secret show -g "$RG" -n keycloak --secret-name kc-bootstrap-admin-password --query value -o tsv)
 
           # Wait for Keycloak admin to respond after the post-realm-seed
-          # restart (60 s budget; usually back in ~25 s).
-          deadline=$(( $(date +%s) + 60 ))
+          # restart. Usually back in ~25 s; the first boot of a new
+          # environment imports the realm into an empty DB and takes longer.
+          deadline=$(( $(date +%s) + 300 ))
           while [ "$(date +%s)" -lt "$deadline" ]; do
             if curl -sS -o /dev/null -w "%{http_code}" "$kc/realms/master/.well-known/openid-configuration" | grep -q 200; then
               break
@@ -436,6 +473,64 @@ jobs:
             exit 1
           fi
           echo "  ✓ yumney-api scope registered + attached to realm default-optional"
+
+      - name: Align Keycloak clients with this environment
+        # The realm is imported once (IGNORE_EXISTING), so values baked in at
+        # that moment stay even when they are wrong: the yumney-web redirect
+        # URIs carry the gateway URL of the first import, and the yumney-api
+        # secret is the realm file's dev placeholder rather than the one the
+        # Users API sends. Both are set here on every deploy.
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          GATEWAY_URL: ${{ steps.deploy.outputs.gateway_url }}
+          KEYCLOAK_URL: ${{ steps.deploy.outputs.keycloak_url }}
+          API_CLIENT_SECRET: ${{ secrets.YUMNEY_API_CLIENT_SECRET }}
+        run: |
+          set -e
+          admin_pass=$(az containerapp secret show -g "$RG" -n keycloak --secret-name kc-bootstrap-admin-password --query value -o tsv)
+          token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
+            --data-urlencode grant_type=password --data-urlencode client_id=admin-cli \
+            --data-urlencode username=admin --data-urlencode "password=$admin_pass" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+          if [ -z "$token" ]; then
+            echo "::error::could not obtain Keycloak master admin token"
+            exit 1
+          fi
+          clients="$KEYCLOAK_URL/admin/realms/yumney/clients"
+
+          # yumney-web: keep the localhost entries, point everything else at this gateway.
+          web=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-web")
+          web_id=$(echo "$web" | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
+          echo "$web" | GATEWAY_URL="$GATEWAY_URL" python3 -c '
+          import json, os, sys
+          client = json.load(sys.stdin)[0]
+          target = os.environ["GATEWAY_URL"] + "/*"
+          keep = lambda uris: [uri for uri in uris if "localhost" in uri]
+          client["redirectUris"] = keep(client.get("redirectUris", [])) + [target]
+          attributes = client.setdefault("attributes", {})
+          logout = attributes.get("post.logout.redirect.uris", "").split()
+          attributes["post.logout.redirect.uris"] = " ".join(keep(logout) + [target])
+          json.dump(client, sys.stdout)
+          ' > /tmp/yumney-web.json
+          curl -sS -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-web.json -w "  yumney-web PUT: HTTP %{http_code}\n"
+
+          # yumney-api: the secret the Users API sends.
+          api_id=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-api" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
+          python3 -c "import json,os; print(json.dumps({'secret': os.environ['API_CLIENT_SECRET']}))" > /tmp/yumney-api.json
+          curl -sS -X PUT "$clients/$api_id" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-api.json -w "  yumney-api PUT: HTTP %{http_code}\n"
+          rm -f /tmp/yumney-web.json /tmp/yumney-api.json
+
+          status=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
+            --data-urlencode grant_type=client_credentials --data-urlencode client_id=yumney-api \
+            --data-urlencode "client_secret=$API_CLIENT_SECRET")
+          if [ "$status" != "200" ]; then
+            echo "::error::yumney-api client_credentials grant returned HTTP $status after aligning the secret"
+            exit 1
+          fi
+          echo "  ✓ yumney-web redirects point at $GATEWAY_URL, yumney-api secret matches the Users API"
 
       - name: Run EF migrations
         # yumney-migrations is published as a Container Apps Job (manual

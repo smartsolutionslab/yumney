@@ -45,20 +45,14 @@ az keyvault list-deleted --query "[?starts_with(name,'postgreskv')]" -o table
 az keyvault purge --name postgreskv-<suffix> --location northeurope
 ```
 
-## Step 3 — refresh stale CAE-domain repo vars
+## Step 3 — URLs and Keycloak clients (automated)
 
-The Container Apps Environment gets a fresh random domain prefix on each create (e.g. `calmsky-ae1ea5be` → `wittyglacier-27fd5013`). Two repo vars carry this domain and are baked into both the frontend `app-config.json` and the Keycloak realm JSON at deploy time. **Stale values silently break auth flow** — login pages 404 because the Keycloak URL is wrong; OIDC redirects fail because the gateway URL is wrong.
+Nothing to do by hand. The Container Apps Environment gets a fresh random domain on each create, and the Deploy workflow handles it:
 
-This step has to wait until **after** the deploy starts and the new CAE is created — until then the new FQDNs don't exist yet. In practice: trigger the deploy first (next step), then while it's running, after `Deploy to Azure` finishes:
-
-```bash
-GW=$(az containerapp show -g rg-yumney-staging -n yumney-gateway --query properties.configuration.ingress.fqdn -o tsv)
-KC=$(az containerapp show -g rg-yumney-staging -n keycloak --query properties.configuration.ingress.fqdn -o tsv)
-gh variable set GATEWAY_URL  -R smartsolutionslab/yumney -b "https://$GW"
-gh variable set KEYCLOAK_URL -R smartsolutionslab/yumney -b "https://$KC"
-```
-
-The first deploy will ship with the *old* var values and the auth flow will be broken. Re-trigger a second deploy (`gh workflow run deploy.yml --ref develop`) for the corrected URLs to flow into the frontend container and realm JSON.
+- `Resolve environment URLs` reads the gateway and Keycloak FQDNs from Azure. The repo vars `GATEWAY_URL` / `KEYCLOAK_URL` are only a fallback for a resource group that does not exist yet.
+- `Deploy to Azure` compares the URLs after `aspire deploy` with the ones it shipped. On a new environment they differ, so it rewrites the frontend `app-config.json` and the realm JSON and runs `aspire deploy` a second time.
+- Keycloak's `KC_DB_URL_HOST` comes from the Postgres Flexible Server's Bicep output; there is no `POSTGRES_HOST` var any more.
+- `Align Keycloak clients with this environment` sets the `yumney-web` redirect URIs to the gateway and the `yumney-api` secret to `secrets.YUMNEY_API_CLIENT_SECRET` on every deploy, then checks a `client_credentials` grant.
 
 ## Step 4 — trigger the deploy
 
@@ -76,52 +70,9 @@ Watch with `gh run watch <id>`. Run details: [`.github/workflows/deploy.yml`](..
 - `Run EF migrations` — invokes the `yumney-migrations` Container Apps Job.
 - `Verify Postgres state` — fails the run loudly if any expected DB is missing.
 
-## Step 5 — fix the Keycloak `yumney-api` client secret
+## Step 5 — Keycloak client secret (automated)
 
-> This is a known gap — see [project_keycloak_client_secret_mismatch](https://github.com/smartsolutionslab/yumney/issues?q=keycloak+client+secret) in the team memory.
-
-The imported realm has `dev-only-keycloak-client-secret` literally baked into `Realms/yumney-realm.json`, but the Users API reads `Keycloak__ClientSecret` from the `secrets.YUMNEY_API_CLIENT_SECRET` GH secret (staging value: `yumney-api-secret`). The deploy workflow's `sed` step injects `__GATEWAY_URL__` but has no equivalent for the client secret. Keycloak's `IGNORE_EXISTING` strategy means re-importing the realm post-fix is a no-op — you have to update the client via admin API.
-
-Symptoms: `POST /api/v1/auth/register` returns 503; logs on `users-api` show `Failed to obtain service account token. Status: Unauthorized` and Keycloak returns 401 on the `client_credentials` grant.
-
-Fix:
-
-```bash
-KC=https://$(az containerapp show -g rg-yumney-staging -n keycloak --query properties.configuration.ingress.fqdn -o tsv)
-ADMIN_PASS=$(az containerapp secret show -g rg-yumney-staging -n keycloak --secret-name kc-bootstrap-admin-password --query value -o tsv)
-API_SECRET=$(az containerapp secret show -g rg-yumney-staging -n users-api --secret-name keycloak--clientsecret --query value -o tsv)
-
-# 1. Master admin token
-TOKEN=$(curl -sS -X POST "$KC/realms/master/protocol/openid-connect/token" \
-  -d "grant_type=password&client_id=admin-cli&username=admin&password=$ADMIN_PASS" \
-  | jq -r .access_token)
-
-# 2. Internal client id for yumney-api
-CLIENT_ID=$(curl -sS -H "Authorization: Bearer $TOKEN" \
-  "$KC/admin/realms/yumney/clients?clientId=yumney-api" | jq -r '.[0].id')
-
-# 3. Set the secret on the client to match what the Users API is sending
-curl -sS -X PUT "$KC/admin/realms/yumney/clients/$CLIENT_ID" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d "{\"secret\":\"$API_SECRET\"}" -w "HTTP %{http_code}\n"   # expect 204
-```
-
-Verify with a `client_credentials` grant (should return a token):
-
-```bash
-curl -sS -X POST "$KC/realms/yumney/protocol/openid-connect/token" \
-  -d "grant_type=client_credentials&client_id=yumney-api&client_secret=$API_SECRET" \
-  -w "\nHTTP %{http_code}\n"
-```
-
-Then test registration end-to-end:
-
-```bash
-GW=https://$(az containerapp show -g rg-yumney-staging -n yumney-gateway --query properties.configuration.ingress.fqdn -o tsv)
-curl -sS -X POST "$GW/api/v1/auth/register" -H "Content-Type: application/json" \
-  -d "{\"email\":\"smoke+$(date +%s)@yumney.dev\",\"password\":\"Smoke1234!\",\"displayName\":\"Smoke\"}" \
-  -w "\nHTTP %{http_code}\n"   # expect 201
-```
+Handled by the `Align Keycloak clients with this environment` step (see step 3). If `POST /api/v1/auth/register` still returns 503 with `Failed to obtain service account token. Status: Unauthorized` in the `users-api` logs, check that the step ran and that `secrets.YUMNEY_API_CLIENT_SECRET` in the `staging` environment matches the `keycloak--clientsecret` secret of the `users-api` Container App.
 
 ## Step 6 — end-to-end smoke
 
@@ -132,10 +83,3 @@ Drive the staging frontend in a browser (or `curl` the gateway) and confirm:
 - `GET <keycloak>/realms/yumney/.well-known/openid-configuration` returns 200
 - Login via UI works for the seeded `testuser` / `admin` users (passwords in `Realms/yumney-realm.json`)
 - A test recipe imports end-to-end (use [Wikipedia Carbonara](https://en.wikipedia.org/wiki/Carbonara) — the MCP setup sample URL was stale until 2026-05-23)
-
-## Known gaps worth a follow-up PR
-
-| Gap | Workaround | Permanent fix |
-|---|---|---|
-| Repo vars `GATEWAY_URL` / `KEYCLOAK_URL` need manual refresh after wipe | Step 3 above | Read them dynamically at deploy time, e.g. via `az containerapp show` inside the workflow |
-| `yumney-api` client secret mismatch | Step 5 above | Add `__YUMNEY_API_CLIENT_SECRET__` placeholder in realm JSON + sed step + post-import admin-API update (since `IGNORE_EXISTING` skips it on re-import) |
