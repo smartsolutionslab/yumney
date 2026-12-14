@@ -1,5 +1,7 @@
 using System.Reflection;
 using JasperFx;
+using JasperFx.CodeGeneration;
+using JasperFx.CodeGeneration.Model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -64,6 +66,15 @@ public static class WolverineEventBusExtensions
 		{
 			opts.Discovery.DisableConventionalDiscovery();
 
+			// Wolverine 6 made ServiceLocationPolicy.NotAllowed the default. The event
+			// consumers depend on the inbox store and the module DbContexts, which are
+			// registered with options lambdas the code generation cannot see through;
+			// allow-listing IInboxStore, IServiceProvider and every DbContext type was
+			// not enough (shopping projections still missed events), so keep the
+			// Wolverine 5 behaviour. The warnings it logs ("Utilizing service location
+			// for ...") name the registrations to restructure before tightening this.
+			opts.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
+
 			// MapWolverineEnvelopeStorage marks the envelope tables with
 			// ExcludeFromMigrations(), so EF migrations can't manage them.
 			// Keep Wolverine's idempotent CreateOrUpdate provisioner enabled
@@ -100,6 +111,16 @@ public static class WolverineEventBusExtensions
 				RegisterBusEventConsumers(opts, assembly, typeof(IIntegrationEventHandler<>), typeof(IntegrationEventConsumer<>));
 				RegisterBusEventConsumers(opts, assembly, typeof(IModuleEventHandler<>), typeof(ModuleEventConsumer<>));
 			}
+		});
+
+		// Wolverine 7 expects pre-generated handler code outside Development
+		// (TypeLoadMode.Static), which would stop Staging and Production at
+		// startup. The hosts keep compiling handlers at runtime, as with 6.x;
+		// WolverineFx.RuntimeCompilation provides the compiler.
+		builder.Services.CritterStackDefaults(defaults =>
+		{
+			defaults.Production.GeneratedCodeMode = TypeLoadMode.Dynamic;
+			defaults.Production.AssertAllPreGeneratedTypesExist = false;
 		});
 
 		builder.Services.AddScoped<IEventBus, WolverineEventBus>();

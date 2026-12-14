@@ -45,6 +45,11 @@ internal sealed class AppUserProfileConfiguration : IEntityTypeConfiguration<App
 			.HasDefaultValue(Theme.System)
 			.IsRequired();
 
+		// The column defaults only fill rows that predate a column. EF Core 11
+		// treats a converted property with a default as store-generated and,
+		// when the owned instance is replaced, drops the new value after
+		// SaveChanges (Speed came back null). ValueGeneratedNever keeps the
+		// assigned value authoritative.
 		builder.OwnsOne(profile => profile.VoiceSettings, voice =>
 		{
 			voice.Property(settings => settings.Enabled).HasColumnName("VoiceEnabled").HasDefaultValue(true);
@@ -52,7 +57,8 @@ internal sealed class AppUserProfileConfiguration : IEntityTypeConfiguration<App
 				.HasConversion<VoiceSpeedConverter>()
 				.HasMaxLength(VoiceSpeed.MaxLength)
 				.HasColumnName("VoiceSpeed")
-				.HasDefaultValue(VoiceSpeed.Normal);
+				.HasDefaultValue(VoiceSpeed.Normal)
+				.ValueGeneratedNever();
 			voice.Property(settings => settings.AutoReadInCookMode)
 				.HasColumnName("VoiceAutoReadInCookMode")
 				.HasDefaultValue(false);
