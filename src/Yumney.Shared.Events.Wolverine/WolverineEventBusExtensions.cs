@@ -1,5 +1,6 @@
 using System.Reflection;
 using JasperFx;
+using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +111,16 @@ public static class WolverineEventBusExtensions
 				RegisterBusEventConsumers(opts, assembly, typeof(IIntegrationEventHandler<>), typeof(IntegrationEventConsumer<>));
 				RegisterBusEventConsumers(opts, assembly, typeof(IModuleEventHandler<>), typeof(ModuleEventConsumer<>));
 			}
+		});
+
+		// Wolverine 7 expects pre-generated handler code outside Development
+		// (TypeLoadMode.Static), which would stop Staging and Production at
+		// startup. The hosts keep compiling handlers at runtime, as with 6.x;
+		// WolverineFx.RuntimeCompilation provides the compiler.
+		builder.Services.CritterStackDefaults(defaults =>
+		{
+			defaults.Production.GeneratedCodeMode = TypeLoadMode.Dynamic;
+			defaults.Production.AssertAllPreGeneratedTypesExist = false;
 		});
 
 		builder.Services.AddScoped<IEventBus, WolverineEventBus>();
