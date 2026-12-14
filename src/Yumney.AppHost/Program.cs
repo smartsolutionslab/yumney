@@ -1,3 +1,4 @@
+using Aspire.Hosting.Azure;
 using SmartSolutionsLab.Yumney.AppHost;
 using SmartSolutionsLab.Yumney.AppHost.Options;
 
@@ -24,6 +25,7 @@ var yumneyApiClientSecret = isRunMode
 	: builder.AddParameter("YumneyApiClientSecret", secret: true);
 
 IResourceBuilder<IResourceWithConnectionString> recipesDb, shoppingDb, usersDb, mealplanDb, keycloakDb;
+IResourceBuilder<AzurePostgresFlexibleServerResource> azurePostgres;
 
 if (!options.DatabaseOnly)
 {
@@ -44,6 +46,7 @@ if (!options.DatabaseOnly)
 	usersDb = postgres.AddDatabase("usersdb");
 	mealplanDb = postgres.AddDatabase("mealplandb");
 	keycloakDb = postgres.AddDatabase("keycloakdb");
+	azurePostgres = postgres;
 }
 else
 {
@@ -115,10 +118,11 @@ if (isRunMode && !options.E2ETests)
 
 if (!isRunMode)
 {
-	var keycloakDbHost = builder.AddParameter("KeycloakDbHost");
+	// The host comes from the Flexible Server's Bicep output, so a freshly
+	// provisioned server is picked up without a separately maintained value.
 	keycloak
 		.WithEnvironment("KC_DB", "postgres")
-		.WithEnvironment("KC_DB_URL_HOST", keycloakDbHost)
+		.WithEnvironment("KC_DB_URL_HOST", azurePostgres.Resource.HostName)
 		.WithEnvironment("KC_DB_URL_DATABASE", "keycloakdb")
 		.WithEnvironment("KC_DB_USERNAME", postgresUser)
 		.WithEnvironment("KC_DB_PASSWORD", postgresPassword)
