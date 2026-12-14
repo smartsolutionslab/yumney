@@ -89,6 +89,32 @@ public class ProfileEndpointsContractTests(AspireFixture fixture) : IAsyncLifeti
 	}
 
 	[Fact]
+	public async Task UpdateProfile_WithVoiceAndNotificationSettings_Returns200AndEchoesVoiceSpeed()
+	{
+		await fixture.SeedUserProfilesAsync(AppUserProfile.Create(keycloakId!, DisplayName.From("Test User")));
+		using var client = await fixture.CreateAuthenticatedClientAsync("users-api");
+
+		var response = await client.PutAsJsonAsync(Endpoint, new
+		{
+			displayName = "Test User",
+			preferredLanguage = "en",
+			preferredUnitSystem = "metric",
+			defaultServings = 3,
+			theme = "system",
+			voiceSettings = new { enabled = true, speed = "fast", autoReadInCookMode = true },
+			notificationPreferences = new { timerHapticFeedback = true, timerSoundAlerts = false },
+			dietaryType = (string?)null,
+			restrictions = Array.Empty<string>(),
+			minVeggieMeals = (int?)null,
+			maxRedMeatMeals = (int?)null,
+			cookingEffort = (string?)null,
+		});
+
+		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		body.GetProperty("voiceSettings").GetProperty("speed").GetString().Should().Be("fast");
+	}
+
+	[Fact]
 	public async Task UpdateProfile_DefaultServingsOutOfRange_Returns422ValidationProblem()
 	{
 		await fixture.SeedUserProfilesAsync(AppUserProfile.Create(keycloakId!, DisplayName.From("Test User")));
