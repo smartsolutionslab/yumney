@@ -1,8 +1,8 @@
 name: E2E Tests
 
+# Runs on the pull request only: develop is protected and only receives
+# rebased PRs that already passed this suite.
 on:
-  push:
-    branches: [develop]
   pull_request:
     branches: [develop]
   workflow_dispatch:
