@@ -69,15 +69,15 @@ public sealed class GenerateShoppingListCommandHandler(
 		var staplesSkipped = 0;
 		List<ShoppingItemRequest> itemsToAdd = [];
 
-		foreach (var item in merged)
+		foreach (var (name, amount, unit) in merged)
 		{
-			if (staples.Contains(item.Name.ToLowerInvariant()))
+			if (staples.Contains(name.ToLowerInvariant()))
 			{
 				staplesSkipped++;
 				continue;
 			}
 
-			itemsToAdd.Add(new ShoppingItemRequest(item.Name, item.Amount ?? 0m, item.Unit, mealPlanSource));
+			itemsToAdd.Add(new ShoppingItemRequest(name, amount ?? 0m, unit, mealPlanSource));
 		}
 
 		if (itemsToAdd.Count > 0)

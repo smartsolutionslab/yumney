@@ -24,11 +24,10 @@ public sealed class MealConfirmedHandler(IShoppingEventStore eventStore)
 		if (ledger is null) return;
 
 		var source = ItemSource.From("meal-plan");
-		foreach (var ingredient in @event.Ingredients)
+		foreach (var (name, quantity, unit) in @event.Ingredients)
 		{
-			var itemName = ItemName.From(ingredient.Name);
-			var quantity = Quantity.Of(Amount.From(ingredient.Quantity), Unit.FromNullable(ingredient.Unit));
-			ledger.MarkConsumed(itemName, quantity, source);
+			var consumed = Quantity.Of(Amount.From(quantity), Unit.FromNullable(unit));
+			ledger.MarkConsumed(ItemName.From(name), consumed, source);
 		}
 
 		await eventStore.SaveAsync(ledger, cancellationToken);

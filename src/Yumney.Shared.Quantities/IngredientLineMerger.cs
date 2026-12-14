@@ -16,14 +16,11 @@ public static class IngredientLineMerger
 	public static IReadOnlyList<MergedIngredientLine> Merge(IEnumerable<IngredientLineMergeInput> inputs)
 	{
 		List<ScaledIngredientLine> scaled = [];
-		foreach (var input in inputs)
+		foreach (var (ingredients, desiredServings) in inputs)
 		{
-			foreach (var ingredient in input.Ingredients)
+			foreach (var (name, amount, unit, recipeServings) in ingredients)
 			{
-				scaled.Add(new ScaledIngredientLine(
-					ingredient.Name,
-					ScaleAmount(ingredient.Amount, ingredient.RecipeServings, input.DesiredServings),
-					ingredient.Unit));
+				scaled.Add(new ScaledIngredientLine(name, ScaleAmount(amount, recipeServings, desiredServings), unit));
 			}
 		}
 

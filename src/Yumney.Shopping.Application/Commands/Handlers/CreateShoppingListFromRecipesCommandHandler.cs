@@ -22,11 +22,11 @@ public sealed class CreateShoppingListFromRecipesCommandHandler(
 		if (recipes.Count == 0) return Result<ShoppingListDetailDto>.Failure(CreateShoppingListFromRecipesErrors.NoRecipesProvided);
 
 		List<IngredientMergeInput> inputs = new(recipes.Count);
-		foreach (var selection in recipes)
+		foreach (var (recipe, desiredServings) in recipes)
 		{
-			var ingredients = await recipeLookup.LookupAsync(selection.Recipe, cancellationToken);
+			var ingredients = await recipeLookup.LookupAsync(recipe, cancellationToken);
 			if (ingredients.Count == 0) continue;
-			inputs.Add(new IngredientMergeInput(ingredients, selection.DesiredServings));
+			inputs.Add(new IngredientMergeInput(ingredients, desiredServings));
 		}
 
 		if (inputs.Count == 0) return Result<ShoppingListDetailDto>.Failure(CreateShoppingListFromRecipesErrors.NoIngredientsResolved);

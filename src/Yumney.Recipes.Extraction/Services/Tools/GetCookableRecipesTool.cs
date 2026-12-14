@@ -44,12 +44,12 @@ public sealed class GetCookableRecipesTool(
 
 		List<CookableRecipeChatHit> hits = [.. page.Items.Select(item => item.ToChatHit())];
 
-		foreach (var hit in hits)
+		foreach (var (identifier, title, tier, missingIngredients) in hits)
 		{
 			context.AppendRecipeMatch(
-				hit.Identifier,
-				hit.Title,
-				hit.Tier == "Full" ? "Ready to cook" : $"Missing: {string.Join(", ", hit.MissingIngredients)}");
+				identifier,
+				title,
+				tier == "Full" ? "Ready to cook" : $"Missing: {string.Join(", ", missingIngredients)}");
 		}
 
 		if (hits.Count > 0)
