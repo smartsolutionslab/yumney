@@ -47,9 +47,9 @@ public sealed class ShoppingList : EventSourcedAggregate<ShoppingListIdentifier>
 			recipeReference,
 			DateTime.UtcNow));
 
-		foreach (var item in items)
+		foreach (var (item, name, quantity, category) in items)
 		{
-			list.RaiseEvent(new ListItemAdded(item.Id, item.Name, item.Quantity, item.Category));
+			list.RaiseEvent(new ListItemAdded(item, name, quantity, category));
 		}
 
 		return list;
@@ -65,17 +65,17 @@ public sealed class ShoppingList : EventSourcedAggregate<ShoppingListIdentifier>
 		return list;
 	}
 
-	public ShoppingList CheckOffItem(ShoppingListItemIdentifier itemId)
+	public ShoppingList CheckOffItem(ShoppingListItemIdentifier item)
 	{
-		EnsureItemExists(itemId);
-		RaiseEvent(new ListItemChecked(itemId));
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemChecked(item));
 		return this;
 	}
 
-	public ShoppingList UncheckItem(ShoppingListItemIdentifier itemId)
+	public ShoppingList UncheckItem(ShoppingListItemIdentifier item)
 	{
-		EnsureItemExists(itemId);
-		RaiseEvent(new ListItemUnchecked(itemId));
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemUnchecked(item));
 		return this;
 	}
 
@@ -91,10 +91,10 @@ public sealed class ShoppingList : EventSourcedAggregate<ShoppingListIdentifier>
 		return this;
 	}
 
-	public ShoppingList ChangeItemCategory(ShoppingListItemIdentifier itemId, IngredientCategory category)
+	public ShoppingList ChangeItemCategory(ShoppingListItemIdentifier item, IngredientCategory category)
 	{
-		EnsureItemExists(itemId);
-		RaiseEvent(new ListItemCategoryChanged(itemId, category));
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemCategoryChanged(item, category));
 		return this;
 	}
 
@@ -154,15 +154,15 @@ public sealed class ShoppingList : EventSourcedAggregate<ShoppingListIdentifier>
 		RecipeReference = null;
 	}
 
-	private void EnsureItemExists(ShoppingListItemIdentifier itemId)
+	private void EnsureItemExists(ShoppingListItemIdentifier itemRef)
 	{
-		var item = items.FirstOrDefault(candidate => candidate.Id == itemId);
+		var item = items.FirstOrDefault(candidate => candidate.Id == itemRef);
 		Ensure.That(item!).IsNotNull();
 	}
 
-	private ShoppingListItem FindItem(ShoppingListItemIdentifier itemId)
+	private ShoppingListItem FindItem(ShoppingListItemIdentifier itemRef)
 	{
-		var item = items.FirstOrDefault(candidate => candidate.Id == itemId);
+		var item = items.FirstOrDefault(candidate => candidate.Id == itemRef);
 		Ensure.That(item!).IsNotNull();
 		return item!;
 	}

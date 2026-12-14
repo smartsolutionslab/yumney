@@ -62,4 +62,16 @@ public sealed class ShoppingListItem : Entity<ShoppingListItemIdentifier>
 		Category = category;
 		return this;
 	}
+
+	internal void Deconstruct(
+		out ShoppingListItemIdentifier item,
+		out ItemName name,
+		out Quantity? quantity,
+		out IngredientCategory category)
+	{
+		item = Id;
+		name = Name;
+		quantity = Quantity;
+		category = Category;
+	}
 }
