@@ -1,5 +1,6 @@
 using System.Reflection;
 using JasperFx;
+using JasperFx.CodeGeneration.Model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -63,6 +64,15 @@ public static class WolverineEventBusExtensions
 		builder.Host.UseWolverine(opts =>
 		{
 			opts.Discovery.DisableConventionalDiscovery();
+
+			// Wolverine 6 made ServiceLocationPolicy.NotAllowed the default. The event
+			// consumers depend on the inbox store and the module DbContexts, which are
+			// registered with options lambdas the code generation cannot see through;
+			// allow-listing IInboxStore, IServiceProvider and every DbContext type was
+			// not enough (shopping projections still missed events), so keep the
+			// Wolverine 5 behaviour. The warnings it logs ("Utilizing service location
+			// for ...") name the registrations to restructure before tightening this.
+			opts.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
 
 			// MapWolverineEnvelopeStorage marks the envelope tables with
 			// ExcludeFromMigrations(), so EF migrations can't manage them.

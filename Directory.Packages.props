@@ -43,15 +43,12 @@
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <!-- Persistence -->
-    <!-- EF Core and Npgsql stay on 10.x although the hosts target net11.0: Npgsql 11 removed
-         NpgsqlConnectionStringBuilder.Multiplexing, which WolverineFx.Postgresql 5.x/6.x (Weasel 8/9)
-         still calls at startup. Npgsql 11 needs Wolverine 7 (Weasel 10), which is prerelease. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <!-- LLM & Scraping -->
     <!-- Chat clients are Microsoft.Extensions.AI IChatClients wired through the
          Aspire client integrations (Yumney.Shared.AI). Aspire.OpenAI has no GA on
@@ -72,11 +69,12 @@
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.3.0" />
     <!-- Reverse Proxy -->
     <PackageVersion Include="RedisRateLimiting" Version="1.2.1" />
-    <!-- Pinned on 5.39.3: WolverineFx 6.x is a major breaking release for the
-         event bus. Tracked as a dedicated follow-up, not part of this routine bump. -->
-    <PackageVersion Include="WolverineFx.RabbitMQ" Version="5.39.3" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="5.39.3" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="5.39.3" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="7.1.1" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="7.1.1" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="7.1.1" />
+    <!-- Wolverine 7 moved the Roslyn runtime compiler out of the core package; handlers are
+         still generated at startup (TypeLoadMode.Dynamic), so the hosts need it. -->
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.1.1" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <!-- API -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
