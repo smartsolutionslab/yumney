@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [develop, main]
+    branches: [main]
   workflow_dispatch:
   schedule:
     # Weekly Monday 06:00 UTC sweep so the vuln database stays fresh even on
