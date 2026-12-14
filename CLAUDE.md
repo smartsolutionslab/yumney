@@ -299,18 +299,19 @@ This makes handler code more expressive and enables method chaining.
 ```csharp
 // ❌ FORBIDDEN – void methods on aggregates/entities
 public void AssignRecipe(DayOfWeek day, Guid recipeId, string title) { ... }
-public void CheckOffItem(ShoppingListItemIdentifier itemId) { ... }
+public void CheckOffItem(ShoppingListItemIdentifier item) { ... }
 internal void MarkAsCooked() { State = MealState.Cooked; }
 
 // ✅ REQUIRED – return self for fluent chaining
 public WeeklyPlan AssignRecipe(DayOfWeek day, Guid recipeId, string title) { ... return this; }
-public ShoppingList CheckOffItem(ShoppingListItemIdentifier itemId) { ... return this; }
+public ShoppingList CheckOffItem(ShoppingListItemIdentifier item) { ... return this; }
 internal MealSlot MarkAsCooked() { State = MealState.Cooked; return this; }
 ```
 
 **Exceptions:**
 - `AggregateRoot` / `EventSourcedAggregate` base class infrastructure methods (`ClearDomainEvents`, `RaiseEvent`, `AddDomainEvent`) may remain `void`
 - Private event handlers in event-sourced aggregates (`OnItemAdded`, `OnItemBought`, etc.) may remain `void`
+- `Deconstruct` methods must be `void` (C# deconstruction protocol) — see "Use Destructuring and Tuples"
 - Repository methods (`AddAsync`, `SaveChangesAsync`) are infrastructure, not domain — `Task` return is fine
 
 ### Repository Naming
@@ -341,6 +342,67 @@ var (url, userId) = command;
 
 // ✅ Tuple return values
 public (Amount scaled, Unit adjustedUnit) ScaleBy(Servings original, Servings desired) { }
+```
+
+#### Prefer destructuring loop variables when the item is just a bag of parts
+
+Prefer destructuring in the `foreach` header over repeating `item.X` when **all** of these hold:
+
+- the element type already has a `Deconstruct` (positional record, or an entity whose fields map 1:1 onto the event/constructor being built),
+- the body uses all or nearly all components (at most one `_` discard),
+- every variable is **named after the `Deconstruct` parameter it binds to**: the camelCase field name, or the field name without its `Identifier` suffix (`RecipeIdentifier` → `recipeIdentifier` or `recipe`).
+
+Keep `item.X` when any of these fail, when the body calls methods on the item or needs the item itself, or when the
+element is an EF row / infrastructure class that would need a `Deconstruct` added just for one loop.
+
+**Why the names must match:** deconstruction binds **by position**. Reordering two same-typed fields of a record
+(`Name` and `Unit` are both `string`) still compiles and silently swaps the values at every destructuring site.
+With matching names, the reorder becomes a visible name mismatch, and
+`ClaudeMdRuleEnforcementTests.NoForeachDestructuring_NamesVariablesDifferentlyThanTheBoundDeconstructParameters`
+fails the build. The test uses Roslyn's semantic model to find the `Deconstruct` each loop actually binds to; it checks
+only `Deconstruct` methods declared in the solution, so dictionaries (`var (key, value)`) and tuples keep free names.
+
+```csharp
+// 🟡 Works, but repeats member access
+foreach (var item in items)
+{
+    list.RaiseEvent(new ListItemAdded(item.Id, item.Name, item.Quantity, item.Category));
+}
+
+// ✅ Preferred — fields map 1:1 onto the event, names match the Deconstruct parameters
+foreach (var (item, name, quantity, category) in items)
+{
+    list.RaiseEvent(new ListItemAdded(item, name, quantity, category));
+}
+```
+
+`Deconstruct` on domain entities:
+
+- Visibility matches who needs it — `internal` when only the aggregate destructures its children, `public` only if Application code needs it.
+- Out parameters are the value-object types (never unwrapped primitives), in the same order as the matching constructor / event.
+- Identifier-typed out parameters follow "Identifier-typed variable names": the domain noun (`item`), never `id` / `itemId`.
+- It is the one `void` method allowed on entities (the C# deconstruction protocol requires `void`).
+
+```csharp
+internal void Deconstruct(
+    out ShoppingListItemIdentifier item,
+    out ItemName name,
+    out Quantity? quantity,
+    out IngredientCategory category)
+{
+    item = Id;
+    name = Name;
+    quantity = Quantity;
+    category = Category;
+}
+```
+
+```csharp
+// ✅ MergedIngredientLine(string Name, decimal? Amount, string? Unit) — names match the fields
+foreach (var (name, amount, unit) in mergedLines) { … }
+
+// ❌ FORBIDDEN — names don't match the fields; a reorder of Name/Unit would go unnoticed
+foreach (var (ingredient, quantity, measure) in mergedLines) { … }
 ```
 
 ## Guard System – Ensure.That()

@@ -79,7 +79,7 @@ public partial class ClaudeMdRuleEnforcementTests
 		violations.Should().BeEmpty(
 			"Domain aggregate and entity methods must return a value (this for fluent chaining, or a domain value) per CLAUDE.md (Domain Methods – Always Return a Value). "
 			+ "Exceptions: base-class infrastructure methods (ClearDomainEvents, RaiseEvent) live in Shared, not in module Domain; "
-			+ "private event handlers may remain void. Offenders:{0}{1}",
+			+ "private event handlers and Deconstruct may remain void. Offenders:{0}{1}",
 			Environment.NewLine,
 			string.Join(Environment.NewLine, violations.Select(violation => $"  {violation}")));
 	}
@@ -137,7 +137,7 @@ public partial class ClaudeMdRuleEnforcementTests
 	[GeneratedRegex(@"\.Select\([^)=]*=>\s*new\s+\w+Dto\b")]
 	private static partial Regex InlineDtoProjectionPattern();
 
-	[GeneratedRegex(@"^\s*(?:public|internal)\s+(?!static\s)(?!abstract\s)(?!override\s)(?:async\s+)?void\s+\w+\s*\(")]
+	[GeneratedRegex(@"^\s*(?:public|internal)\s+(?!static\s)(?!abstract\s)(?!override\s)(?:async\s+)?void\s+(?!Deconstruct\b)\w+\s*\(")]
 	private static partial Regex PublicOrInternalVoidMethodPattern();
 
 	[GeneratedRegex(@"\b(?:public|internal)\s+(?:(?:sealed|partial|abstract|static)\s+)*(?:record|class)\s+\w*Request\w*\b")]
