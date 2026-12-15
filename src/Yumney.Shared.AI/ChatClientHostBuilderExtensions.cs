@@ -47,7 +47,9 @@ public static class ChatClientHostBuilderExtensions
 		}
 		else if (string.Equals(configuration.GetValue<string>(ProviderKey), LlmProviders.Ollama, StringComparison.OrdinalIgnoreCase))
 		{
-			builder.AddOllamaApiClient(ConnectionName).AddChatClient().WithStructuredOutput(ReadStructuredOutputMode(configuration));
+			builder.AddOllamaApiClient(ConnectionName)
+				.AddChatClient()
+				.WithStructuredOutput(ReadStructuredOutputMode(configuration));
 		}
 		else
 		{
@@ -62,7 +64,9 @@ public static class ChatClientHostBuilderExtensions
 	{
 		var structuredOutput = ReadStructuredOutputMode(builder.Configuration);
 		var openAi = builder.AddOpenAIClient(ConnectionName);
-		openAi.AddChatClient().WithStructuredOutput(structuredOutput);
+		openAi
+			.AddChatClient()
+			.WithStructuredOutput(structuredOutput);
 
 		List<string> dedicatedTasks = [];
 		foreach (var task in LlmTasks.All)
@@ -70,7 +74,9 @@ public static class ChatClientHostBuilderExtensions
 			var model = builder.Configuration.GetValue<string>($"{ModelsSection}:{task}");
 			if (string.IsNullOrWhiteSpace(model)) continue;
 
-			openAi.AddKeyedChatClient(task, model).WithStructuredOutput(structuredOutput);
+			openAi
+				.AddKeyedChatClient(task, model)
+				.WithStructuredOutput(structuredOutput);
 			dedicatedTasks.Add(task);
 		}
 

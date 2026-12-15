@@ -24,7 +24,11 @@ public sealed class EventMetrics
 			description: "In-process event handler executions, tagged by result (success|failure).");
 	}
 
-	public void RecordCompletion(string eventCategory, string eventType, string handlerType, bool succeeded)
+	public void RecordCompletion(
+		string eventCategory,
+		string eventType,
+		string handlerType,
+		bool succeeded)
 	{
 		TagList tags = new()
 		{

@@ -32,29 +32,30 @@ public static class RecipesInfrastructureServiceCollectionExtensions
 		// calls outbox.FlushOutgoingMessagesAsync after persisting the entity changes,
 		// which is what actually delivers the staged messages — without the flush
 		// they sit in the outbox table waiting on the polling relay.
-		services.AddScoped<IEventBus, WolverineOutboxEventBus<RecipesDbContext>>();
-
-		services.AddScoped<RecipesUnitOfWork>();
-		services.AddScoped<IRecipesUnitOfWork>(sp => sp.GetRequiredService<RecipesUnitOfWork>());
-		services.AddScoped<IRecipeRepository>(sp => sp.GetRequiredService<RecipesUnitOfWork>().Recipes);
-		services.AddScoped<IRecipeFavoriteRepository>(sp => sp.GetRequiredService<RecipesUnitOfWork>().Favorites);
-		services.AddScoped<IRecipesUserDataPurger, RecipesUserDataPurger>();
-		services.AddScoped<IIngredientBalanceProvider, HttpIngredientBalanceProvider>();
-		services.AddScoped<IDietaryProfileProvider, HttpDietaryProfileProvider>();
-		services.AddScoped<IWeeklyPlanLookup, HttpWeeklyPlanLookup>();
-		services.AddScoped<IMealPlanScheduler, HttpMealPlanScheduler>();
-		services.AddScoped<IMealConfirmation, HttpMealConfirmation>();
-		services.AddScoped<IShoppingListLookup, HttpShoppingListLookup>();
-		services.AddScoped<IShoppingListCreator, HttpShoppingListCreator>();
-		services.AddScoped<IShoppingListItemAdder, HttpShoppingListItemAdder>();
-		services.AddScoped<IShoppingListItemRemover, HttpShoppingListItemRemover>();
-		services.AddScoped<IMealSlotSwapper, HttpMealSlotSwapper>();
-		services.AddScoped<IMealSlotClearer, HttpMealSlotClearer>();
-		services.AddScoped<IRecipeViewTracker, CachedRecipeViewTracker>();
-		services.AddShoppingClient();
-		services.AddUsersClient();
-		services.AddMealPlanClient();
-		services.AddHealthChecks().AddDbContextCheck<RecipesDbContext>("recipesdb", tags: ["ready"]);
+		services
+			.AddScoped<IEventBus, WolverineOutboxEventBus<RecipesDbContext>>()
+			.AddScoped<RecipesUnitOfWork>()
+			.AddScoped<IRecipesUnitOfWork>(sp => sp.GetRequiredService<RecipesUnitOfWork>())
+			.AddScoped<IRecipeRepository>(sp => sp.GetRequiredService<RecipesUnitOfWork>().Recipes)
+			.AddScoped<IRecipeFavoriteRepository>(sp => sp.GetRequiredService<RecipesUnitOfWork>().Favorites)
+			.AddScoped<IRecipesUserDataPurger, RecipesUserDataPurger>()
+			.AddScoped<IIngredientBalanceProvider, HttpIngredientBalanceProvider>()
+			.AddScoped<IDietaryProfileProvider, HttpDietaryProfileProvider>()
+			.AddScoped<IWeeklyPlanLookup, HttpWeeklyPlanLookup>()
+			.AddScoped<IMealPlanScheduler, HttpMealPlanScheduler>()
+			.AddScoped<IMealConfirmation, HttpMealConfirmation>()
+			.AddScoped<IShoppingListLookup, HttpShoppingListLookup>()
+			.AddScoped<IShoppingListCreator, HttpShoppingListCreator>()
+			.AddScoped<IShoppingListItemAdder, HttpShoppingListItemAdder>()
+			.AddScoped<IShoppingListItemRemover, HttpShoppingListItemRemover>()
+			.AddScoped<IMealSlotSwapper, HttpMealSlotSwapper>()
+			.AddScoped<IMealSlotClearer, HttpMealSlotClearer>()
+			.AddScoped<IRecipeViewTracker, CachedRecipeViewTracker>()
+			.AddShoppingClient()
+			.AddUsersClient()
+			.AddMealPlanClient()
+			.AddHealthChecks()
+			.AddDbContextCheck<RecipesDbContext>("recipesdb", tags: ["ready"]);
 
 		return services;
 	}

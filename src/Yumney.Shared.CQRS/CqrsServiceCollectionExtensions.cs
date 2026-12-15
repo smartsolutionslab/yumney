@@ -61,7 +61,10 @@ public static class CqrsServiceCollectionExtensions
 			// Re-register the original handler under its concrete type so the decorator can resolve it
 			if (descriptor.ImplementationType is not null)
 			{
-				var serviceDescriptor = new ServiceDescriptor(descriptor.ImplementationType, descriptor.ImplementationType, descriptor.Lifetime);
+				var serviceDescriptor = new ServiceDescriptor(
+					descriptor.ImplementationType,
+					descriptor.ImplementationType,
+					descriptor.Lifetime);
 				services.Add(serviceDescriptor);
 			}
 

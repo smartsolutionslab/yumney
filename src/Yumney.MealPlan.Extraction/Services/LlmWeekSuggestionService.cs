@@ -14,7 +14,16 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Extraction.Services;
 public sealed partial class LlmWeekSuggestionService(IChatClient chatClient, ILogger<LlmWeekSuggestionService> logger)
 	: IWeekSuggestionService
 {
-	private static readonly string[] dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+	private static readonly string[] dayOrder =
+	[
+		"Monday",
+		"Tuesday",
+		"Wednesday",
+		"Thursday",
+		"Friday",
+		"Saturday",
+		"Sunday",
+	];
 
 	public async Task<Result<IReadOnlyList<WeekSuggestionEntryDto>>> SuggestAsync(
 		WeekIdentifier week,
@@ -49,7 +58,10 @@ public sealed partial class LlmWeekSuggestionService(IChatClient chatClient, ILo
 	{
 		try
 		{
-			var result = await chatClient.GetResponseAsync(messages, LlmJson.OptionsFor<SuggestionEnvelope>(), cancellationToken);
+			var result = await chatClient.GetResponseAsync(
+				messages,
+				LlmJson.OptionsFor<SuggestionEnvelope>(),
+				cancellationToken);
 			return result.Text;
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

@@ -114,6 +114,9 @@ app.MapGet("/openapi/v1.json", (AggregatedCapabilityRegistry registry, IConfigur
 // MCP HTTP/SSE transport at /mcp. External clients (Claude Desktop, custom GPTs)
 // authenticate via the standard Authorization: Bearer header — the bearer is
 // forwarded to the module endpoint by RestProxyService when the LLM calls a tool.
-app.MapMcp("/mcp").RequireAuthorization().RequireRateLimiting(McpRateLimit.PolicyName);
+app
+	.MapMcp("/mcp")
+	.RequireAuthorization()
+	.RequireRateLimiting(McpRateLimit.PolicyName);
 
 app.Run();

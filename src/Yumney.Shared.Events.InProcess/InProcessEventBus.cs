@@ -5,7 +5,10 @@ using Microsoft.Extensions.Logging;
 namespace SmartSolutionsLab.Yumney.Shared.Events;
 
 #pragma warning disable SA1601
-public sealed partial class InProcessEventBus(IServiceProvider serviceProvider, EventMetrics metrics, ILogger<InProcessEventBus> logger)
+public sealed partial class InProcessEventBus(
+	IServiceProvider serviceProvider,
+	EventMetrics metrics,
+	ILogger<InProcessEventBus> logger)
 	: IEventBus
 {
 	public async Task PublishAsync<TEvent>(TEvent busEvent, CancellationToken cancellationToken = default)
@@ -25,12 +28,24 @@ public sealed partial class InProcessEventBus(IServiceProvider serviceProvider, 
 		// lookups returns subscribers — the other is a cheap empty enumerable.
 		if (busEvent is IIntegrationEvent)
 		{
-			await DispatchAsync(typeof(IIntegrationEventHandler<>), busEvent, eventType, eventName, "integration", cancellationToken);
+			await DispatchAsync(
+				typeof(IIntegrationEventHandler<>),
+				busEvent,
+				eventType,
+				eventName,
+				"integration",
+				cancellationToken);
 		}
 
 		if (busEvent is IModuleEvent)
 		{
-			await DispatchAsync(typeof(IModuleEventHandler<>), busEvent, eventType, eventName, "module", cancellationToken);
+			await DispatchAsync(
+				typeof(IModuleEventHandler<>),
+				busEvent,
+				eventType,
+				eventName,
+				"module",
+				cancellationToken);
 		}
 	}
 
