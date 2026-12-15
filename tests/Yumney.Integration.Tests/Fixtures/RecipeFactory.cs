@@ -22,18 +22,22 @@ public static class RecipeFactory
 
 		if (ingredients is not null)
 		{
-			builder.WithIngredients([.. ingredients.Select(spec =>
-			{
-				var ingredient = IngredientBuilder.A().Named(spec.Name);
-				if (spec.Amount.HasValue) ingredient.WithQuantity(spec.Amount.Value, Unit.FromNullable(spec.Unit));
-				return ingredient.Build();
-			})]);
+			builder.WithIngredients([
+				.. ingredients.Select(spec =>
+				{
+					var ingredient = IngredientBuilder.A().Named(spec.Name);
+					if (spec.Amount.HasValue) ingredient.WithQuantity(spec.Amount.Value, Unit.FromNullable(spec.Unit));
+					return ingredient.Build();
+				}),
+			]);
 		}
 
 		if (steps is not null)
 		{
-			builder.WithSteps([.. steps.Select((s, i) =>
-				StepBuilder.A().Numbered(i + 1).WithDescription(s).Build())]);
+			builder.WithSteps([
+				.. steps.Select((s, i) =>
+					StepBuilder.A().Numbered(i + 1).WithDescription(s).Build()),
+			]);
 		}
 
 		if (tags is not null)
@@ -60,7 +64,7 @@ public static class RecipeFactory
 			("Flour", 50m, "g"),
 			("Milk", 500m, "ml"),
 			("Parmesan cheese", 100m, "g"),
-			("Mozzarella", 200m, "g")
+			("Mozzarella", 200m, "g"),
 		],
 		steps:
 		[
@@ -68,7 +72,7 @@ public static class RecipeFactory
 			"Add canned tomatoes and simmer for 30 minutes",
 			"Make bechamel: melt butter, add flour, gradually add milk",
 			"Layer lasagne sheets, Bolognese, and bechamel in a baking dish",
-			"Top with mozzarella and parmesan, bake at 180°C for 40 minutes"
+			"Top with mozzarella and parmesan, bake at 180°C for 40 minutes",
 		],
 		tags: ["italian", "pasta", "comfort-food"]);
 
@@ -84,14 +88,14 @@ public static class RecipeFactory
 			("Garlic", 4m, "cloves"),
 			("Olive oil", 3m, "tbsp"),
 			("Fresh basil", 10m, "leaves"),
-			("Heavy cream", 100m, "ml")
+			("Heavy cream", 100m, "ml"),
 		],
 		steps:
 		[
 			"Halve tomatoes and roast at 200°C for 25 minutes",
 			"Sauté onion and garlic until soft",
 			"Blend roasted tomatoes with onion mixture",
-			"Stir in cream and fresh basil, season to taste"
+			"Stir in cream and fresh basil, season to taste",
 		]);
 
 	public static Recipe ChocolateCake(string? owner = null) => Create(
@@ -106,13 +110,13 @@ public static class RecipeFactory
 			("Sugar", 300m, "g"),
 			("Eggs", 3m, null),
 			("Butter", 150m, "g"),
-			("Dark chocolate", 200m, "g")
+			("Dark chocolate", 200m, "g"),
 		],
 		steps:
 		[
 			"Mix dry ingredients together",
 			"Cream butter and sugar, add eggs",
 			"Fold in dry ingredients and melted chocolate",
-			"Bake at 170°C for 35 minutes"
+			"Bake at 170°C for 35 minutes",
 		]);
 }

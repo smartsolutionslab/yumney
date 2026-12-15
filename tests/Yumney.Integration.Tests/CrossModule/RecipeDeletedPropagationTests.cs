@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// Shopping subscribes and nulls the RecipeReference on any of the owner's lists
 /// that pointed at the deleted recipe.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class RecipeDeletedPropagationTests(AspireFixture fixture) : IAsyncLifetime
 {

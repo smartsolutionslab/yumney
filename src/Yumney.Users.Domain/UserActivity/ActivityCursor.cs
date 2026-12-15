@@ -26,13 +26,6 @@ public sealed record ActivityCursor : IValueObject
 	public static ActivityCursor From(DateTime occurredAt, UserActivityIdentifier tieBreaker) =>
 		new(occurredAt, Ensure.That(tieBreaker).IsNotNull().AndReturn());
 
-	public string Encode()
-	{
-		var ticks = OccurredAt.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
-		var raw = $"{ticks}|{TieBreaker.Value}";
-		return Base64Url.EncodeToString(Encoding.UTF8.GetBytes(raw));
-	}
-
 	public static ActivityCursor? TryDecode(string? encoded)
 	{
 		if (string.IsNullOrWhiteSpace(encoded)) return null;
@@ -52,5 +45,12 @@ public sealed record ActivityCursor : IValueObject
 		{
 			return null;
 		}
+	}
+
+	public string Encode()
+	{
+		var ticks = OccurredAt.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
+		var raw = $"{ticks}|{TieBreaker.Value}";
+		return Base64Url.EncodeToString(Encoding.UTF8.GetBytes(raw));
 	}
 }

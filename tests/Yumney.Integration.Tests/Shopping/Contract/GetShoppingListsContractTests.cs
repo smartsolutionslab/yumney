@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// <summary>
 /// Contract tests for GET /api/v1/shopping-lists — paginated, owner-scoped.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class GetShoppingListsContractTests(AspireFixture fixture) : IAsyncLifetime
 {

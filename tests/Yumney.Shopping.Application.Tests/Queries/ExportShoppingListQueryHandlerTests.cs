@@ -40,7 +40,7 @@ public class ExportShoppingListQueryHandlerTests
 	public async Task HandleAsync_AllBought_ReturnsEmptyString()
 	{
 		List<MergedShoppingItemDto> items = [
-			new("Milk", 2, 2, "L", "dairy", true, [])
+			new("Milk", 2, 2, "L", "dairy", true, []),
 		];
 		readModel.GetByOwnerAsync(
 				OwnerIdentifier.From("user-123"),
@@ -84,7 +84,7 @@ public class ExportShoppingListQueryHandlerTests
 		List<MergedShoppingItemDto> items =
 		[
 			new("Milk", 2, 2, "L", "dairy", true, []),
-			new("Eggs", 6, 6, "pc", "dairy", false, [])
+			new("Eggs", 6, 6, "pc", "dairy", false, []),
 		];
 		readModel.GetByOwnerAsync(OwnerIdentifier.From("user-123"), Arg.Any<bool>(), Arg.Any<CancellationToken>())
 			.Returns(new MergedShoppingListDto(items));
@@ -119,7 +119,7 @@ public class ExportShoppingListQueryHandlerTests
 		List<MergedShoppingItemDto> items =
 		[
 			new("Soap", 1, 1, "pc", "household", false, []),
-			new("Onion", 1, 1, "pc", "produce", false, [])
+			new("Onion", 1, 1, "pc", "produce", false, []),
 		];
 		readModel.GetByOwnerAsync(
 				OwnerIdentifier.From("user-123"),

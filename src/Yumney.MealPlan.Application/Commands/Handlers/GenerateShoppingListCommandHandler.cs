@@ -50,11 +50,13 @@ public sealed class GenerateShoppingListCommandHandler(
 			if (ingredients.Count == 0) continue;
 
 			inputs.Add(new IngredientLineMergeInput(
-				[.. ingredients.Select(ingredient => new ScalableIngredientLine(
-					ingredient.Name,
-					ingredient.Amount,
-					ingredient.Unit,
-					ingredient.RecipeServings))],
+				[
+					.. ingredients.Select(ingredient => new ScalableIngredientLine(
+						ingredient.Name,
+						ingredient.Amount,
+						ingredient.Unit,
+						ingredient.RecipeServings)),
+				],
 				recipe.Servings));
 		}
 

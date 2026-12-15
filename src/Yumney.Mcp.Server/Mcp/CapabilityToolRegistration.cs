@@ -16,9 +16,11 @@ public static class CapabilityToolRegistration
 	/// <param name="registry">Registry populated by <see cref="CapabilityDiscoveryService"/>.</param>
 	/// <returns>The current MCP-surface tools, one per capability with surface flag <c>Mcp</c>.</returns>
 	public static IReadOnlyList<Tool> BuildTools(AggregatedCapabilityRegistry registry) =>
-		[.. registry.AllCapabilities()
-			.Where(capability => capability.Surfaces.HasFlag(CapabilitySurface.Mcp))
-			.Select(ToTool)];
+		[
+			.. registry.AllCapabilities()
+				.Where(capability => capability.Surfaces.HasFlag(CapabilitySurface.Mcp))
+				.Select(ToTool),
+		];
 
 	/// <summary>The MCP <c>tools/list</c> handler — projects the registry into the protocol shape.</summary>
 	/// <param name="context">Request context (unused — we list everything).</param>

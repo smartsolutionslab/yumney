@@ -16,6 +16,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Mcp;
 /// — exercising the full chain from protocol → CallToolHandler →
 /// RestProxyService → real upstream module via Aspire service discovery.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class McpToolInvocationIntegrationTests(AspireFixture fixture)
 {

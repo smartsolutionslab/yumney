@@ -16,6 +16,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.MealPlan;
 /// Plus the two declared error paths (SourcePlanNotFound, SameWeek) at the
 /// HTTP boundary.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class CopyPlanToWeekFlowTests(AspireFixture fixture)
 {

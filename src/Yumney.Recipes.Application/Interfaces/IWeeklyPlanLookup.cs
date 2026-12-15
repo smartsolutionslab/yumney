@@ -14,18 +14,3 @@ public interface IWeeklyPlanLookup
 	/// <returns>Consumer-flavored weekly plan, or null if the week has not been planned.</returns>
 	Task<WeeklyPlanLookupResult?> GetForWeekAsync(int year, int weekNumber, CancellationToken cancellationToken = default);
 }
-
-/// <summary>Trimmed weekly-plan shape returned to chat tools.</summary>
-public sealed record WeeklyPlanLookupResult(
-	string Week,
-	bool IsExtendedMode,
-	IReadOnlyList<WeeklyPlanLookupSlot> Slots);
-
-/// <summary>One slot in the consumer-flavored weekly plan.</summary>
-public sealed record WeeklyPlanLookupSlot(
-	string Day,
-	string MealType,
-	Guid? RecipeIdentifier,
-	string? RecipeTitle,
-	int Servings,
-	bool IsEmpty);

@@ -14,6 +14,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.MealPlan.Contract;
 ///
 /// Tests target a far-future year so they do not collide with real-year data.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class MealPlanMutationContractTests(AspireFixture fixture)
 {

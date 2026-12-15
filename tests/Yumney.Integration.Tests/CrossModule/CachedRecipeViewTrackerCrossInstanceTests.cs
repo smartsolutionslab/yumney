@@ -25,6 +25,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// each maintain their own short window and the activity log would gain an
 /// entry per replica per refresh.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class CachedRecipeViewTrackerCrossInstanceTests(AspireFixture fixture)
 {

@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// <summary>
 /// Contract tests for PUT /api/v1/shopping-lists/{id}/check-all.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class CheckOffAllItemsContractTests(AspireFixture fixture) : IAsyncLifetime
 {

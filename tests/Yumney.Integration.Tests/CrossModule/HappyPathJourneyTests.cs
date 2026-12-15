@@ -22,6 +22,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// back both via HTTP and directly from the database to confirm projections
 /// caught up. A failure in any of these layers fails the test.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 {

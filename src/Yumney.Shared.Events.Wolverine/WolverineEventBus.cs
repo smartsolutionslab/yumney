@@ -6,6 +6,8 @@ namespace SmartSolutionsLab.Yumney.Shared.Events.Wolverine;
 /// <summary>
 /// IEventBus implementation that publishes integration events via Wolverine/RabbitMQ.
 /// </summary>
+/// <param name="messageBus">Wolverine bus the events are published to.</param>
+/// <param name="logger">Logger for this component.</param>
 public sealed partial class WolverineEventBus(IMessageBus messageBus, ILogger<WolverineEventBus> logger) : IEventBus
 {
 	public async Task PublishAsync<TEvent>(TEvent busEvent, CancellationToken cancellationToken = default)

@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// CrossModule/OwnershipIsolationTests; this file covers the owner happy
 /// path, the auth boundary, and the missing-id 404.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class DeleteRecipeContractTests(AspireFixture fixture) : IAsyncLifetime
 {

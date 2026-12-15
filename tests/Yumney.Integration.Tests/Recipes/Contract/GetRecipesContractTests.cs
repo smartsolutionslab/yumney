@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// <summary>
 /// Contract tests for GET /api/v1/recipes — paginated, owner-scoped.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class GetRecipesContractTests(AspireFixture fixture) : IAsyncLifetime
 {

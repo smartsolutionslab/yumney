@@ -14,6 +14,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// path (round-trip via GET), the missing-id 404, the auth boundary, and
 /// FluentValidation-driven 422 paths.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class UpdateRecipeContractTests(AspireFixture fixture) : IAsyncLifetime
 {

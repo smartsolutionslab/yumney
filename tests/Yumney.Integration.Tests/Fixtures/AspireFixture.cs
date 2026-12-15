@@ -76,7 +76,7 @@ public sealed partial class AspireFixture : IAsyncLifetime
 			"Parameters:KeycloakPassword=testkeycloak",
 			"Parameters:MessagingPassword=testmessaging",
 			"Parameters:RedisPassword=testredis",
-			"E2ETests=true"
+			"E2ETests=true",
 		];
 		var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Yumney_AppHost>(parameters);
 

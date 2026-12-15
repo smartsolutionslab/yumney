@@ -8,6 +8,7 @@ namespace SmartSolutionsLab.Yumney.TestBuilders.Llm;
 /// actually offered) or a final text reply. Meant to sit under
 /// <see cref="FunctionInvokingChatClient"/>, which runs the real tool loop.
 /// </summary>
+/// <param name="turns">Scripted model turns, answered in order.</param>
 public sealed class ToolCallingChatClient(params ToolCallingChatClient.Turn[] turns) : IChatClient
 {
 	private readonly Queue<Turn> remainingTurns = new(turns);

@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Mcp;
 /// cross-host pipeline (HttpClient + Aspire service discovery) wires up at
 /// runtime, which the unit tests can't catch (they stub the HTTP layer).
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class McpDiscoveryIntegrationTests(AspireFixture fixture)
 {

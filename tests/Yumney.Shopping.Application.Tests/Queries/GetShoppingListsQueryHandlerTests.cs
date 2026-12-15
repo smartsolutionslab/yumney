@@ -40,7 +40,7 @@ public class GetShoppingListsQueryHandlerTests
 		List<ShoppingListSummary> summaries =
 		[
 			new(ShoppingListIdentifier.New(), ShoppingListTitle.From("List 1"), ItemCount.From(1), DateTime.UtcNow),
-			new(ShoppingListIdentifier.New(), ShoppingListTitle.From("List 2"), ItemCount.From(2), DateTime.UtcNow)
+			new(ShoppingListIdentifier.New(), ShoppingListTitle.From("List 2"), ItemCount.From(2), DateTime.UtcNow),
 		];
 
 		SetupProjection(summaries, 2);

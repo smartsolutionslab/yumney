@@ -13,11 +13,3 @@ public interface IMealConfirmation
 	/// <returns>True if the confirmation succeeded, false if the upstream rejected it.</returns>
 	Task<bool> ConfirmAsync(ConfirmMealRequest request, CancellationToken cancellationToken = default);
 }
-
-/// <summary>Consumer-flavored shape of a confirm-meal request.</summary>
-/// <param name="Year">ISO year.</param>
-/// <param name="WeekNumber">ISO week number 1-53.</param>
-/// <param name="Day">English weekday name (Monday..Sunday).</param>
-/// <param name="MealType">One of "Breakfast", "Lunch", "Dinner", "Snack".</param>
-/// <param name="State">One of "Planned", "Cooked", "Skipped".</param>
-public sealed record ConfirmMealRequest(int Year, int WeekNumber, string Day, string MealType, string State);

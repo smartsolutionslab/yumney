@@ -20,6 +20,9 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 /// Rows are keyed by food, not by the name as written: "Tomaten" bought and
 /// "tomatoes" cooked land on the same row. The row keeps the first name it saw.
 /// </summary>
+/// <param name="context">Shopping database holding the pantry rows.</param>
+/// <param name="foods">Resolves item names to language-independent foods.</param>
+/// <param name="timeProvider">Clock for the purchase and update timestamps.</param>
 public sealed class IngredientBalanceProjectionHandler(ShoppingDbContext context, IFoodResolver foods, TimeProvider timeProvider)
 	: IModuleEventHandler<ShoppingItemBoughtModuleEvent>,
 	  IModuleEventHandler<ShoppingItemConsumedModuleEvent>,
@@ -28,12 +31,12 @@ public sealed class IngredientBalanceProjectionHandler(ShoppingDbContext context
 	  IModuleEventHandler<ShoppingItemAddedAsAtHomeModuleEvent>,
 	  IModuleEventHandler<ShoppingItemMarkedAsFrozenModuleEvent>
 {
-	public Task HandleAsync(ShoppingItemBoughtModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			row =>
@@ -44,45 +47,45 @@ public sealed class IngredientBalanceProjectionHandler(ShoppingDbContext context
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemConsumedModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemConsumedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		return UpsertAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			row => row.ConsumedTotal += inner.Quantity.Amount,
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemRemovedModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemRemovedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		return UpsertAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			row => row.RemovedTotal += inner.Quantity.Amount,
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemUndoBoughtModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemUndoBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		return UpsertAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			row => row.BoughtTotal = Math.Max(0, row.BoughtTotal - inner.Quantity.Amount),
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemAddedAsAtHomeModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemAddedAsAtHomeModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			row =>
@@ -93,16 +96,16 @@ public sealed class IngredientBalanceProjectionHandler(ShoppingDbContext context
 			cancellationToken);
 	}
 
-	public async Task HandleAsync(ShoppingItemMarkedAsFrozenModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ShoppingItemMarkedAsFrozenModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		// Pure update: don't create a row if the item isn't on the ledger —
 		// freezing a non-existent item is a no-op rather than a phantom entry.
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var nameKey = (await foods.ResolveAsync(inner.ItemName, cancellationToken)).Key.Value;
 		var unit = inner.Unit?.Value;
 		var now = timeProvider.GetUtcNow().UtcDateTime;
 		await context.UpdateAsync<IngredientBalanceReadItem>(
-			row => row.OwnerId == @event.OwnerId && row.NameKey == nameKey && row.Unit == unit,
+			row => row.OwnerId == moduleEvent.OwnerId && row.NameKey == nameKey && row.Unit == unit,
 			row =>
 			{
 				row.Category = IngredientCategory.Frozen.Value;

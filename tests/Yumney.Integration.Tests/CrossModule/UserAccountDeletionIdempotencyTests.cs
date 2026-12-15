@@ -22,6 +22,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// throwing. These tests pin that invariant directly at the purger seam
 /// rather than trying to fake Wolverine redelivery end-to-end.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class UserAccountDeletionIdempotencyTests(AspireFixture fixture)
 {

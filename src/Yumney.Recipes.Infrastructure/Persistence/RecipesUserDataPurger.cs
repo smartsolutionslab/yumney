@@ -8,6 +8,7 @@ namespace SmartSolutionsLab.Yumney.Recipes.Infrastructure.Persistence;
 /// EF-backed implementation of <see cref="IRecipesUserDataPurger"/>. Bulk-deletes
 /// every Recipe and RecipeFavorite scoped to the given Keycloak user id.
 /// </summary>
+/// <param name="context">Recipes database the user's data is deleted from.</param>
 public sealed class RecipesUserDataPurger(RecipesDbContext context) : IRecipesUserDataPurger
 {
 	public async Task PurgeAsync(OwnerIdentifier owner, CancellationToken cancellationToken = default)

@@ -13,6 +13,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// surfaced #427: toggle a favorite, then immediately read the recipe back
 /// and confirm the per-user isFavorite flag tracks the toggle.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class GetRecipeByIdContractTests(AspireFixture fixture) : IAsyncLifetime
 {

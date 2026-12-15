@@ -26,29 +26,3 @@ public interface IShoppingClient
 	/// <returns>True on 2xx, false on any error.</returns>
 	Task<bool> RemoveItemAsync(RemoveShoppingItemBody body, CancellationToken cancellationToken = default);
 }
-
-public sealed record ShoppingBalanceResponse(IReadOnlyList<ShoppingBalanceItem> Items);
-
-public sealed record ShoppingBalanceItem(string ItemName, Freshness Freshness);
-
-public sealed record AddShoppingItemRequest(string Name, decimal Quantity, string? Unit, string Source);
-
-/// <summary>Trimmed merged-list shape returned over the wire.</summary>
-public sealed record MergedShoppingListResponse(IReadOnlyList<MergedShoppingListItemResponse> Items);
-
-/// <summary>One merged item across all of the user's active lists.</summary>
-public sealed record MergedShoppingListItemResponse(
-	string ItemName,
-	decimal DisplayQuantity,
-	string? Unit,
-	string Category,
-	bool IsBought);
-
-/// <summary>Body for create-list-from-recipes POST.</summary>
-public sealed record CreateListFromRecipesBody(string Title, IReadOnlyList<CreateListRecipeBody> Recipes);
-
-/// <summary>One recipe selection inside a create-list-from-recipes body.</summary>
-public sealed record CreateListRecipeBody(Guid RecipeIdentifier, int? Servings);
-
-/// <summary>Body for remove-item DELETE.</summary>
-public sealed record RemoveShoppingItemBody(string Name, decimal? Quantity = null, string? Unit = null, string? Reason = null);

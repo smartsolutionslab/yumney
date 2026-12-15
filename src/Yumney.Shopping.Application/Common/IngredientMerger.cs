@@ -22,11 +22,13 @@ public static class IngredientMerger
 
 	private static IngredientLineMergeInput ToLineInput(IngredientMergeInput input) =>
 		new(
-			[.. input.Ingredients.Select(ingredient => new ScalableIngredientLine(
-				ingredient.Name,
-				ingredient.Amount,
-				ingredient.Unit,
-				ingredient.RecipeServings))],
+			[
+				.. input.Ingredients.Select(ingredient => new ScalableIngredientLine(
+					ingredient.Name,
+					ingredient.Amount,
+					ingredient.Unit,
+					ingredient.RecipeServings)),
+			],
 			input.DesiredServings?.Value);
 
 	private static MergedIngredient ToMergedIngredient(MergedIngredientLine line)

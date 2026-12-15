@@ -15,6 +15,12 @@ public union Result(Success, ApiError)
 		return error;
 	}
 
+	public static Result<T> Success<T>(T value)
+		where T : notnull => Result<T>.Success(value);
+
+	public static Result<T> Failure<T>(ApiError error)
+		where T : notnull => Result<T>.Failure(error);
+
 	/// <summary>
 	/// The error of a failed result, for passing a failure on after the success
 	/// pattern did not match.
@@ -24,10 +30,4 @@ public union Result(Success, ApiError)
 	public ApiError AsError() => this is ApiError error
 		? error
 		: throw new InvalidOperationException("Cannot take the error of a result that did not fail.");
-
-	public static Result<T> Success<T>(T value)
-		where T : notnull => Result<T>.Success(value);
-
-	public static Result<T> Failure<T>(ApiError error)
-		where T : notnull => Result<T>.Failure(error);
 }

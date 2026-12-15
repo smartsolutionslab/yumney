@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// Contract tests for GET /api/v1/recipes/what-can-i-cook — exercises the
 /// cross-module HTTP path Recipes → Shopping `/balance` end-to-end.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class WhatCanICookContractTests(AspireFixture fixture) : IAsyncLifetime
 {

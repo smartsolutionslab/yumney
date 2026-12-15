@@ -19,6 +19,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// the scale factor, the merge key, or the rounding strategy would all be
 /// caught here while the existing flow tests assert only "items > 0".
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLifetime
 {

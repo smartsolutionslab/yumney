@@ -9,6 +9,9 @@ namespace SmartSolutionsLab.Yumney.Shared.Events.Wolverine;
 /// so the handler's writes and the inbox dedup row share a single transactional fate.
 /// </summary>
 /// <typeparam name="TEvent">The integration event type to handle.</typeparam>
+/// <param name="serviceProvider">Scoped provider the handlers for the event are resolved from.</param>
+/// <param name="inboxStore">Inbox that records handled messages, so a redelivered message runs once per handler.</param>
+/// <param name="logger">Logger for this component.</param>
 #pragma warning disable SA1601
 public sealed partial class IntegrationEventConsumer<TEvent>(
 	IServiceProvider serviceProvider,

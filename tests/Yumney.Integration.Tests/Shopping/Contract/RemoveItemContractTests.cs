@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// Contract tests for DELETE /api/v1/shopping-lists/items.
 /// Removal is idempotent at the domain layer — absent item / absent ledger returns 204.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class RemoveItemContractTests(AspireFixture fixture) : IAsyncLifetime
 {

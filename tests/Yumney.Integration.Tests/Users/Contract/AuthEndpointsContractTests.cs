@@ -10,6 +10,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Users.Contract;
 /// Contract tests for /api/v1/auth endpoints (Register, ResendVerificationEmail).
 /// Both are anonymous. ResendVerificationEmail always returns 200 to prevent email enumeration.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class AuthEndpointsContractTests(AspireFixture fixture)
 {

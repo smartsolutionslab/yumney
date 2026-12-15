@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Mcp;
 /// the REST proxy would silently accept any caller and forward an unforwardable
 /// (missing) bearer to the modules.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class McpAuthIntegrationTests(AspireFixture fixture)
 {

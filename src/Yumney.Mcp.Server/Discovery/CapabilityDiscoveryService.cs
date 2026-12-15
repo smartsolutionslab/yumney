@@ -10,6 +10,9 @@ namespace SmartSolutionsLab.Yumney.Mcp.Server.Discovery;
 /// Failures are logged and skipped — a transient outage on one module must not
 /// stop the MCP server from booting.
 /// </summary>
+/// <param name="httpClientFactory">Creates the clients that fetch each module host's capability manifest.</param>
+/// <param name="registry">Registry the discovered capabilities are stored in.</param>
+/// <param name="logger">Logger for this component.</param>
 #pragma warning disable SA1303
 internal sealed partial class CapabilityDiscoveryService(
 	IHttpClientFactory httpClientFactory,

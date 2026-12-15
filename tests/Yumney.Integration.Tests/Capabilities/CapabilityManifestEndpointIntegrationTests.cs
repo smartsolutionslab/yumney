@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Capabilities;
 /// returns the [WithCapability]-tagged routes. Catches drift between source-tagging
 /// and what the live host actually advertises.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class CapabilityManifestEndpointIntegrationTests(AspireFixture fixture)
 {

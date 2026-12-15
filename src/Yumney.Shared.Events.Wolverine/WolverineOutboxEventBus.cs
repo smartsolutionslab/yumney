@@ -14,6 +14,7 @@ namespace SmartSolutionsLab.Yumney.Shared.Events.Wolverine;
 /// would otherwise dual-write.
 /// </summary>
 /// <typeparam name="TContext">The DbContext that owns the outbox tables.</typeparam>
+/// <param name="outbox">Transactional outbox bound to the module DbContext.</param>
 public sealed class WolverineOutboxEventBus<TContext>(IDbContextOutbox<TContext> outbox) : IEventBus
 	where TContext : DbContext
 {

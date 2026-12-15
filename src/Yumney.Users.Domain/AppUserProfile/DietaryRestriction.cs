@@ -25,7 +25,7 @@ public sealed record DietaryRestriction : IValueObject<string>
 		SoyFree.Value,
 		ShellfishAllergy.Value,
 		Halal.Value,
-		Kosher.Value
+		Kosher.Value,
 	];
 #pragma warning restore SA1311
 

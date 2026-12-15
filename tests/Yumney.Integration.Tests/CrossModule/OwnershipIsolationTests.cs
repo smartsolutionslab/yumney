@@ -23,6 +23,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 ///   - Read model rebuild that strips the OwnerId column.
 ///   - JWT-forwarding handler swapping the wrong token onto the outbound call.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 {

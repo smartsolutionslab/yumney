@@ -13,6 +13,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Users.Contract;
 /// Both require authentication. GET returns 404 if no profile row exists for
 /// the Keycloak user.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class ProfileEndpointsContractTests(AspireFixture fixture) : IAsyncLifetime
 {

@@ -15,6 +15,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services;
 /// instead of each paying for its own LLM call. The cache is an optimisation
 /// only: any cache error is logged and treated as a miss.
 /// </summary>
+/// <param name="cache">Distributed cache shared by all instances.</param>
+/// <param name="logger">Logger for this component.</param>
 #pragma warning disable SA1303, SA1311
 public sealed partial class DistributedExtractionResultCache(
 	IDistributedCache cache,

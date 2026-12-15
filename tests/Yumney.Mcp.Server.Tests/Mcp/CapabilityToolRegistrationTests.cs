@@ -16,11 +16,11 @@ public class CapabilityToolRegistrationTests
 		registry.SetManifest("recipes-api", new CapabilityManifest(
 			"recipes-api",
 			[
-			Descriptor("search_recipes", CapabilitySurface.All),
-			Descriptor("chat_only_tool", CapabilitySurface.Chat),
-			Descriptor("voice_only_tool", CapabilitySurface.Voice),
-			Descriptor("mcp_only_tool", CapabilitySurface.Mcp),
-		]));
+				Descriptor("search_recipes", CapabilitySurface.All),
+				Descriptor("chat_only_tool", CapabilitySurface.Chat),
+				Descriptor("voice_only_tool", CapabilitySurface.Voice),
+				Descriptor("mcp_only_tool", CapabilitySurface.Mcp),
+			]));
 
 		var tools = CapabilityToolRegistration.BuildTools(registry);
 
@@ -35,13 +35,13 @@ public class CapabilityToolRegistrationTests
 		registry.SetManifest("recipes-api", new CapabilityManifest(
 			"recipes-api",
 			[
-			new CapabilityDescriptor(
+				new CapabilityDescriptor(
 				"search_recipes",
 				"Search the user's recipes",
 				CapabilitySurface.All,
 				HttpMethod: "GET",
 				RoutePattern: "/api/v1/recipes/"),
-		]));
+			]));
 
 		var tool = CapabilityToolRegistration.BuildTools(registry).Single();
 
@@ -67,9 +67,9 @@ public class CapabilityToolRegistrationTests
 		registry.SetManifest("recipes-api", new CapabilityManifest(
 			"recipes-api",
 			[
-			Descriptor("chat_only", CapabilitySurface.Chat),
-			Descriptor("voice_only", CapabilitySurface.Voice),
-		]));
+				Descriptor("chat_only", CapabilitySurface.Chat),
+				Descriptor("voice_only", CapabilitySurface.Voice),
+			]));
 
 		var tools = CapabilityToolRegistration.BuildTools(registry);
 
@@ -83,10 +83,10 @@ public class CapabilityToolRegistrationTests
 		registry.SetManifest("recipes-api", new CapabilityManifest(
 			"recipes-api",
 			[
-			new CapabilityDescriptor("get_recipe", "fetch a recipe", CapabilitySurface.Mcp, "GET", "/recipes/{id}"),
-			new CapabilityDescriptor("delete_recipe", "remove a recipe", CapabilitySurface.Mcp, "DELETE", "/recipes/{id}"),
-			new CapabilityDescriptor("save_recipe", "import a recipe", CapabilitySurface.Mcp, "POST", "/recipes/"),
-		]));
+				new CapabilityDescriptor("get_recipe", "fetch a recipe", CapabilitySurface.Mcp, "GET", "/recipes/{id}"),
+				new CapabilityDescriptor("delete_recipe", "remove a recipe", CapabilitySurface.Mcp, "DELETE", "/recipes/{id}"),
+				new CapabilityDescriptor("save_recipe", "import a recipe", CapabilitySurface.Mcp, "POST", "/recipes/"),
+			]));
 
 		var tools = CapabilityToolRegistration.BuildTools(registry);
 
@@ -114,13 +114,13 @@ public class CapabilityToolRegistrationTests
 		registry.SetManifest("recipes-api", new CapabilityManifest(
 			"recipes-api",
 			[
-			Descriptor("search_recipes", CapabilitySurface.All),
-		]));
+				Descriptor("search_recipes", CapabilitySurface.All),
+			]));
 		registry.SetManifest("shopping-api", new CapabilityManifest(
 			"shopping-api",
 			[
-			Descriptor("get_merged_shopping_list", CapabilitySurface.Mcp),
-		]));
+				Descriptor("get_merged_shopping_list", CapabilitySurface.Mcp),
+			]));
 
 		var tools = CapabilityToolRegistration.BuildTools(registry);
 
