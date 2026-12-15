@@ -6,7 +6,3 @@ public interface IUsersClient
 
 	Task<UsersProfileResponse?> GetMyProfileAsync(CancellationToken cancellationToken = default);
 }
-
-public sealed record UsersProfileResponse(DietaryProfilePayload? DietaryProfile);
-
-public sealed record DietaryProfilePayload(string? DietaryType, IReadOnlyList<string>? Restrictions);

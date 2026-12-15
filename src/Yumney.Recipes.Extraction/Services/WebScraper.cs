@@ -105,7 +105,7 @@ public sealed partial class WebScraper(HttpClient httpClient, IOptions<ScrapingO
 		"[itemprop*=\"recipe\" i]",
 		"main",
 		"article",
-		"body"
+		"body",
 	];
 #pragma warning restore SA1311
 

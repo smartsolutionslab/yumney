@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Users.Contract;
 /// GET /users/staples, GET /users/me/activity, GET /users/me/suggestions.
 /// All require auth; all return JSON payloads tied to the current user.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class StaplesAndActivityContractTests(AspireFixture fixture)
 {

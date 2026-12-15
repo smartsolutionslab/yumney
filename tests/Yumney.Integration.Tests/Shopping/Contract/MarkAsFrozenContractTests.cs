@@ -16,6 +16,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// balance check would need significant test scaffolding for marginal extra
 /// signal.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class MarkAsFrozenContractTests(AspireFixture fixture) : IAsyncLifetime
 {

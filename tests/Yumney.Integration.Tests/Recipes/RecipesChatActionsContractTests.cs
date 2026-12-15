@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes;
 /// Relies on StubIntentParserService recognising specific navigate phrases
 /// deterministically (E2ETests=true mode); a real LLM is not invoked.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class RecipesChatActionsContractTests(AspireFixture fixture)
 {

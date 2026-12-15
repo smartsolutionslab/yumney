@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes.Contract;
 /// Contract tests for POST /api/v1/recipes/{id}/favorite.
 /// Toggles favorite state for the current user; returns the new state.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class ToggleFavoriteContractTests(AspireFixture fixture) : IAsyncLifetime
 {

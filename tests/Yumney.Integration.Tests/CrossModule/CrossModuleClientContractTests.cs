@@ -19,6 +19,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// instead of "/api/v1/meal-plans") would slip through. These tests exercise
 /// the actual endpoint contract.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class CrossModuleClientContractTests(AspireFixture fixture)
 {

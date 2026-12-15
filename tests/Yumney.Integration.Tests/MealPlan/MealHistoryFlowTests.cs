@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.MealPlan;
 /// meal makes a Recipes-API call against an unseeded recipe id; that path is
 /// already covered by GenerateShoppingListFlowTests' seed-aware setup.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class MealHistoryFlowTests(AspireFixture fixture)
 {

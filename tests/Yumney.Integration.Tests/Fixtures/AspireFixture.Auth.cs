@@ -59,32 +59,6 @@ public sealed partial class AspireFixture
 		return token.AccessToken;
 	}
 
-	private async Task<CachedToken> FetchAccessTokenAsync(string username, string password)
-	{
-		var keycloakClient = App.CreateHttpClient("keycloak");
-		Dictionary<string, string> valueCollection = new()
-		{
-			["grant_type"] = "password",
-			["client_id"] = "yumney-web",
-			["username"] = username,
-			["password"] = password,
-		};
-		var tokenResponse = await keycloakClient.PostAsync("/realms/yumney/protocol/openid-connect/token", new FormUrlEncodedContent(valueCollection));
-
-		if (!tokenResponse.IsSuccessStatusCode)
-		{
-			var body = await tokenResponse.Content.ReadAsStringAsync();
-			throw new InvalidOperationException($"Keycloak password grant failed for '{username}': {tokenResponse.StatusCode} {body}");
-		}
-
-		var tokenJson = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>();
-		var accessToken = tokenJson.GetProperty("access_token").GetString()!;
-		var expiresIn = tokenJson.TryGetProperty("expires_in", out var expiresProperty) ? expiresProperty.GetInt32() : 60;
-		return new CachedToken(accessToken, DateTimeOffset.UtcNow.AddSeconds(expiresIn));
-	}
-
-	private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
-
 	/// <summary>
 	/// Provision a brand-new Keycloak user via the admin API with emailVerified=true
 	/// and no requiredActions, so password-grant login works immediately.
@@ -164,4 +138,30 @@ public sealed partial class AspireFixture
 		var tokenJson = await response.Content.ReadFromJsonAsync<JsonElement>();
 		return tokenJson.GetProperty("access_token").GetString()!;
 	}
+
+	private async Task<CachedToken> FetchAccessTokenAsync(string username, string password)
+	{
+		var keycloakClient = App.CreateHttpClient("keycloak");
+		Dictionary<string, string> valueCollection = new()
+		{
+			["grant_type"] = "password",
+			["client_id"] = "yumney-web",
+			["username"] = username,
+			["password"] = password,
+		};
+		var tokenResponse = await keycloakClient.PostAsync("/realms/yumney/protocol/openid-connect/token", new FormUrlEncodedContent(valueCollection));
+
+		if (!tokenResponse.IsSuccessStatusCode)
+		{
+			var body = await tokenResponse.Content.ReadAsStringAsync();
+			throw new InvalidOperationException($"Keycloak password grant failed for '{username}': {tokenResponse.StatusCode} {body}");
+		}
+
+		var tokenJson = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>();
+		var accessToken = tokenJson.GetProperty("access_token").GetString()!;
+		var expiresIn = tokenJson.TryGetProperty("expires_in", out var expiresProperty) ? expiresProperty.GetInt32() : 60;
+		return new CachedToken(accessToken, DateTimeOffset.UtcNow.AddSeconds(expiresIn));
+	}
+
+	private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
 }

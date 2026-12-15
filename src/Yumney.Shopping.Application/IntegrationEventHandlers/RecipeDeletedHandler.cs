@@ -11,14 +11,16 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.IntegrationEventHandlers
 /// publishing user that still references the deleted recipe. The user's list
 /// and items are preserved — only the broken link is severed.
 /// </summary>
+/// <param name="projection">Read model used to find the lists that reference the recipe.</param>
+/// <param name="eventStore">Event store of the shopping lists.</param>
 public sealed class RecipeDeletedHandler(IShoppingListProjectionRepository projection, IShoppingListEventStore eventStore)
 	: IIntegrationEventHandler<RecipeDeletedIntegrationEvent>
 {
 	/// <inheritdoc />
-	public async Task HandleAsync(RecipeDeletedIntegrationEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(RecipeDeletedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
 	{
-		var owner = OwnerIdentifier.From(@event.OwnerId);
-		var reference = RecipeReference.From(@event.RecipeIdentifier);
+		var owner = OwnerIdentifier.From(integrationEvent.OwnerId);
+		var reference = RecipeReference.From(integrationEvent.RecipeIdentifier);
 
 		var listIds = await projection.FindIdsByRecipeAsync(owner, reference, cancellationToken);
 		if (listIds.Count == 0) return;

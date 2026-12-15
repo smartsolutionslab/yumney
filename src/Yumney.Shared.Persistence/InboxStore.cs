@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Shared.Persistence;
 /// re-runs the handler from scratch.
 /// </summary>
 /// <typeparam name="TContext">DbContext that owns the InboxMessages set.</typeparam>
+/// <param name="context">Module DbContext holding the inbox table; the handler runs in its transaction.</param>
 public sealed class InboxStore<TContext>(TContext context) : IInboxStore
 	where TContext : DbContext
 {

@@ -12,6 +12,8 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence;
 /// <see cref="EventSourcedAggregateDraining"/> helper, then deletes the
 /// owner-scoped read-model rows.
 /// </summary>
+/// <param name="writeContext">The module's write-side database.</param>
+/// <param name="readContext">The module's read-model database.</param>
 public sealed class MealPlanUserDataPurger(MealPlanDbContext writeContext, MealPlanReadDbContext readContext)
 	: IMealPlanUserDataPurger
 {

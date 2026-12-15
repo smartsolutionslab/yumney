@@ -20,6 +20,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// Uses a freshly-registered user so the shared <c>testuser</c> stays usable
 /// for the rest of the integration suite.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class AccountDeletionCascadeTests(AspireFixture fixture)
 {

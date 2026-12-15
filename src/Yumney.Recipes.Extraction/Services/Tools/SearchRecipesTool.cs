@@ -17,7 +17,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// </summary>
 /// <param name="handler">Query handler that runs the recipe search.</param>
 /// <param name="context">Per-request collector for downstream suggestion / action emission.</param>
-public sealed class SearchRecipesTool(IQueryHandler<GetRecipesQuery, Result<PagedResult<RecipeListItemDto>>> handler,
+public sealed class SearchRecipesTool(
+	IQueryHandler<GetRecipesQuery, Result<PagedResult<RecipeListItemDto>>> handler,
 	ChatToolContext context)
 	: IChatTool
 {

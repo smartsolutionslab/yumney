@@ -12,6 +12,8 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
 /// Exports the shopping list as formatted text grouped by category.
 /// Only includes unbought items. Does not change any item state.
 /// </summary>
+/// <param name="readModel">Ledger read model the export is built from.</param>
+/// <param name="currentUser">The signed-in user the request runs for.</param>
 public sealed class ExportShoppingListQueryHandler(IShoppingLedgerReadModelRepository readModel, ICurrentUser currentUser)
 	: IQueryHandler<ExportShoppingListQuery, Result<string>>
 {

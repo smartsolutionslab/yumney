@@ -8,16 +8,17 @@ namespace SmartSolutionsLab.Yumney.Users.Application.IntegrationEventHandlers;
 /// Records a "recipe cooked" entry. Each completion is a discrete event so
 /// the cook count derives directly from the count of these activity rows.
 /// </summary>
+/// <param name="activities">Repository of the user's recipe activity.</param>
 public sealed class RecipeCookedActivityHandler(IUserActivityRepository activities)
 	: IIntegrationEventHandler<RecipeCookedIntegrationEvent>
 {
-	public async Task HandleAsync(RecipeCookedIntegrationEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(RecipeCookedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
 	{
 		var entry = UserActivity.Record(
-			OwnerIdentifier.From(@event.OwnerId),
+			OwnerIdentifier.From(integrationEvent.OwnerId),
 			ActivityType.RecipeCooked,
-			RecipeIdentifierSnapshot.From(@event.RecipeIdentifier),
-			RecipeTitleSnapshot.From(@event.RecipeTitle));
+			RecipeIdentifierSnapshot.From(integrationEvent.RecipeIdentifier),
+			RecipeTitleSnapshot.From(integrationEvent.RecipeTitle));
 		await activities.AddAsync(entry, cancellationToken);
 	}
 }

@@ -43,18 +43,22 @@ public sealed partial class GetCookableRecipesQueryHandler(
 
 		var availableIngredients = await balanceProvider.GetAvailableIngredientsAsync(cancellationToken);
 
-		IReadOnlyList<CookableRecipeDto> ranked = [.. allRecipes
-			.Select(recipe => TryRank(recipe, availableIngredients, fullMatchOnly))
-			.OfType<RankedMatch>()
-			.OrderBy(match => match.Dto.Tier == CookableRecipeMatchTier.Full ? 0 : 1)
-			.ThenByDescending(match => match.UrgentIngredientCount)
-			.ThenBy(match => match.Dto.MissingIngredients.Count)
-			.ThenBy(match => match.Dto.Title, StringComparer.OrdinalIgnoreCase)
-			.Select(match => match.Dto)];
+		IReadOnlyList<CookableRecipeDto> ranked = [
+			.. allRecipes
+				.Select(recipe => TryRank(recipe, availableIngredients, fullMatchOnly))
+				.OfType<RankedMatch>()
+				.OrderBy(match => match.Dto.Tier == CookableRecipeMatchTier.Full ? 0 : 1)
+				.ThenByDescending(match => match.UrgentIngredientCount)
+				.ThenBy(match => match.Dto.MissingIngredients.Count)
+				.ThenBy(match => match.Dto.Title, StringComparer.OrdinalIgnoreCase)
+				.Select(match => match.Dto),
+		];
 
-		IReadOnlyList<CookableRecipeDto> page = [.. ranked
-			.Skip(paging.Skip)
-			.Take(paging.PageSize.Value)];
+		IReadOnlyList<CookableRecipeDto> page = [
+			.. ranked
+				.Skip(paging.Skip)
+				.Take(paging.PageSize.Value),
+		];
 
 		return page.AsPagedResult(ItemCount.From(ranked.Count), paging);
 	}

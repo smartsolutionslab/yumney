@@ -20,6 +20,10 @@ namespace SmartSolutionsLab.Yumney.MigrationRunner;
 ///   the MealPlan database only. Wipes the event-sourced MealPlan store.</item>
 /// </list>
 /// </summary>
+/// <param name="serviceProvider">Root provider each module DbContext is resolved from in its own scope.</param>
+/// <param name="lifetime">Host lifetime, stopped once all migrations have run.</param>
+/// <param name="persistence">Persistence options, including the migration retry settings.</param>
+/// <param name="logger">Logger for this component.</param>
 public sealed partial class MigrationWorker(
 	IServiceProvider serviceProvider,
 	IHostApplicationLifetime lifetime,

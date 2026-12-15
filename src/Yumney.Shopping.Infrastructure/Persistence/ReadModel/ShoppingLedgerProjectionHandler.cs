@@ -31,6 +31,7 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 /// appending to a jsonb array column without a deserialise/append/serialise
 /// round-trip that would race.
 /// </summary>
+/// <param name="context">Shopping database holding the ledger read model.</param>
 public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	: IModuleEventHandler<ShoppingItemAddedModuleEvent>,
 	  IModuleEventHandler<ShoppingItemBoughtModuleEvent>,
@@ -38,12 +39,12 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	  IModuleEventHandler<ShoppingItemRemovedModuleEvent>,
 	  IModuleEventHandler<ShoppingItemQuantityAdjustedModuleEvent>
 {
-	public async Task HandleAsync(ShoppingItemAddedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ShoppingItemAddedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var quantity = inner.Quantity.Amount.Value;
 		var unit = inner.Quantity.Unit?.Value;
-		var ownerId = @event.OwnerId;
+		var ownerId = moduleEvent.OwnerId;
 		var itemName = inner.ItemName.Value;
 		var category = (IngredientCategoryResolver.Resolve(itemName) ?? IngredientCategory.Other).Value;
 		var sourcesJson = SerializeSources(quantity, inner.Source);
@@ -105,12 +106,12 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemBoughtModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var now = DateTime.UtcNow;
 		return UpsertStateAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			updateExisting: setters =>
@@ -127,12 +128,12 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemConsumedModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemConsumedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var now = DateTime.UtcNow;
 		return UpsertStateAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.Quantity.Unit?.Value,
 			updateExisting: setters =>
@@ -143,10 +144,10 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			cancellationToken);
 	}
 
-	public async Task HandleAsync(ShoppingItemRemovedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ShoppingItemRemovedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
-		var ownerId = @event.OwnerId;
+		var inner = moduleEvent.Inner;
+		var ownerId = moduleEvent.OwnerId;
 		var itemName = inner.ItemName.Value;
 		var unit = inner.Quantity.Unit?.Value;
 		var quantity = inner.Quantity.Amount.Value;
@@ -175,13 +176,13 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			.ExecuteDeleteAsync(cancellationToken);
 	}
 
-	public Task HandleAsync(ShoppingItemQuantityAdjustedModuleEvent @event, CancellationToken cancellationToken = default)
+	public Task HandleAsync(ShoppingItemQuantityAdjustedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 		var newQuantity = inner.NewQuantity.Amount.Value;
 		var now = DateTime.UtcNow;
 		return UpsertStateAsync(
-			@event.OwnerId,
+			moduleEvent.OwnerId,
 			inner.ItemName,
 			inner.NewQuantity.Unit?.Value,
 			updateExisting: setters =>

@@ -19,6 +19,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Mcp;
 /// Uses a deliberately-far-future ISO week so the test data never collides
 /// with anything else seeded by the suite.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class McpWriteToolBehaviorTests(AspireFixture fixture)
 {

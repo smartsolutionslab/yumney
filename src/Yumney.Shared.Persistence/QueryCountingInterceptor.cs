@@ -10,6 +10,7 @@ namespace SmartSolutionsLab.Yumney.Shared.Persistence;
 /// builds; attach only where the counter is scoped to a single logical
 /// operation.
 /// </summary>
+/// <param name="counter">Counter incremented for every executed database command.</param>
 public sealed class QueryCountingInterceptor(IQueryCounter counter) : DbCommandInterceptor
 {
 	public override InterceptionResult<DbDataReader> ReaderExecuting(

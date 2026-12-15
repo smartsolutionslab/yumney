@@ -24,6 +24,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// inbox call entirely) would not be detectable from outside — handlers
 /// would still run, but redelivery dedup would be silently broken.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class InboxPipelineInvocationTests(AspireFixture fixture) : IAsyncLifetime
 {

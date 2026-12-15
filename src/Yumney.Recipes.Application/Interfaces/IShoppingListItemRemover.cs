@@ -12,10 +12,3 @@ public interface IShoppingListItemRemover
 	/// <returns>True on success, false if the upstream rejected the request.</returns>
 	Task<bool> RemoveAsync(RemoveShoppingItemRequest request, CancellationToken cancellationToken = default);
 }
-
-/// <summary>Consumer-flavored shape of a remove-shopping-item request.</summary>
-/// <param name="Name">Ingredient name.</param>
-/// <param name="Quantity">Optional quantity; null removes the entire entry.</param>
-/// <param name="Unit">Optional unit (g, ml, etc.).</param>
-/// <param name="Reason">Optional removal reason ("bought", "skipped", etc.).</param>
-public sealed record RemoveShoppingItemRequest(string Name, decimal? Quantity, string? Unit, string? Reason);

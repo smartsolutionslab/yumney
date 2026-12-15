@@ -10,6 +10,7 @@ namespace SmartSolutionsLab.Yumney.Shared.Web;
 /// Register on a typed/named <c>HttpClient</c> via
 /// <c>AddHttpMessageHandler&lt;AuthTokenDelegatingHandler&gt;()</c>.
 /// </summary>
+/// <param name="httpContextAccessor">Access to the incoming request whose bearer token is forwarded.</param>
 public sealed class AuthTokenDelegatingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
 {
 	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

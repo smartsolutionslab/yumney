@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Mcp;
 /// either, external MCP clients (Claude, ChatGPT) can't complete the OAuth
 /// dance and connector setup fails before any tool call.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class McpPublicUrlIntegrationTests(AspireFixture fixture)
 {

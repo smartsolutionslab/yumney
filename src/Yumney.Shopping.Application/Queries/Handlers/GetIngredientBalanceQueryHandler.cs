@@ -16,6 +16,10 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
 /// "tomatoes", and every entry carries its name in each UI language where
 /// the food is known.
 /// </summary>
+/// <param name="readModel">Read model of the tracked stock.</param>
+/// <param name="staplesProvider">The user's staples.</param>
+/// <param name="foods">Resolves item names to language-independent foods.</param>
+/// <param name="currentUser">The signed-in user the request runs for.</param>
 public sealed class GetIngredientBalanceQueryHandler(
 	IIngredientBalanceReadModelRepository readModel,
 	IStaplesProvider staplesProvider,
@@ -48,9 +52,11 @@ public sealed class GetIngredientBalanceQueryHandler(
 
 		items.AddRange(StaplesNotYetListed(staples, resolved, listed));
 
-		List<IngredientBalanceItemDto> sorted = [.. items
-			.OrderBy(item => IngredientCategory.From(item.Category).DisplayOrder)
-			.ThenBy(item => item.ItemName, StringComparer.OrdinalIgnoreCase)];
+		List<IngredientBalanceItemDto> sorted = [
+			.. items
+				.OrderBy(item => IngredientCategory.From(item.Category).DisplayOrder)
+				.ThenBy(item => item.ItemName, StringComparer.OrdinalIgnoreCase),
+		];
 
 		return sorted.ToBalanceDto();
 	}

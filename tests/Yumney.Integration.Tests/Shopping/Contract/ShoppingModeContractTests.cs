@@ -13,6 +13,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// at the domain layer: start while already in mode is a no-op; end while
 /// not in mode is a no-op.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class ShoppingModeContractTests(AspireFixture fixture) : IAsyncLifetime
 {

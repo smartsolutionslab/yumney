@@ -13,6 +13,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// Read-model projection is populated synchronously by in-process integration
 /// event handlers, so items added via POST /items are visible immediately.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class GetMergedShoppingListContractTests(AspireFixture fixture) : IAsyncLifetime
 {

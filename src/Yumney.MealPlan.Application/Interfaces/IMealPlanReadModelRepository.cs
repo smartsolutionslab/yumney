@@ -33,9 +33,3 @@ public interface IMealPlanReadModelRepository
 		IReadOnlyList<Guid> recipeIdentifiers,
 		CancellationToken cancellationToken = default);
 }
-
-public sealed record AnalyticsSlotProjection(
-	Guid? RecipeIdentifier,
-	string? RecipeTitle,
-	string State,
-	DateOnly Date);

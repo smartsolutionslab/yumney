@@ -94,17 +94,17 @@ public sealed record TestModuleEvent(string OwnerId) : ModuleEvent(OwnerId);
 public sealed class MultiEventConsumer
 	: IIntegrationEventHandler<FirstEvent>, IIntegrationEventHandler<SecondEvent>
 {
-	public Task HandleAsync(FirstEvent @event, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task HandleAsync(FirstEvent integrationEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-	public Task HandleAsync(SecondEvent @event, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task HandleAsync(SecondEvent integrationEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 public sealed class SingleEventConsumer : IIntegrationEventHandler<ThirdEvent>
 {
-	public Task HandleAsync(ThirdEvent @event, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task HandleAsync(ThirdEvent integrationEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 public sealed class TestModuleEventConsumer : IModuleEventHandler<TestModuleEvent>
 {
-	public Task HandleAsync(TestModuleEvent @event, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task HandleAsync(TestModuleEvent moduleEvent, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

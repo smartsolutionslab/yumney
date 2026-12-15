@@ -12,6 +12,8 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence;
 /// the shared <see cref="EventSourcedAggregateDraining"/> helper, then deletes
 /// every owner-scoped read-model row.
 /// </summary>
+/// <param name="writeContext">The module's write-side database.</param>
+/// <param name="readContext">The module's read-model database.</param>
 public sealed class ShoppingUserDataPurger(ShoppingDbContext writeContext, ShoppingReadDbContext readContext)
 	: IShoppingUserDataPurger
 {

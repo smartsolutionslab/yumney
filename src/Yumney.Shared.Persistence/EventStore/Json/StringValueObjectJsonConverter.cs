@@ -9,6 +9,7 @@ namespace SmartSolutionsLab.Yumney.Shared.Persistence.EventStore.Json;
 /// Pass the factory delegate (typically <c>T.From</c>) at registration.
 /// </summary>
 /// <typeparam name="T">The value object type.</typeparam>
+/// <param name="factory">Creates the value object from its JSON string.</param>
 public sealed class StringValueObjectJsonConverter<T>(Func<string, T> factory) : JsonConverter<T>
 	where T : class, IValueObject<string>
 {

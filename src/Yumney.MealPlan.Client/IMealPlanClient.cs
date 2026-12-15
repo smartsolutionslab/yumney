@@ -46,37 +46,3 @@ public interface IMealPlanClient
 	/// <returns>True on 2xx, false on any error.</returns>
 	Task<bool> ClearSlotAsync(int year, int weekNumber, ClearSlotBody body, CancellationToken cancellationToken = default);
 }
-
-/// <summary>Trimmed weekly-plan shape returned over the wire.</summary>
-public sealed record WeeklyPlanResponse(
-	string Week,
-	bool IsExtendedMode,
-	IReadOnlyList<WeeklyPlanSlotResponse> Slots);
-
-/// <summary>One filled or empty slot in the weekly plan.</summary>
-public sealed record WeeklyPlanSlotResponse(
-	string Day,
-	string MealType,
-	string ContentType,
-	string State,
-	Guid? RecipeIdentifier,
-	string? RecipeTitle,
-	int Servings,
-	bool IsEmpty);
-
-/// <summary>Body for the assign-recipe POST.</summary>
-public sealed record AssignRecipeBody(
-	string Day,
-	Guid RecipeIdentifier,
-	string RecipeTitle,
-	string MealType,
-	int? Servings);
-
-/// <summary>Body for the confirm-meal PUT.</summary>
-public sealed record ConfirmMealBody(string Day, string MealType, string State);
-
-/// <summary>Body for the swap-slots PUT.</summary>
-public sealed record SwapSlotsBody(string SourceDay, string TargetDay, string MealType);
-
-/// <summary>Body for the clear-slot DELETE.</summary>
-public sealed record ClearSlotBody(string Day, string MealType);

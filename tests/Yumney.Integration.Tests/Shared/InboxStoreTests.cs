@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shared;
 /// row back, duplicate pre-checks short-circuit before invoking the handler,
 /// and concurrent peers are surfaced as <see cref="InboxOutcome.DuplicateRace"/>.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class InboxStoreTests(AspireFixture fixture) : IAsyncLifetime
 {

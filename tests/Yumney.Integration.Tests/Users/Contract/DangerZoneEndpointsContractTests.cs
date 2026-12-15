@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Users.Contract;
 /// Requires authentication. Always uses a freshly-registered user so the
 /// shared <c>testuser</c> account remains usable for the rest of the suite.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class DangerZoneEndpointsContractTests(AspireFixture fixture)
 {

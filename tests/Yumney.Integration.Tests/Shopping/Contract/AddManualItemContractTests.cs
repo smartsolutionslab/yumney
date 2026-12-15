@@ -15,6 +15,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.Shopping.Contract;
 /// validator failures (422), guard failures (400 via global exception handler),
 /// auth (401), and stateful/idempotent behavior where applicable.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class AddManualItemContractTests(AspireFixture fixture) : IAsyncLifetime
 {

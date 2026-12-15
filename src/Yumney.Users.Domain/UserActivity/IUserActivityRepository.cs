@@ -38,5 +38,3 @@ public interface IUserActivityRepository
 	// Idempotent — no-op if no activity rows exist for the owner.
 	Task DeleteAllByOwnerAsync(OwnerIdentifier owner, CancellationToken cancellationToken = default);
 }
-
-public sealed record RecipeActivityStats(int CookCount, DateTime? LastCookedAt, int ViewCount);

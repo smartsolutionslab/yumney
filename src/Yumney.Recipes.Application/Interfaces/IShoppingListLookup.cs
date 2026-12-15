@@ -13,19 +13,3 @@ public interface IShoppingListLookup
 	/// <returns>Consumer-flavored merged list, or null if the upstream call fails.</returns>
 	Task<ShoppingListLookupResult?> GetMergedAsync(bool includePastBought = false, CancellationToken cancellationToken = default);
 }
-
-/// <summary>Trimmed merged-list shape returned to chat tools.</summary>
-public sealed record ShoppingListLookupResult(IReadOnlyList<ShoppingListLookupItem> Items);
-
-/// <summary>One merged item across all active shopping lists.</summary>
-/// <param name="Name">Ingredient name.</param>
-/// <param name="Quantity">Display quantity.</param>
-/// <param name="Unit">Unit, if any.</param>
-/// <param name="Category">Aisle / category label.</param>
-/// <param name="IsBought">Whether the item is already checked off.</param>
-public sealed record ShoppingListLookupItem(
-	string Name,
-	decimal Quantity,
-	string? Unit,
-	string Category,
-	bool IsBought);

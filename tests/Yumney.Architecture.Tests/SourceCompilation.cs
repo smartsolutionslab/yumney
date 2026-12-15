@@ -20,8 +20,10 @@ internal static class SourceCompilation
 		{
 			if (!Directory.EnumerateFiles(projectDirectory, "*.csproj").Any()) continue;
 
-			List<string> sourceFiles = [.. Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories)
-				.Where(path => !IsBuildOutput(path) || path.EndsWith(".GlobalUsings.g.cs", StringComparison.Ordinal))];
+			List<string> sourceFiles = [
+				.. Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories)
+					.Where(path => !IsBuildOutput(path) || path.EndsWith(".GlobalUsings.g.cs", StringComparison.Ordinal)),
+			];
 			if (!sourceFiles.Any(path => File.ReadAllText(path).Contains(marker, StringComparison.Ordinal))) continue;
 
 			var trees = sourceFiles.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), ParseOptions, path));
@@ -51,8 +53,10 @@ internal static class SourceCompilation
 			.Where(Directory.Exists)
 			.SelectMany(directory => Directory.EnumerateFiles(directory, "*.dll"));
 
-		return [.. trustedPlatform.Concat(siblingOutputs)
-			.DistinctBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-			.Select(path => MetadataReference.CreateFromFile(path))];
+		return [
+			.. trustedPlatform.Concat(siblingOutputs)
+				.DistinctBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+				.Select(path => MetadataReference.CreateFromFile(path)),
+		];
 	}
 }

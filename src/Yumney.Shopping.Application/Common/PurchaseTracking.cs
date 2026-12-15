@@ -13,9 +13,11 @@ public static class PurchaseTracking
 	// The items a check or uncheck will change, captured before the list
 	// applies it: list items are mutable and would already report the new state.
 	public static IReadOnlyList<Purchase> PurchasesChangedBy(this IEnumerable<ShoppingListItem> items, bool isChecked) =>
-		[.. items
-			.Where(item => item.IsChecked != isChecked)
-			.Select(item => new Purchase(item.Name, item.Quantity ?? DefaultQuantityResolver.Resolve(item.Name.Value, item.Category.Value)))];
+		[
+			.. items
+				.Where(item => item.IsChecked != isChecked)
+				.Select(item => new Purchase(item.Name, item.Quantity ?? DefaultQuantityResolver.Resolve(item.Name.Value, item.Category.Value))),
+		];
 
 	public static ShoppingLedger Record(this ShoppingLedger ledger, IReadOnlyList<Purchase> purchases, bool isChecked)
 	{

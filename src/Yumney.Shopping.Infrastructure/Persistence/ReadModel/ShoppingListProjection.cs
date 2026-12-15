@@ -11,6 +11,7 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 /// integration events published by the event store. Idempotent upserts so
 /// replay produces the same final state.
 /// </summary>
+/// <param name="context">Shopping database holding the shopping list read model.</param>
 public sealed class ShoppingListProjection(ShoppingDbContext context)
 	: IModuleEventHandler<ShoppingListCreatedModuleEvent>,
 	  IModuleEventHandler<ListItemAddedModuleEvent>,
@@ -21,9 +22,9 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 	  IModuleEventHandler<AllItemsUncheckedModuleEvent>,
 	  IModuleEventHandler<RecipeReferenceClearedModuleEvent>
 {
-	public async Task HandleAsync(ShoppingListCreatedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ShoppingListCreatedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 
 		// UPSERT-by-metadata: an early-arriving ListItemAdded may already have inserted
 		// the row with empty Title and ItemCount > 0 (see ListItemAdded handler). We
@@ -49,8 +50,8 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		await context.Database.ExecuteSqlRawAsync(
 			sql,
 			[
-				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = @event.AggregateId },
-				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = @event.OwnerId },
+				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = moduleEvent.AggregateId },
+				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = moduleEvent.OwnerId },
 				new NpgsqlParameter("title", NpgsqlDbType.Text) { Value = inner.Title.Value },
 				new NpgsqlParameter("recipeId", NpgsqlDbType.Uuid)
 				{
@@ -61,9 +62,9 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 			cancellationToken);
 	}
 
-	public async Task HandleAsync(ListItemAddedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ListItemAddedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var inner = @event.Inner;
+		var inner = moduleEvent.Inner;
 
 		// UPSERT-with-stub-recovery: ListItemChecked / ListItemCategoryChanged
 		// fan out on different RabbitMQ queues and can arrive ahead of
@@ -96,8 +97,8 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 			.SqlQueryRaw<bool>(
 				upsertSql,
 				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = inner.ItemId.Value },
-				new NpgsqlParameter("listId", NpgsqlDbType.Uuid) { Value = @event.AggregateId },
-				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = @event.OwnerId },
+				new NpgsqlParameter("listId", NpgsqlDbType.Uuid) { Value = moduleEvent.AggregateId },
+				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = moduleEvent.OwnerId },
 				new NpgsqlParameter("name", NpgsqlDbType.Text) { Value = inner.Name.Value },
 				new NpgsqlParameter("amount", NpgsqlDbType.Numeric)
 				{
@@ -140,34 +141,34 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		await context.Database.ExecuteSqlRawAsync(
 			summarySql,
 			[
-				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = @event.AggregateId },
-				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = @event.OwnerId },
+				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = moduleEvent.AggregateId },
+				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = moduleEvent.OwnerId },
 				new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = now },
 			],
 			cancellationToken);
 	}
 
-	public Task HandleAsync(ListItemCheckedModuleEvent @event, CancellationToken cancellationToken = default) =>
-		UpsertItemCheckedStateAsync(@event.AggregateId, @event.OwnerId, @event.Inner.ItemId.Value, true, cancellationToken);
+	public Task HandleAsync(ListItemCheckedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		UpsertItemCheckedStateAsync(moduleEvent.AggregateId, moduleEvent.OwnerId, moduleEvent.Inner.ItemId.Value, true, cancellationToken);
 
-	public Task HandleAsync(ListItemUncheckedModuleEvent @event, CancellationToken cancellationToken = default) =>
-		UpsertItemCheckedStateAsync(@event.AggregateId, @event.OwnerId, @event.Inner.ItemId.Value, false, cancellationToken);
+	public Task HandleAsync(ListItemUncheckedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		UpsertItemCheckedStateAsync(moduleEvent.AggregateId, moduleEvent.OwnerId, moduleEvent.Inner.ItemId.Value, false, cancellationToken);
 
-	public async Task HandleAsync(AllItemsCheckedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(AllItemsCheckedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		await SetAllCheckedAsync(@event.AggregateId, true, cancellationToken);
-		await TouchSummaryAsync(@event.AggregateId, cancellationToken);
+		await SetAllCheckedAsync(moduleEvent.AggregateId, true, cancellationToken);
+		await TouchSummaryAsync(moduleEvent.AggregateId, cancellationToken);
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
-	public async Task HandleAsync(AllItemsUncheckedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(AllItemsUncheckedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		await SetAllCheckedAsync(@event.AggregateId, false, cancellationToken);
-		await TouchSummaryAsync(@event.AggregateId, cancellationToken);
+		await SetAllCheckedAsync(moduleEvent.AggregateId, false, cancellationToken);
+		await TouchSummaryAsync(moduleEvent.AggregateId, cancellationToken);
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
-	public async Task HandleAsync(ListItemCategoryChangedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(ListItemCategoryChangedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		// UPSERT pattern matches ListItemAdded — a category change can race
 		// ListItemAdded on the wire; if it lands first, drop a stub so the
@@ -185,19 +186,19 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		await context.Database.ExecuteSqlRawAsync(
 			sql,
 			[
-				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = @event.Inner.ItemId.Value },
-				new NpgsqlParameter("listId", NpgsqlDbType.Uuid) { Value = @event.AggregateId },
-				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = @event.OwnerId },
-				new NpgsqlParameter("category", NpgsqlDbType.Text) { Value = @event.Inner.Category.Value },
+				new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = moduleEvent.Inner.ItemId.Value },
+				new NpgsqlParameter("listId", NpgsqlDbType.Uuid) { Value = moduleEvent.AggregateId },
+				new NpgsqlParameter("ownerId", NpgsqlDbType.Text) { Value = moduleEvent.OwnerId },
+				new NpgsqlParameter("category", NpgsqlDbType.Text) { Value = moduleEvent.Inner.Category.Value },
 				new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = now },
 			],
 			cancellationToken);
 	}
 
-	public async Task HandleAsync(RecipeReferenceClearedModuleEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(RecipeReferenceClearedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var summary = await context.Set<ShoppingListSummaryReadItem>()
-			.FirstOrDefaultAsync(row => row.Id == @event.AggregateId, cancellationToken);
+			.FirstOrDefaultAsync(row => row.Id == moduleEvent.AggregateId, cancellationToken);
 		if (summary is null) return;
 
 		summary.RecipeIdentifier = null;

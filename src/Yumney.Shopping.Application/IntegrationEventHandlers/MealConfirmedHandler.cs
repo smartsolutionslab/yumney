@@ -11,20 +11,21 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.IntegrationEventHandlers
 /// as consumed on the owner's shopping ledger. Items that are not on the
 /// ledger are tolerated (the ledger clamps negative values).
 /// </summary>
+/// <param name="eventStore">Event store of the shopping ledgers.</param>
 public sealed class MealConfirmedHandler(IShoppingEventStore eventStore)
 	: IIntegrationEventHandler<MealConfirmedIntegrationEvent>
 {
 	/// <inheritdoc />
-	public async Task HandleAsync(MealConfirmedIntegrationEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(MealConfirmedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
 	{
-		if (@event.Ingredients.Count == 0) return;
+		if (integrationEvent.Ingredients.Count == 0) return;
 
-		var owner = OwnerIdentifier.From(@event.OwnerId);
+		var owner = OwnerIdentifier.From(integrationEvent.OwnerId);
 		var ledger = await eventStore.FindAsync(owner, cancellationToken);
 		if (ledger is null) return;
 
 		var source = ItemSource.From("meal-plan");
-		foreach (var (name, quantity, unit) in @event.Ingredients)
+		foreach (var (name, quantity, unit) in integrationEvent.Ingredients)
 		{
 			var consumed = Quantity.Of(Amount.From(quantity), Unit.FromNullable(unit));
 			ledger.MarkConsumed(ItemName.From(name), consumed, source);

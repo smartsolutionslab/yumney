@@ -169,10 +169,12 @@ public class IngredientLineMergerTests
 		int? desiredServings,
 		params (string Name, decimal? Amount, string? Unit)[] ingredients) =>
 		new(
-			[.. ingredients.Select(ingredient => new ScalableIngredientLine(
-				ingredient.Name,
-				ingredient.Amount,
-				ingredient.Unit,
-				recipeServings))],
+			[
+				.. ingredients.Select(ingredient => new ScalableIngredientLine(
+					ingredient.Name,
+					ingredient.Amount,
+					ingredient.Unit,
+					recipeServings)),
+			],
 			desiredServings);
 }

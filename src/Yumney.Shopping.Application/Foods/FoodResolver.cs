@@ -9,6 +9,8 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.Foods;
 /// itself. Whatever the model identifies is remembered, so a name is only
 /// ever interpreted once and keeps its key.
 /// </summary>
+/// <param name="aliases">Names the model identified earlier.</param>
+/// <param name="interpreter">Model-backed identification for names nobody knows yet.</param>
 public sealed class FoodResolver(IFoodAliasRepository aliases, IFoodInterpreter interpreter) : IFoodResolver
 {
 	public async Task<ResolvedFood> ResolveAsync(ItemName name, CancellationToken cancellationToken = default)

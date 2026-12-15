@@ -20,6 +20,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// nulls out RecipeTitle on slot rows would fail the assertion instead of
 /// silently shredding history.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class HistorySurvivesRecipeDeletionTests(AspireFixture fixture) : IAsyncLifetime
 {

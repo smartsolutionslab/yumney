@@ -21,7 +21,7 @@ public sealed record ActivityType : IValueObject<string>
 		RecipeCooked.Value,
 		RecipeEdited.Value,
 		RecipeDeleted.Value,
-		ShoppingListCreated.Value
+		ShoppingListCreated.Value,
 	];
 
 	public string Value { get; }

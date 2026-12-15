@@ -12,6 +12,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Infrastructure.Services;
 /// duplicate views. The cache key carries the owner so two users opening the
 /// same recipe each get tracked.
 /// </summary>
+/// <param name="cache">Distributed cache shared by all instances.</param>
+/// <param name="eventBus">Bus the RecipeViewed integration event is published on.</param>
 #pragma warning disable SA1311
 public sealed class CachedRecipeViewTracker(IDistributedCache cache, IEventBus eventBus) : IRecipeViewTracker
 {

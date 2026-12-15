@@ -12,6 +12,7 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence;
 /// shopping list's save has flushed it, so a ledger saved in the same scope
 /// would persist its events but never publish them to the pantry projection.
 /// </summary>
+/// <param name="scopes">Creates the scope the ledger is saved in.</param>
 public sealed class ScopedPurchaseRecorder(IServiceScopeFactory scopes) : IPurchaseRecorder
 {
 	public async Task RecordAsync(

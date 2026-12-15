@@ -25,6 +25,7 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 /// real Wolverine/RabbitMQ delivery, MealConfirmedHandler in shopping-api,
 /// and shopping event-store persistence.
 /// </summary>
+/// <param name="fixture">Shared Aspire host with all modules running.</param>
 [Collection(AspireCollection.Name)]
 public class MealConfirmedLedgerConsumptionTests(AspireFixture fixture) : IAsyncLifetime
 {

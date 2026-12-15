@@ -9,16 +9,17 @@ namespace SmartSolutionsLab.Yumney.Users.Application.IntegrationEventHandlers;
 /// view events with a 5-minute window per (user, recipe), so this handler
 /// stays naive and just persists what arrives.
 /// </summary>
+/// <param name="activities">Repository of the user's recipe activity.</param>
 public sealed class RecipeViewedActivityHandler(IUserActivityRepository activities)
 	: IIntegrationEventHandler<RecipeViewedIntegrationEvent>
 {
-	public async Task HandleAsync(RecipeViewedIntegrationEvent @event, CancellationToken cancellationToken = default)
+	public async Task HandleAsync(RecipeViewedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
 	{
 		var entry = UserActivity.Record(
-			OwnerIdentifier.From(@event.OwnerId),
+			OwnerIdentifier.From(integrationEvent.OwnerId),
 			ActivityType.RecipeViewed,
-			RecipeIdentifierSnapshot.From(@event.RecipeIdentifier),
-			RecipeTitleSnapshot.From(@event.RecipeTitle));
+			RecipeIdentifierSnapshot.From(integrationEvent.RecipeIdentifier),
+			RecipeTitleSnapshot.From(integrationEvent.RecipeTitle));
 		await activities.AddAsync(entry, cancellationToken);
 	}
 }
