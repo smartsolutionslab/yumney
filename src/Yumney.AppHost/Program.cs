@@ -98,6 +98,17 @@ var keycloak = builder
 	.AddKeycloak("keycloak", port: 8080, adminPassword: keycloakPassword)
 	.WithImageTag("26.5");
 
+// Aspire serves Keycloak over HTTPS with the developer certificate when one is
+// trusted, which turns http://localhost:8080 into an HTTPS-only port. The
+// frontends (client/**/app-config.json) and the E2E runs talk to Keycloak over
+// plain HTTP, so keep it on HTTP locally; publish mode is unaffected.
+if (isRunMode)
+{
+#pragma warning disable ASPIRECERTIFICATES001 // certificate APIs are experimental
+	keycloak.WithoutHttpsCertificate();
+#pragma warning restore ASPIRECERTIFICATES001
+}
+
 if (isRunMode && !options.E2ETests)
 {
 	redis.WithLifetime(ContainerLifetime.Persistent).WithDataVolume();
