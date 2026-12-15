@@ -1,4 +1,5 @@
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger;
@@ -24,5 +25,5 @@ public sealed record ShoppingItemState : IEntity
 
 	public bool IsBought => Bought.Value > 0;
 
-	public string GroupKey => $"{ItemName.Value.ToLowerInvariant()}|{Unit?.Value ?? string.Empty}";
+	public string GroupKey => $"{FoodCatalog.KeyFor(ItemName.Value).Value}|{Unit?.Value ?? string.Empty}";
 }

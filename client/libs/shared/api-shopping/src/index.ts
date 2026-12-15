@@ -17,6 +17,7 @@ export type {
   Freshness,
   IngredientBalance,
   IngredientBalanceItem,
+  FoodNames,
   IngredientBalanceSource,
   MarkAsFrozenRequest,
 } from './lib/ingredient-balance';

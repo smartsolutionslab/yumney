@@ -16,4 +16,5 @@ public sealed record IngredientBalanceItemDto(
 	string Category,
 	IngredientBalanceSource Source,
 	Freshness Freshness = Freshness.NotTracked,
-	int? DaysSinceBought = null);
+	int? DaysSinceBought = null,
+	FoodNamesDto? Names = null);

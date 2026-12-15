@@ -2,7 +2,10 @@ using System.Globalization;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
+using SmartSolutionsLab.Yumney.Shopping.Application.Foods;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger.Events;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
@@ -23,7 +26,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task Bought_NewItem_CreatesRowWithBoughtTotal()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var domainEvent = new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(2), Unit.From("l")));
 
 		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(OwnerId, domainEvent));
@@ -41,7 +44,7 @@ public class IngredientBalanceProjectionHandlerTests
 	{
 		await using var context = CreateContext();
 		var fakeTime = new FakeTimeProvider(DateTimeOffset.Parse("2026-04-30T10:00:00Z", CultureInfo.InvariantCulture));
-		var handler = new IngredientBalanceProjectionHandler(context, fakeTime);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), fakeTime);
 		var domainEvent = new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(1), Unit.From("l")));
 
 		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(OwnerId, domainEvent));
@@ -54,7 +57,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task AddedAsAtHome_SetsLastBoughtAt()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var before = DateTime.UtcNow;
 		var domainEvent = new ShoppingItemAddedAsAtHome(ItemName.From("Butter"), Quantity.Of(Amount.From(250), Unit.From("g")));
 
@@ -69,7 +72,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task Consumed_DoesNotChangeLastBoughtAt()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(
 			OwnerId, new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(2), Unit.From("l")))));
 		var firstBoughtAt = (await context.Set<IngredientBalanceReadItem>().SingleAsync()).LastBoughtAt;
@@ -85,7 +88,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task Consumed_AfterBought_DecrementsAtHome()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var bought = new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(5), Unit.From("l")));
 		var consumed = new ShoppingItemConsumed(ItemName.From("Milk"), Quantity.Of(Amount.From(1), Unit.From("l")), ItemSource.From("meal-plan"));
 
@@ -102,7 +105,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task Removed_AfterBought_DecrementsAtHome()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var bought = new ShoppingItemBought(ItemName.From("Eggs"), Quantity.Of(Amount.From(12), null));
 		var removed = new ShoppingItemRemoved(ItemName.From("Eggs"), Quantity.Of(Amount.From(2), null), null);
 
@@ -117,7 +120,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task UndoBought_DecrementsBoughtTotal()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var bought = new ShoppingItemBought(ItemName.From("Bread"), Quantity.Of(Amount.From(3), null));
 		var undo = new ShoppingItemUndoBought(ItemName.From("Bread"), Quantity.Of(Amount.From(1), null));
 
@@ -133,7 +136,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task AddedAsAtHome_IncrementsBoughtTotal()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var atHome = new ShoppingItemAddedAsAtHome(ItemName.From("Butter"), Quantity.Of(Amount.From(250), Unit.From("g")));
 
 		await handler.HandleAsync(new ShoppingItemAddedAsAtHomeModuleEvent(OwnerId, atHome));
@@ -147,7 +150,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task UndoBought_NeverNegative()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var undo = new ShoppingItemUndoBought(ItemName.From("Milk"), Quantity.Of(Amount.From(10), Unit.From("l")));
 
 		await handler.HandleAsync(new ShoppingItemUndoBoughtModuleEvent(OwnerId, undo));
@@ -161,7 +164,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task ConsumedExceedsBought_AtHomeClampedToZero()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var bought = new ShoppingItemBought(ItemName.From("Apple"), Quantity.Of(Amount.From(2), null));
 		var consumed = new ShoppingItemConsumed(ItemName.From("Apple"), Quantity.Of(Amount.From(5), null), ItemSource.From("meal-plan"));
 
@@ -176,7 +179,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task SameNameDifferentUnits_KeepsRowsSeparate()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		var litres = new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(1), Unit.From("l")));
 		var millis = new ShoppingItemBought(ItemName.From("Milk"), Quantity.Of(Amount.From(500), Unit.From("ml")));
 
@@ -192,7 +195,7 @@ public class IngredientBalanceProjectionHandlerTests
 	{
 		await using var context = CreateContext();
 		var fakeTime = new FakeTimeProvider(DateTimeOffset.Parse("2026-04-30T10:00:00Z", CultureInfo.InvariantCulture));
-		var handler = new IngredientBalanceProjectionHandler(context, fakeTime);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), fakeTime);
 
 		// First buy meat — projection sets category to meat-fish + clock to T0.
 		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(
@@ -216,7 +219,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task MarkedAsFrozen_NoMatchingRow_DoesNotCreateOne()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 
 		await handler.HandleAsync(new ShoppingItemMarkedAsFrozenModuleEvent(
 			OwnerId, new ShoppingItemMarkedAsFrozen(ItemName.From("Chicken"), Unit.From("g"))));
@@ -228,7 +231,7 @@ public class IngredientBalanceProjectionHandlerTests
 	public async Task MarkedAsFrozen_DifferentUnit_NoUpdate()
 	{
 		await using var context = CreateContext();
-		var handler = new IngredientBalanceProjectionHandler(context, timeProvider);
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
 		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(
 			OwnerId, new ShoppingItemBought(ItemName.From("Chicken"), Quantity.Of(Amount.From(500), Unit.From("g")))));
 		var originalCategory = (await context.Set<IngredientBalanceReadItem>().SingleAsync()).Category;
@@ -238,6 +241,44 @@ public class IngredientBalanceProjectionHandlerTests
 			OwnerId, new ShoppingItemMarkedAsFrozen(ItemName.From("Chicken"), Unit.From("kg"))));
 
 		(await context.Set<IngredientBalanceReadItem>().SingleAsync()).Category.Should().Be(originalCategory);
+	}
+
+	[Fact]
+	public async Task BoughtInGermanConsumedInEnglish_LandOnTheSameRow()
+	{
+		await using var context = CreateContext();
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
+		var bought = new ShoppingItemBought(ItemName.From("Tomaten"), Quantity.Of(Amount.From(500), Unit.From("g")));
+		var consumed = new ShoppingItemConsumed(ItemName.From("tomatoes"), Quantity.Of(Amount.From(200), Unit.From("g")), ItemSource.From("meal-plan"));
+
+		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(OwnerId, bought));
+		await handler.HandleAsync(new ShoppingItemConsumedModuleEvent(OwnerId, consumed));
+
+		var row = await context.Set<IngredientBalanceReadItem>().SingleAsync();
+		row.Should().BeEquivalentTo(new { ItemName = "Tomaten", NameKey = "tomato", AtHome = 300m });
+	}
+
+	[Fact]
+	public async Task Bought_UnknownItem_IsKeyedByItsOwnName()
+	{
+		await using var context = CreateContext();
+		var handler = new IngredientBalanceProjectionHandler(context, CatalogOnlyFoods(), timeProvider);
+		var bought = new ShoppingItemBought(ItemName.From("Omas  Spezialmischung"), Quantity.Of(Amount.From(1), null));
+
+		await handler.HandleAsync(new ShoppingItemBoughtModuleEvent(OwnerId, bought));
+
+		(await context.Set<IngredientBalanceReadItem>().SingleAsync()).NameKey.Should().Be("omas spezialmischung");
+	}
+
+	private static FoodResolver CatalogOnlyFoods()
+	{
+		var aliases = Substitute.For<IFoodAliasRepository>();
+		aliases.FindManyAsync(Arg.Any<IReadOnlyCollection<ItemName>>(), Arg.Any<CancellationToken>())
+			.Returns(new Dictionary<ItemName, ResolvedFood>());
+		var interpreter = Substitute.For<IFoodInterpreter>();
+		interpreter.InterpretAsync(Arg.Any<IReadOnlyCollection<ItemName>>(), Arg.Any<CancellationToken>())
+			.Returns(new Dictionary<ItemName, ResolvedFood>());
+		return new FoodResolver(aliases, interpreter);
 	}
 
 	private static ShoppingDbContext CreateContext()

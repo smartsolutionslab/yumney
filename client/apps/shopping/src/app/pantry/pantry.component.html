@@ -34,7 +34,7 @@
               @if (item.quantity != null) {
                 <span class="pantry-item-quantity"> {{ item.quantity }}{{ item.unit ? ' ' + item.unit : '' }} </span>
               }
-              <span class="pantry-item-name">{{ item.itemName }}</span>
+              <span class="pantry-item-name">{{ displayName(item) }}</span>
               @if (item.source === 'Staple') {
                 <span class="pantry-staple-badge">{{ t('shopping.pantry.staple') }}</span>
               }
@@ -56,7 +56,7 @@
                   type="button"
                   class="freeze-btn"
                   data-testid="pantry-freeze-btn"
-                  [attr.aria-label]="t('shopping.pantry.freeze.ariaLabel', { name: item.itemName })"
+                  [attr.aria-label]="t('shopping.pantry.freeze.ariaLabel', { name: displayName(item) })"
                   (click)="onFreeze(item)"
                 >
                   <lucide-icon name="snowflake" [size]="14" />

@@ -2,14 +2,24 @@ using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
 using SmartSolutionsLab.Yumney.Shared.Outcomes;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
+using SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
 using SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
+using SmartSolutionsLab.Yumney.Shopping.Application.Foods;
 using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
+using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
 
+/// <summary>
+/// The pantry: tracked stock plus the user's staples. Entries are matched by
+/// food rather than by name, so a tracked "Tomaten" hides the staple
+/// "tomatoes", and every entry carries its name in each UI language where
+/// the food is known.
+/// </summary>
 public sealed class GetIngredientBalanceQueryHandler(
 	IIngredientBalanceReadModelRepository readModel,
 	IStaplesProvider staplesProvider,
+	IFoodResolver foods,
 	ICurrentUser currentUser)
 	: IQueryHandler<GetIngredientBalanceQuery, Result<IngredientBalanceDto>>
 {
@@ -22,26 +32,41 @@ public sealed class GetIngredientBalanceQueryHandler(
 		await Task.WhenAll(atHomeTask, staplesTask);
 
 		var atHomeItems = await atHomeTask;
-		var staples = await staplesTask;
+		List<string> staples = [.. (await staplesTask).Where(staple => !string.IsNullOrWhiteSpace(staple))];
 
-		var atHomeNames = atHomeItems
-			.Select(item => item.ItemName)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		List<ItemName> names = [.. atHomeItems.Select(item => ItemName.From(item.ItemName)), .. staples.Select(ItemName.From)];
+		var resolved = await foods.ResolveManyAsync(names, cancellationToken);
 
-		List<IngredientBalanceItemDto> items = [.. atHomeItems];
-
-		foreach (var staple in staples.OrderBy(staple => staple, StringComparer.OrdinalIgnoreCase))
+		HashSet<FoodKey> listed = [];
+		List<IngredientBalanceItemDto> items = [];
+		foreach (var item in atHomeItems)
 		{
-			if (atHomeNames.Contains(staple)) continue;
-
-			var category = IngredientCategoryResolver.Resolve(staple) ?? IngredientCategory.Other;
-			items.Add(category.ToStapleBalanceItem(staple));
+			var food = resolved[ItemName.From(item.ItemName)];
+			listed.Add(food.Key);
+			items.Add(item.Named(food.Names));
 		}
+
+		items.AddRange(StaplesNotYetListed(staples, resolved, listed));
 
 		List<IngredientBalanceItemDto> sorted = [.. items
 			.OrderBy(item => IngredientCategory.From(item.Category).DisplayOrder)
 			.ThenBy(item => item.ItemName, StringComparer.OrdinalIgnoreCase)];
 
 		return sorted.ToBalanceDto();
+	}
+
+	private static IEnumerable<IngredientBalanceItemDto> StaplesNotYetListed(
+		List<string> staples,
+		IReadOnlyDictionary<ItemName, ResolvedFood> resolved,
+		HashSet<FoodKey> listed)
+	{
+		foreach (var staple in staples.OrderBy(staple => staple, StringComparer.OrdinalIgnoreCase))
+		{
+			var food = resolved[ItemName.From(staple)];
+			if (!listed.Add(food.Key)) continue;
+
+			var category = food.Category ?? IngredientCategoryResolver.Resolve(staple) ?? IngredientCategory.Other;
+			yield return category.ToStapleBalanceItem(staple, food.Names);
+		}
 	}
 }

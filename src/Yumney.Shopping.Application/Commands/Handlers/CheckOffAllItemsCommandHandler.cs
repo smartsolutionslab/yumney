@@ -1,11 +1,16 @@
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
 using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.Shopping.Application.Common;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Application.Commands.Handlers;
 
-public sealed class CheckOffAllItemsCommandHandler(IShoppingListEventStore eventStore, ICurrentUser currentUser)
+public sealed class CheckOffAllItemsCommandHandler(
+	IShoppingListEventStore eventStore,
+	IPurchaseRecorder purchaseRecorder,
+	ICurrentUser currentUser)
 	: ICommandHandler<CheckOffAllItemsCommand, Result>
 {
 	public async Task<Result> HandleAsync(CheckOffAllItemsCommand command, CancellationToken cancellationToken = default)
@@ -15,6 +20,8 @@ public sealed class CheckOffAllItemsCommandHandler(IShoppingListEventStore event
 		var owner = currentUser.AsOwner();
 
 		if (shoppingList.Owner != owner) return Result.Failure(CheckOffItemErrors.AccessDenied);
+
+		var purchases = shoppingList.Items.PurchasesChangedBy(isChecked);
 
 		if (isChecked)
 		{
@@ -26,6 +33,7 @@ public sealed class CheckOffAllItemsCommandHandler(IShoppingListEventStore event
 		}
 
 		await eventStore.SaveAsync(shoppingList, cancellationToken);
+		await purchaseRecorder.RecordAsync(owner, purchases, isChecked, cancellationToken);
 
 		return Result.Success();
 	}

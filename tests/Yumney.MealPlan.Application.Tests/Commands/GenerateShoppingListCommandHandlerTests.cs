@@ -128,6 +128,25 @@ public class GenerateShoppingListCommandHandlerTests
 	}
 
 	[Fact]
+	public async Task HandleAsync_GermanRecipe_SkipsStaplesWrittenInGerman()
+	{
+		var recipeId = SeedPlanWithRecipeId("Rinderfilet", 2);
+
+		recipeIngredients.LookupAsync(SlotRecipeIdentifier.From(recipeId), Arg.Any<CancellationToken>())
+			.Returns(new List<RecipeIngredientLookupResult>
+			{
+				new("Rinderfilet", 500m, "g", 2),
+				new("Salz", 1m, "TL", 2),
+				new("Schwarzer Pfeffer", 0.5m, "TL", 2),
+				new("Mehl", 50m, "g", 2),
+			});
+
+		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
+
+		result.ShouldSucceed().StaplesSkipped.Should().Be(3);
+	}
+
+	[Fact]
 	public async Task HandleAsync_NoItemsAfterFiltering_DoesNotCallWriter()
 	{
 		var recipeId = SeedPlanWithRecipeId("Salt Toast", 2);

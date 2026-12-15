@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } 
 import { TranslocoModule } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
 import { ShoppingApiService, type Freshness, type IngredientBalanceItem, type MarkAsFrozenRequest } from '../api';
-import { createAsyncState, ERROR_MAPS, groupByCategory } from '@yumney/shared/models';
+import { createAsyncState, ERROR_MAPS, groupByCategory, LanguageService } from '@yumney/shared/models';
 import { EmptyStateComponent, MessageBannerComponent } from '@yumney/ui';
 
 @Component({
@@ -14,6 +14,7 @@ import { EmptyStateComponent, MessageBannerComponent } from '@yumney/ui';
 })
 export class PantryComponent implements OnInit {
   private shoppingApi = inject(ShoppingApiService);
+  private language = inject(LanguageService);
   private loadState = createAsyncState();
   private freezeState = createAsyncState();
 
@@ -44,6 +45,13 @@ export class PantryComponent implements OnInit {
       default:
         return null;
     }
+  }
+
+  // Known foods come with a name per UI language ("Tomaten" / "tomatoes");
+  // anything else keeps the name it was written with.
+  displayName(item: IngredientBalanceItem): string {
+    if (!item.names) return item.itemName;
+    return this.language.activeLangSignal() === 'de' ? item.names.german : item.names.english;
   }
 
   onFreeze(item: IngredientBalanceItem): void {

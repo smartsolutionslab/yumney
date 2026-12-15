@@ -5,6 +5,7 @@ using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
 using SmartSolutionsLab.Yumney.Shared.Outcomes;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
+using SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
 
 namespace SmartSolutionsLab.Yumney.MealPlan.Application.Commands.Handlers;
 
@@ -65,13 +66,18 @@ public sealed class GenerateShoppingListCommandHandler(
 		IReadOnlyList<MergedIngredientLine> merged,
 		CancellationToken cancellationToken = default)
 	{
-		var staples = await staplesProvider.GetStapleNamesAsync(cancellationToken);
+		// Staples are matched by food, not by spelling: the staple "salt" also
+		// covers "Salz" from a German recipe.
+		var staples = (await staplesProvider.GetStapleNamesAsync(cancellationToken))
+			.Where(staple => !string.IsNullOrWhiteSpace(staple))
+			.Select(FoodCatalog.KeyFor)
+			.ToHashSet();
 		var staplesSkipped = 0;
 		List<ShoppingItemRequest> itemsToAdd = [];
 
 		foreach (var (name, amount, unit) in merged)
 		{
-			if (staples.Contains(name.ToLowerInvariant()))
+			if (!string.IsNullOrWhiteSpace(name) && staples.Contains(FoodCatalog.KeyFor(name)))
 			{
 				staplesSkipped++;
 				continue;
