@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger.Events;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger.Rules;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
@@ -104,6 +105,19 @@ public sealed class ShoppingLedger : EventSourcedAggregate<ShoppingLedgerIdentif
 		return this;
 	}
 
+	// Takes back a purchase recorded by checking an item off, e.g. when the
+	// user unchecks it again. Never takes back more than was bought, so an
+	// item checked before purchases were tracked unchecks cleanly.
+	public ShoppingLedger RevertPurchase(ItemName itemName, Quantity quantity)
+	{
+		var bought = items.TryGetValue(KeyFor(itemName, quantity.Unit), out var current) ? current.Bought.Value : 0m;
+		if (bought <= 0) return this;
+
+		var reverted = Quantity.Of(Amount.From(Math.Min(bought, quantity.Amount.Value)), quantity.Unit);
+		RaiseEvent(new ShoppingItemUndoBought(itemName, reverted));
+		return this;
+	}
+
 	public ShoppingLedger AddAsAtHome(ItemName itemName, Quantity quantity)
 	{
 		RaiseEvent(new ShoppingItemAddedAsAtHome(itemName, quantity));
@@ -184,8 +198,9 @@ public sealed class ShoppingLedger : EventSourcedAggregate<ShoppingLedgerIdentif
 	}
 
 #pragma warning disable SA1204
+	// Keyed by food, so "Tomaten" bought and "tomatoes" undone are the same stock.
 	private static string KeyFor(ItemName itemName, Unit? unit) =>
-		$"{itemName.Value.ToLowerInvariant()}|{unit?.Value ?? string.Empty}";
+		$"{FoodCatalog.KeyFor(itemName.Value).Value}|{unit?.Value ?? string.Empty}";
 
 	private void UpdateItem(ItemName itemName, Unit? unit, Func<ShoppingItemState, ShoppingItemState> update)
 	{

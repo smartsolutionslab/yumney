@@ -1,0 +1,53 @@
+namespace SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
+
+#pragma warning disable SA1601
+public static partial class FoodCatalog
+#pragma warning restore SA1601
+{
+	private static CatalogEntry[] Produce() => In(
+		IngredientCategory.Produce,
+		("tomato", "Tomaten", "tomatoes", ["tomate"]),
+		("onion", "Zwiebeln", "onions", ["zwiebel"]),
+		("red-onion", "Rote Zwiebeln", "red onions", ["rote zwiebel", "red onion"]),
+		("shallot", "Schalotten", "shallots", ["schalotte"]),
+		("spring-onion", "Frühlingszwiebeln", "spring onions", ["frühlingszwiebel", "lauchzwiebel", "lauchzwiebeln", "spring onion", "scallion", "green onion"]),
+		("garlic", "Knoblauch", "garlic", ["knoblauchzehe", "knoblauchzehen", "garlic clove"]),
+		("potato", "Kartoffeln", "potatoes", ["kartoffel"]),
+		("sweet-potato", "Süßkartoffeln", "sweet potatoes", ["süßkartoffel", "sweet potato"]),
+		("carrot", "Karotten", "carrots", ["karotte", "möhre", "möhren", "mohrrübe", "mohrrüben"]),
+		("cucumber", "Gurken", "cucumbers", ["gurke", "salatgurke"]),
+		("lettuce", "Salat", "lettuce", ["kopfsalat", "blattsalat"]),
+		("bell-pepper", "Paprika", "bell peppers", ["paprikaschote", "paprikaschoten", "bell pepper", "peppers"]),
+		("chili", "Chilischoten", "chili peppers", ["chilischote", "chilli", "chili pepper"]),
+		("zucchini", "Zucchini", "zucchini", ["courgette"]),
+		("eggplant", "Auberginen", "eggplants", ["aubergine"]),
+		("broccoli", "Brokkoli", "broccoli", []),
+		("cauliflower", "Blumenkohl", "cauliflower", []),
+		("cabbage", "Weißkohl", "cabbage", ["kohl"]),
+		("spinach", "Spinat", "spinach", ["blattspinat", "babyspinat", "baby spinach"]),
+		("mushroom", "Champignons", "mushrooms", ["champignon", "pilz", "pilze"]),
+		("celery", "Sellerie", "celery", ["staudensellerie", "stangensellerie"]),
+		("leek", "Lauch", "leeks", ["porree"]),
+		("corn", "Mais", "corn", ["zuckermais", "sweetcorn"]),
+		("pea", "Erbsen", "peas", ["erbse"]),
+		("green-bean", "Grüne Bohnen", "green beans", ["grüne bohne", "green bean"]),
+		("pumpkin", "Kürbis", "pumpkin", []),
+		("ginger", "Ingwer", "ginger", []),
+		("avocado", "Avocados", "avocados", []),
+		("lemon", "Zitronen", "lemons", ["zitrone"]),
+		("lime", "Limetten", "limes", ["limette"]),
+		("orange", "Orangen", "oranges", ["apfelsine", "apfelsinen"]),
+		("apple", "Äpfel", "apples", ["apfel"]),
+		("pear", "Birnen", "pears", ["birne"]),
+		("banana", "Bananen", "bananas", ["banane"]),
+		("grape", "Trauben", "grapes", ["traube", "weintraube", "weintrauben"]),
+		("strawberry", "Erdbeeren", "strawberries", ["erdbeere"]),
+		("raspberry", "Himbeeren", "raspberries", ["himbeere"]),
+		("blueberry", "Heidelbeeren", "blueberries", ["heidelbeere", "blaubeere", "blaubeeren"]),
+		("parsley", "Petersilie", "parsley", []),
+		("basil", "Basilikum", "basil", []),
+		("cilantro", "Koriander", "cilantro", ["koriandergrün", "coriander"]),
+		("chives", "Schnittlauch", "chives", []),
+		("dill", "Dill", "dill", []),
+		("tofu", "Tofu", "tofu", []));
+}

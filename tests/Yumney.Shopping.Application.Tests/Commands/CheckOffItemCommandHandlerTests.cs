@@ -5,6 +5,8 @@ using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shopping.Application.Commands;
 using SmartSolutionsLab.Yumney.Shopping.Application.Commands.Handlers;
+using SmartSolutionsLab.Yumney.Shopping.Application.Common;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 using Xunit;
 
@@ -13,13 +15,14 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.Tests.Commands;
 public class CheckOffItemCommandHandlerTests
 {
 	private readonly IShoppingListEventStore eventStore = Substitute.For<IShoppingListEventStore>();
+	private readonly IPurchaseRecorder purchaseRecorder = Substitute.For<IPurchaseRecorder>();
 	private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
 	private readonly CheckOffItemCommandHandler handler;
 
 	public CheckOffItemCommandHandlerTests()
 	{
 		currentUser.UserId.Returns("user-123");
-		handler = new CheckOffItemCommandHandler(eventStore, currentUser);
+		handler = new CheckOffItemCommandHandler(eventStore, purchaseRecorder, currentUser);
 	}
 
 	[Fact]
@@ -44,6 +47,54 @@ public class CheckOffItemCommandHandlerTests
 		var result = await handler.HandleAsync(command);
 
 		result.ShouldSucceed();
+	}
+
+	[Fact]
+	public async Task HandleAsync_CheckItem_RecordsThePurchase()
+	{
+		var list = ShoppingListTestData.CreateListWithItem("user-123", out var itemId);
+		eventStore.LoadAsync(list.Identifier, Arg.Any<CancellationToken>()).Returns(list);
+
+		await handler.HandleAsync(new CheckOffItemCommand(list.Identifier, itemId, true));
+
+		await purchaseRecorder.Received(1).RecordAsync(
+			OwnerIdentifier.From("user-123"),
+			Arg.Is<IReadOnlyList<Purchase>>(purchases =>
+				purchases.Single() == new Purchase(ItemName.From("Milk"), Quantity.Of(Amount.From(1), Unit.Liter))),
+			true,
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task HandleAsync_CheckAlreadyCheckedItem_RecordsNothing()
+	{
+		var list = ShoppingListTestData.CreateListWithItem("user-123", out var itemId);
+		list.CheckOffItem(itemId);
+		eventStore.LoadAsync(list.Identifier, Arg.Any<CancellationToken>()).Returns(list);
+
+		await handler.HandleAsync(new CheckOffItemCommand(list.Identifier, itemId, true));
+
+		await purchaseRecorder.Received(1).RecordAsync(
+			Arg.Any<OwnerIdentifier>(),
+			Arg.Is<IReadOnlyList<Purchase>>(purchases => purchases.Count == 0),
+			Arg.Any<bool>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task HandleAsync_UncheckCheckedItem_TakesThePurchaseBack()
+	{
+		var list = ShoppingListTestData.CreateListWithItem("user-123", out var itemId);
+		list.CheckOffItem(itemId);
+		eventStore.LoadAsync(list.Identifier, Arg.Any<CancellationToken>()).Returns(list);
+
+		await handler.HandleAsync(new CheckOffItemCommand(list.Identifier, itemId, false));
+
+		await purchaseRecorder.Received(1).RecordAsync(
+			Arg.Any<OwnerIdentifier>(),
+			Arg.Is<IReadOnlyList<Purchase>>(purchases => purchases.Count == 1),
+			false,
+			Arg.Any<CancellationToken>());
 	}
 
 	[Fact]

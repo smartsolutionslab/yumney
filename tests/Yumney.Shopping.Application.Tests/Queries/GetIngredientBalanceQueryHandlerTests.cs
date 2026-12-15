@@ -3,6 +3,7 @@ using NSubstitute;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
 using SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
+using SmartSolutionsLab.Yumney.Shopping.Application.Foods;
 using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Application.Queries;
 using SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
@@ -21,7 +22,7 @@ public class GetIngredientBalanceQueryHandlerTests
 	public GetIngredientBalanceQueryHandlerTests()
 	{
 		currentUser.UserId.Returns("user-123");
-		handler = new GetIngredientBalanceQueryHandler(readModel, staplesProvider, currentUser);
+		handler = new GetIngredientBalanceQueryHandler(readModel, staplesProvider, CatalogOnlyFoods(), currentUser);
 	}
 
 	[Fact]
@@ -43,7 +44,7 @@ public class GetIngredientBalanceQueryHandlerTests
 		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
 
 		result.ShouldSucceed().Items.Should().ContainSingle()
-			.Which.Should().BeEquivalentTo(atHome);
+			.Which.Should().BeEquivalentTo(atHome with { Names = new FoodNamesDto("Milch", "milk") });
 	}
 
 	[Fact]
@@ -78,6 +79,52 @@ public class GetIngredientBalanceQueryHandlerTests
 	}
 
 	[Fact]
+	public async Task HandleAsync_StapleAtHomeUnderItsGermanName_DoesNotDuplicate()
+	{
+		var atHome = new IngredientBalanceItemDto("Salz", 500m, "g", "spices", IngredientBalanceSource.AtHome);
+		ConfigureRepositories(atHome: [atHome], staples: ["salt"]);
+
+		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
+
+		result.ShouldSucceed().Items.Should().ContainSingle()
+			.Which.Source.Should().Be(IngredientBalanceSource.AtHome);
+	}
+
+	[Fact]
+	public async Task HandleAsync_KnownStaple_CarriesItsNameInBothLanguages()
+	{
+		ConfigureRepositories(atHome: [], staples: ["olive oil"]);
+
+		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
+
+		result.ShouldSucceed().Items.Should().ContainSingle()
+			.Which.Names.Should().Be(new FoodNamesDto("Olivenöl", "olive oil"));
+	}
+
+	[Fact]
+	public async Task HandleAsync_UnknownItem_HasNoTranslatedNames()
+	{
+		var atHome = new IngredientBalanceItemDto("Omas Spezialmischung", 1m, null, "other", IngredientBalanceSource.AtHome);
+		ConfigureRepositories(atHome: [atHome], staples: []);
+
+		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
+
+		result.ShouldSucceed().Items.Should().ContainSingle()
+			.Which.Names.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task HandleAsync_PepperStaple_IsASpiceNotAVegetable()
+	{
+		ConfigureRepositories(atHome: [], staples: ["pepper"]);
+
+		var result = await handler.HandleAsync(new GetIngredientBalanceQuery());
+
+		result.ShouldSucceed().Items.Should().ContainSingle()
+			.Which.Category.Should().Be(IngredientCategory.Spices.Value);
+	}
+
+	[Fact]
 	public async Task HandleAsync_FetchesByCurrentUser()
 	{
 		ConfigureRepositories(atHome: [], staples: []);
@@ -103,6 +150,19 @@ public class GetIngredientBalanceQueryHandlerTests
 
 		var names = result.ShouldSucceed().Items.Select(item => item.ItemName).ToList();
 		names.Should().Equal("Apple", "Tomato", "Yogurt");
+	}
+
+	// The real resolver with nothing remembered and a model that identifies
+	// nothing: only the built-in catalogue answers, as in automated runs.
+	private static FoodResolver CatalogOnlyFoods()
+	{
+		var aliases = Substitute.For<IFoodAliasRepository>();
+		aliases.FindManyAsync(Arg.Any<IReadOnlyCollection<ItemName>>(), Arg.Any<CancellationToken>())
+			.Returns(new Dictionary<ItemName, ResolvedFood>());
+		var interpreter = Substitute.For<IFoodInterpreter>();
+		interpreter.InterpretAsync(Arg.Any<IReadOnlyCollection<ItemName>>(), Arg.Any<CancellationToken>())
+			.Returns(new Dictionary<ItemName, ResolvedFood>());
+		return new FoodResolver(aliases, interpreter);
 	}
 
 	private void ConfigureRepositories(IReadOnlyList<IngredientBalanceItemDto> atHome, IReadOnlyCollection<string> staples)

@@ -24,6 +24,12 @@ internal sealed class IngredientBalanceReadItemConfiguration : IEntityTypeConfig
 		builder.Ignore(item => item.AtHome);
 
 		builder.HasIndex(item => item.OwnerId);
-		builder.HasIndex(item => new { item.OwnerId, item.NameKey, item.Unit });
+
+		// One row per owner, food and unit. Two purchases of the same food can
+		// be projected concurrently; the index turns the second insert into a
+		// no-op the projection follows by updating the first row.
+		builder.HasIndex(item => new { item.OwnerId, item.NameKey, item.Unit })
+			.IsUnique()
+			.AreNullsDistinct(false);
 	}
 }

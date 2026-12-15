@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { provideYumneyIcons } from '@yumney/ui';
-import { setupTranslocoTesting } from '@yumney/shared/models';
+import { LanguageService, setupTranslocoTesting } from '@yumney/shared/models';
 import { PantryComponent } from './pantry.component';
 import { ShoppingApiService, type IngredientBalance } from '../api';
 
@@ -39,6 +39,21 @@ const en = {
       other: 'Other',
     },
   },
+};
+
+const namedResponse: IngredientBalance = {
+  items: [
+    {
+      itemName: 'salt',
+      quantity: null,
+      unit: null,
+      category: 'spices',
+      source: 'Staple',
+      freshness: 'NotTracked',
+      daysSinceBought: null,
+      names: { german: 'Salz', english: 'salt' },
+    },
+  ],
 };
 
 const fullResponse: IngredientBalance = {
@@ -149,6 +164,39 @@ describe('PantryComponent', () => {
       unit: 'g',
     });
     expect(shoppingApiMock.getIngredientBalance).toHaveBeenCalled();
+  }));
+
+  it('should show the german name when the active language is german', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(namedResponse)));
+    TestBed.inject(LanguageService).activeLangSignal.set('de');
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector('.pantry-item-name');
+    expect(name.textContent.trim()).toBe('Salz');
+  }));
+
+  it('should show the english name when the active language is english', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(namedResponse)));
+    TestBed.inject(LanguageService).activeLangSignal.set('en');
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector('.pantry-item-name');
+    expect(name.textContent.trim()).toBe('salt');
+  }));
+
+  it('should keep the written name when the food is unknown', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(fullResponse)));
+    TestBed.inject(LanguageService).activeLangSignal.set('de');
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const names = [...fixture.nativeElement.querySelectorAll('.pantry-item-name')].map((el: Element) => el.textContent?.trim());
+    expect(names).toContain('Chicken breast');
   }));
 
   it('shows the empty state when nothing is at home', fakeAsync(() => {

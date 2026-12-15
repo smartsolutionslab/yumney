@@ -12,10 +12,12 @@ public static class ShoppingExtractionServiceCollectionExtensions
 		if (configuration.GetValue<bool>("E2ETests"))
 		{
 			services.AddSingleton<IShoppingItemCategorizer, StubShoppingItemCategorizer>();
+			services.AddSingleton<IFoodInterpreter, StubFoodInterpreter>();
 			return services;
 		}
 
 		services.AddScoped<IShoppingItemCategorizer, LlmShoppingItemCategorizer>();
+		services.AddScoped<IFoodInterpreter, LlmFoodInterpreter>();
 
 		return services;
 	}

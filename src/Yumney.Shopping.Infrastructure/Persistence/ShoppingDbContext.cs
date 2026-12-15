@@ -3,6 +3,7 @@ using SmartSolutionsLab.Yumney.Shared.Events;
 using SmartSolutionsLab.Yumney.Shared.Persistence;
 using SmartSolutionsLab.Yumney.Shared.Persistence.EventStore;
 using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.EventStore;
+using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.Foods;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence;
 
@@ -17,6 +18,8 @@ public sealed class ShoppingDbContext(DbContextOptions<ShoppingDbContext> option
 	public DbSet<ShoppingListAggregateMetadata> ShoppingListAggregates => Set<ShoppingListAggregateMetadata>();
 
 	public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+	public DbSet<FoodAliasRow> FoodAliases => Set<FoodAliasRow>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
