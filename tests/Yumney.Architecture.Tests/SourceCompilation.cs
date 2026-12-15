@@ -20,7 +20,8 @@ internal static class SourceCompilation
 		{
 			if (!Directory.EnumerateFiles(projectDirectory, "*.csproj").Any()) continue;
 
-			List<string> sourceFiles = [
+			List<string> sourceFiles =
+			[
 				.. Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories)
 					.Where(path => !IsBuildOutput(path) || path.EndsWith(".GlobalUsings.g.cs", StringComparison.Ordinal)),
 			];
@@ -53,7 +54,8 @@ internal static class SourceCompilation
 			.Where(Directory.Exists)
 			.SelectMany(directory => Directory.EnumerateFiles(directory, "*.dll"));
 
-		return [
+		return
+		[
 			.. trustedPlatform.Concat(siblingOutputs)
 				.DistinctBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
 				.Select(path => MetadataReference.CreateFromFile(path)),

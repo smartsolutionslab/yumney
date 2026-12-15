@@ -23,8 +23,12 @@ public sealed class SaveRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, ICur
 			return SaveRecipeErrors.AlreadyImported;
 		}
 
-		var ingredients = ingredientCommands.Select(ingredient => ingredient.ToDomain()).ToList();
-		var steps = stepCommands.Select(step => step.ToDomain()).ToList();
+		var ingredients = ingredientCommands
+			.Select(ingredient => ingredient.ToDomain())
+			.ToList();
+		var steps = stepCommands
+			.Select(step => step.ToDomain())
+			.ToList();
 
 		var recipe = Recipe.Create(
 			title,

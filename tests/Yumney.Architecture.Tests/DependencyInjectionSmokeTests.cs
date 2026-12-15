@@ -49,8 +49,9 @@ public class DependencyInjectionSmokeTests
 	public void MealPlanModule_RegistersEveryDiscoveredHandler()
 	{
 		ServiceCollection services = [];
-		services.AddMealPlanApplication();
-		services.AddMealPlanInfrastructure(EmptyConfiguration());
+		services
+			.AddMealPlanApplication()
+			.AddMealPlanInfrastructure(EmptyConfiguration());
 
 		AssertEveryHandlerInterfaceIsRegistered(services, ["Yumney.MealPlan.Application", "Yumney.MealPlan.Infrastructure"]);
 	}

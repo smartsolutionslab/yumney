@@ -30,21 +30,24 @@ public static class MealPlanInfrastructureServiceCollectionExtensions
 			"__MealPlanMigrationsHistory",
 			typeof(QueryCountingInterceptor));
 
-		services.AddScoped<IMealPlanEventStore, MealPlanEventStore>();
-		services.AddScoped<IMealPlanReadModelRepository, MealPlanReadModelRepository>();
-		services.AddScoped<IMealPlanUserDataPurger, MealPlanUserDataPurger>();
-		services.AddBusEventHandlersFromAssemblyContaining<MealPlanProjectionHandler>();
+		services
+			.AddScoped<IMealPlanEventStore, MealPlanEventStore>()
+			.AddScoped<IMealPlanReadModelRepository, MealPlanReadModelRepository>()
+			.AddScoped<IMealPlanUserDataPurger, MealPlanUserDataPurger>()
+			.AddBusEventHandlersFromAssemblyContaining<MealPlanProjectionHandler>();
 
-		services.AddScoped<IRecipeIngredientLookup, HttpRecipeIngredientLookup>();
-		services.AddScoped<IShoppingListWriter, HttpShoppingListWriter>();
-		services.AddScoped<IStaplesProvider, HttpStaplesProvider>();
-		services.AddScoped<IRecipeCatalogProvider, HttpRecipeCatalogProvider>();
-		services.AddScoped<IDietaryProfileProvider, HttpDietaryProfileProvider>();
-		services.AddScoped<IRecipeTagsLookup, HttpRecipeTagsLookup>();
-		services.AddRecipesClient();
-		services.AddShoppingClient();
-		services.AddUsersClient();
-		services.AddHealthChecks().AddDbContextCheck<MealPlanDbContext>("mealplandb", tags: ["ready"]);
+		services
+			.AddScoped<IRecipeIngredientLookup, HttpRecipeIngredientLookup>()
+			.AddScoped<IShoppingListWriter, HttpShoppingListWriter>()
+			.AddScoped<IStaplesProvider, HttpStaplesProvider>()
+			.AddScoped<IRecipeCatalogProvider, HttpRecipeCatalogProvider>()
+			.AddScoped<IDietaryProfileProvider, HttpDietaryProfileProvider>()
+			.AddScoped<IRecipeTagsLookup, HttpRecipeTagsLookup>()
+			.AddRecipesClient()
+			.AddShoppingClient()
+			.AddUsersClient()
+			.AddHealthChecks()
+			.AddDbContextCheck<MealPlanDbContext>("mealplandb", tags: ["ready"]);
 
 		return services;
 	}

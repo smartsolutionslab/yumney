@@ -17,7 +17,11 @@ public sealed class ApplicationMetrics
 		handlerDuration = meter.CreateHistogram<double>("yumney.handlers.duration", "ms", "Handler execution duration");
 	}
 
-	public void RecordExecution(string handlerName, string commandType, string result, double durationMs)
+	public void RecordExecution(
+		string handlerName,
+		string commandType,
+		string result,
+		double durationMs)
 	{
 		TagList tags = new()
 		{
