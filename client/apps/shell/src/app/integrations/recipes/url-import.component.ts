@@ -81,7 +81,13 @@ export class UrlImportComponent {
         this.isLoading.set(false);
         this.streamingStatus.set(null);
         try {
-          const recipe = JSON.parse(event.data) as ImportRecipeResponse;
+          const recipe = JSON.parse(event.data) as Partial<ImportRecipeResponse>;
+          // A page without a recipe ends the stream with the server's {"error":"NO_RECIPE_FOUND"} sentinel;
+          // handing that to the preview crashes it on the missing ingredient list.
+          if (!isExtractedRecipe(recipe)) {
+            this.failed.emit('dashboard.import.errors.noRecipe');
+            return;
+          }
           this.form.reset();
           this.extracted.emit({ recipe, sourceUrl: url });
         } catch {
@@ -95,4 +101,8 @@ export class UrlImportComponent {
         break;
     }
   }
+}
+
+function isExtractedRecipe(recipe: Partial<ImportRecipeResponse> | null): recipe is ImportRecipeResponse {
+  return !!recipe && typeof recipe.title === 'string' && Array.isArray(recipe.ingredients) && Array.isArray(recipe.steps);
 }
