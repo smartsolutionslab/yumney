@@ -45,14 +45,16 @@
   gap: var(--yn-space-2);
 }
 
+// Body text colour, not --yn-primary: orange at text-sm misses WCAG AA contrast (axe smoke test).
 .lists-link {
   margin-right: var(--yn-space-2);
   font-size: var(--yn-text-sm);
-  color: var(--yn-primary);
-  text-decoration: none;
+  color: var(--yn-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 
   &:hover {
-    text-decoration: underline;
+    text-decoration-thickness: 2px;
   }
 }
 
