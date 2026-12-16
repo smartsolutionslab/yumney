@@ -6,6 +6,11 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
 
 public static class ShoppingLedgerMappingExtensions
 {
+	public static ShoppingModeDto InactiveShoppingMode { get; } = new(IsActive: false, StartedAt: null, PendingChangesCount: 0);
+
+	public static ShoppingModeDto ToShoppingModeDto(this ShoppingLedger ledger) =>
+		new(ledger.IsInShoppingMode, ledger.ShoppingModeStartedAt, ledger.PendingChangesCount);
+
 	public static AddedItemDto ToAddedItemDto(
 		this ShoppingLedger ledger,
 		ItemName itemName,

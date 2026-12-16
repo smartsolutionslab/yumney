@@ -10,7 +10,9 @@ export type {
   ItemSource,
   AddItemRequest,
   AddedItem,
+  CheckOffMergedItemRequest,
   RemoveItemRequest,
+  ShoppingMode,
 } from './lib/merged-shopping-list';
 export type { ShoppingListSummary } from './lib/shopping-list-summary';
 export type {

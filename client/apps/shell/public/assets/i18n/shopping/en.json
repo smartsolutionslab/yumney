@@ -64,7 +64,9 @@
     "addFailed": "Failed to add item.",
     "removeFailed": "Failed to remove item.",
     "exportFailed": "Failed to export list.",
-    "loadFailed": "Failed to load shopping list."
+    "loadFailed": "Failed to load shopping list.",
+    "checkFailed": "Could not update the item. Please try again.",
+    "shoppingModeFailed": "Could not update shopping mode. Please try again."
   },
   "category": {
     "produce": "Produce",
@@ -110,5 +112,18 @@
       "loadFailed": "Pantry could not be loaded. Please try again later.",
       "freezeFailed": "Could not mark this item as frozen."
     }
+  },
+  "lists": {
+    "link": "My lists",
+    "back": "Back to shopping"
+  },
+  "markBought": "Mark {{item}} as bought",
+  "mode": {
+    "start": "Start shopping",
+    "end": "Finish shopping",
+    "active": "Shopping in progress",
+    "activeSince": "Shopping since {{time}}",
+    "ended": "Shopping finished",
+    "endedWithChanges": "Shopping finished — {{count}} item(s) were added while you were out"
   }
 }

@@ -33,6 +33,18 @@ export interface AddedItem {
   ledgerIdentifier: string;
 }
 
+export interface CheckOffMergedItemRequest {
+  name: string;
+  unit: string | null;
+  isChecked: boolean;
+}
+
+export interface ShoppingMode {
+  isActive: boolean;
+  startedAt: string | null;
+  pendingChangesCount: number;
+}
+
 export interface RemoveItemRequest {
   name: string;
   quantity?: number;

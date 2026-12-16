@@ -23,6 +23,7 @@ public static partial class ShoppingEndpoints
 	{
 		var group = app.MapGroup("/shopping-lists");
 		MapCategoryEndpoints(group);
+		MapPurchaseEndpoints(group);
 
 		group.MapPost("/", Create)
 			.WithName("CreateShoppingList")

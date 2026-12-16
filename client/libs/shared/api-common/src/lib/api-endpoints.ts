@@ -29,10 +29,12 @@ export const API_ENDPOINTS = {
     merged: `${API_BASE}/shopping-lists/merged`,
     items: `${API_BASE}/shopping-lists/items`,
     itemsFreeze: `${API_BASE}/shopping-lists/items/freeze`,
+    itemsCheck: `${API_BASE}/shopping-lists/items/check`,
     balance: `${API_BASE}/shopping-lists/balance`,
     export: `${API_BASE}/shopping-lists/export`,
     shoppingModeStart: `${API_BASE}/shopping-lists/shopping-mode/start`,
     shoppingModeEnd: `${API_BASE}/shopping-lists/shopping-mode/end`,
+    shoppingMode: `${API_BASE}/shopping-lists/shopping-mode`,
   },
   mealPlans: {
     byWeek: (year: number, week: number) => `${API_BASE}/meal-plans/${year}/w/${week}`,

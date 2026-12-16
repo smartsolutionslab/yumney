@@ -118,6 +118,23 @@ public sealed class ShoppingLedger : EventSourcedAggregate<ShoppingLedgerIdentif
 		return this;
 	}
 
+	// Ticking an item off the merged list buys whatever is still open of it;
+	// an item that is already fully bought (or unknown) stays as it is.
+	public ShoppingLedger MarkRemainingBought(ItemName itemName, Unit? unit)
+	{
+		if (!items.TryGetValue(KeyFor(itemName, unit), out var state) || state.Remaining <= 0) return this;
+
+		return MarkBought(itemName, Quantity.Of(Amount.From(state.Remaining), unit));
+	}
+
+	// Unticking it again takes back everything bought of that item.
+	public ShoppingLedger RevertAllPurchases(ItemName itemName, Unit? unit)
+	{
+		if (!items.TryGetValue(KeyFor(itemName, unit), out var state) || state.Bought.Value <= 0) return this;
+
+		return RevertPurchase(itemName, Quantity.Of(state.Bought, unit));
+	}
+
 	public ShoppingLedger AddAsAtHome(ItemName itemName, Quantity quantity)
 	{
 		RaiseEvent(new ShoppingItemAddedAsAtHome(itemName, quantity));

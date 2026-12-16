@@ -1,4 +1,5 @@
 <div class="shopping-list-container" *transloco="let t">
+  <yn-back-link route="/shopping" label="shopping.lists.back" />
   <h1>{{ t('shopping.list.title') }}</h1>
 
   @if (isLoading()) {

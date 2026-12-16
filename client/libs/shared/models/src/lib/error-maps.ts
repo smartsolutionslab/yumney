@@ -61,6 +61,12 @@ export const ERROR_MAPS = {
       export: {
         default: 'shopping.errors.exportFailed',
       } satisfies HttpErrorMap,
+      check: {
+        default: 'shopping.errors.checkFailed',
+      } satisfies HttpErrorMap,
+      shoppingMode: {
+        default: 'shopping.errors.shoppingModeFailed',
+      } satisfies HttpErrorMap,
     },
     pantry: {
       load: {
