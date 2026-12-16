@@ -61,3 +61,12 @@ export function containsAddedItem(list: MergedShoppingList, added: AddedItem): b
       item.itemName.toLowerCase() === added.itemName.toLowerCase() && item.unit === added.unit && item.totalQuantity >= added.quantity,
   );
 }
+
+export function setBought(list: MergedShoppingList | null, target: MergedShoppingItem, isBought: boolean): MergedShoppingList | null {
+  if (!list) return list;
+  const key = expandKey(target);
+  return {
+    ...list,
+    items: list.items.map((item) => (expandKey(item) === key ? { ...item, isBought } : item)),
+  };
+}

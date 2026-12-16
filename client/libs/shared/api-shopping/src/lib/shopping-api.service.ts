@@ -7,7 +7,14 @@ import type { CreateShoppingListFromRecipesRequest } from './create-shopping-lis
 import type { ShoppingListDetail } from './shopping-list-detail';
 import type { ShoppingListSummary } from './shopping-list-summary';
 import type { PagedResponse } from '@yumney/shared/models';
-import type { MergedShoppingList, AddItemRequest, AddedItem, RemoveItemRequest } from './merged-shopping-list';
+import type {
+  MergedShoppingList,
+  AddItemRequest,
+  AddedItem,
+  CheckOffMergedItemRequest,
+  RemoveItemRequest,
+  ShoppingMode,
+} from './merged-shopping-list';
 import type { IngredientBalance, MarkAsFrozenRequest } from './ingredient-balance';
 
 @Injectable({ providedIn: 'root' })
@@ -53,12 +60,20 @@ export class ShoppingApiService {
     return this.http.post<AddedItem>(API_ENDPOINTS.shoppingLists.items, request);
   }
 
+  checkOffMergedItem(request: CheckOffMergedItemRequest): Observable<void> {
+    return this.http.put<void>(API_ENDPOINTS.shoppingLists.itemsCheck, request);
+  }
+
   removeItem(request: RemoveItemRequest): Observable<void> {
     return this.http.delete<void>(API_ENDPOINTS.shoppingLists.items, { body: request });
   }
 
   exportList(): Observable<string> {
     return this.http.get(API_ENDPOINTS.shoppingLists.export, { responseType: 'text' });
+  }
+
+  getShoppingMode(): Observable<ShoppingMode> {
+    return this.http.get<ShoppingMode>(API_ENDPOINTS.shoppingLists.shoppingMode);
   }
 
   startShoppingMode(): Observable<void> {

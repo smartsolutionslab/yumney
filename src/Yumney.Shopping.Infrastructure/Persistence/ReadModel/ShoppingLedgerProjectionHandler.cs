@@ -37,7 +37,8 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	  IModuleEventHandler<ShoppingItemBoughtModuleEvent>,
 	  IModuleEventHandler<ShoppingItemConsumedModuleEvent>,
 	  IModuleEventHandler<ShoppingItemRemovedModuleEvent>,
-	  IModuleEventHandler<ShoppingItemQuantityAdjustedModuleEvent>
+	  IModuleEventHandler<ShoppingItemQuantityAdjustedModuleEvent>,
+	  IModuleEventHandler<ShoppingItemUndoBoughtModuleEvent>
 {
 	public async Task HandleAsync(ShoppingItemAddedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
@@ -124,6 +125,30 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			{
 				stub.IsBought = true;
 				stub.BoughtAt = now;
+			},
+			cancellationToken);
+	}
+
+	// The row only knows "bought or not", not how much: any taken-back purchase
+	// reopens the item, so the merged list shows it as still to buy.
+	public Task HandleAsync(ShoppingItemUndoBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
+	{
+		var inner = moduleEvent.Inner;
+		var now = DateTime.UtcNow;
+		return UpsertStateAsync(
+			moduleEvent.OwnerId,
+			inner.ItemName,
+			inner.Quantity.Unit?.Value,
+			updateExisting: setters =>
+			{
+				setters.SetProperty(row => row.IsBought, false);
+				setters.SetProperty(row => row.BoughtAt, _ => null);
+				setters.SetProperty(row => row.LastUpdated, _ => now);
+			},
+			stubFromExisting: stub =>
+			{
+				stub.IsBought = false;
+				stub.BoughtAt = null;
 			},
 			cancellationToken);
 	}

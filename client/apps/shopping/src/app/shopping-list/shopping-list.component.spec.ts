@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ShoppingListComponent } from './shopping-list.component';
 import { ShoppingApiService, ShoppingListSummary } from '../api';
 import { setupTranslocoTesting } from '@yumney/shared/models';
+import { provideYumneyIcons } from '@yumney/ui';
 
 const mockLists: ShoppingListSummary[] = [
   {
@@ -48,7 +49,7 @@ describe('ShoppingListComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [ShoppingListComponent, setupTranslocoTesting(en)],
-      providers: [provideRouter([]), { provide: ShoppingApiService, useValue: shoppingApiMock }],
+      providers: [provideYumneyIcons(), provideRouter([]), { provide: ShoppingApiService, useValue: shoppingApiMock }],
     });
 
     fixture = TestBed.createComponent(ShoppingListComponent);

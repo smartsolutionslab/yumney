@@ -1,0 +1,28 @@
+<div class="shopping-mode-bar" *transloco="let t" data-testid="shopping-mode-bar">
+  @if (mode(); as current) {
+    @if (current.isActive) {
+      <div class="mode-status" role="status">
+        <yn-icon name="shopping-cart" [size]="18" [attr.aria-hidden]="true" />
+        <span>
+          {{
+            current.startedAt
+              ? t('shopping.mode.activeSince', { time: (current.startedAt | date: 'shortTime') })
+              : t('shopping.mode.active')
+          }}
+        </span>
+      </div>
+      <button type="button" class="mode-btn end" [disabled]="busy()" (click)="onEnd()" data-testid="shopping-mode-end">
+        {{ t('shopping.mode.end') }}
+      </button>
+    } @else {
+      <button type="button" class="mode-btn start" [disabled]="busy()" (click)="onStart()" data-testid="shopping-mode-start">
+        <yn-icon name="shopping-cart" [size]="18" [attr.aria-hidden]="true" />
+        {{ t('shopping.mode.start') }}
+      </button>
+    }
+  }
+
+  @if (error(); as errorKey) {
+    <p class="mode-error" role="alert">{{ t(errorKey) }}</p>
+  }
+</div>

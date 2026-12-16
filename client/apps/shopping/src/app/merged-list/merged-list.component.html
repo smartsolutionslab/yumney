@@ -2,6 +2,7 @@
   <div class="list-header">
     <h1>{{ t('shopping.title') }}</h1>
     <div class="list-actions">
+      <a class="lists-link" [routerLink]="ROUTES.shopping.lists" data-testid="shopping-lists-link">{{ t('shopping.lists.link') }}</a>
       <button
         class="history-btn"
         [class.active]="showPastPurchases()"
@@ -17,6 +18,8 @@
       </button>
     </div>
   </div>
+
+  <yn-shopping-mode-bar />
 
   @if (totalItems() > 0) {
     <div class="progress-bar" data-testid="shopping-progress-bar">{{ boughtItems() }} / {{ totalItems() }} {{ t('shopping.checked') }}</div>
@@ -44,6 +47,14 @@
       @for (item of group.items; track item.itemName + '|' + item.unit) {
         <div class="item-card" data-testid="shopping-item-card">
           <div class="item-row-container" [class.bought]="item.isBought" [class.expanded]="isExpanded(item)">
+            <input
+              type="checkbox"
+              class="bought-checkbox"
+              [checked]="item.isBought"
+              (change)="onToggleBought(item)"
+              [attr.aria-label]="t('shopping.markBought', { item: item.itemName })"
+              data-testid="shopping-item-checkbox"
+            />
             <button
               type="button"
               class="item-row"

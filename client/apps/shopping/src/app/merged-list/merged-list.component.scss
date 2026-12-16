@@ -41,7 +41,29 @@
 
 .list-actions {
   display: flex;
+  align-items: center;
   gap: var(--yn-space-2);
+}
+
+.lists-link {
+  margin-right: var(--yn-space-2);
+  font-size: var(--yn-text-sm);
+  color: var(--yn-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.bought-checkbox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  align-self: center;
+  margin-left: var(--yn-space-3);
+  accent-color: var(--yn-primary);
+  cursor: pointer;
 }
 
 .progress-bar {

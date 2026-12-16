@@ -64,7 +64,9 @@
     "addFailed": "Artikel konnte nicht hinzugefügt werden.",
     "removeFailed": "Artikel konnte nicht entfernt werden.",
     "exportFailed": "Liste konnte nicht exportiert werden.",
-    "loadFailed": "Einkaufsliste konnte nicht geladen werden."
+    "loadFailed": "Einkaufsliste konnte nicht geladen werden.",
+    "checkFailed": "Der Artikel konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+    "shoppingModeFailed": "Der Einkaufsmodus konnte nicht geändert werden. Bitte versuche es erneut."
   },
   "category": {
     "produce": "Obst & Gemüse",
@@ -110,5 +112,18 @@
       "loadFailed": "Vorratskammer konnte nicht geladen werden. Bitte versuche es später erneut.",
       "freezeFailed": "Artikel konnte nicht als eingefroren markiert werden."
     }
+  },
+  "lists": {
+    "link": "Meine Listen",
+    "back": "Zurück zum Einkauf"
+  },
+  "markBought": "{{item}} als gekauft markieren",
+  "mode": {
+    "start": "Einkauf starten",
+    "end": "Einkauf beenden",
+    "active": "Einkauf läuft",
+    "activeSince": "Einkauf läuft seit {{time}}",
+    "ended": "Einkauf beendet",
+    "endedWithChanges": "Einkauf beendet – während des Einkaufs kamen {{count}} Artikel hinzu"
   }
 }

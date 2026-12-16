@@ -15,6 +15,7 @@ export {
   type MergedShoppingItem,
   type ItemSource,
   type AddedItem,
+  type ShoppingMode,
   type Freshness,
   type IngredientBalance,
   type IngredientBalanceItem,

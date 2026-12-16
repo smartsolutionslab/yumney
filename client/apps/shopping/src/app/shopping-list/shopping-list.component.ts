@@ -4,11 +4,11 @@ import { DatePipe } from '@angular/common';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ShoppingApiService, ShoppingListSummary } from '../api';
 import { createAsyncState, ERROR_MAPS, ROUTES } from '@yumney/shared/models';
-import { EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent } from '@yumney/ui';
+import { BackLinkComponent, EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-shopping-list',
-  imports: [TranslocoModule, RouterLink, DatePipe, EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent],
+  imports: [TranslocoModule, RouterLink, DatePipe, BackLinkComponent, EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent],
   templateUrl: './shopping-list.component.html',
   styleUrl: './shopping-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

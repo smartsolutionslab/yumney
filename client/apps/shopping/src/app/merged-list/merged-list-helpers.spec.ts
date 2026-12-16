@@ -4,6 +4,7 @@ import {
   containsAddedItem,
   expandKey,
   formatSourceQuantity,
+  setBought,
   sourceLiteral,
   sourceTranslationKey,
 } from './merged-list-helpers';
@@ -145,5 +146,17 @@ describe('containsAddedItem', () => {
 
   it('requires unit match', () => {
     expect(containsAddedItem(list, { itemName: 'Flour', quantity: 1, unit: 'kg', category: 'pantry' })).toBe(false);
+  });
+});
+
+describe('setBought', () => {
+  it('should flip only the matching item', () => {
+    const updated = setBought(list, list.items[0], true);
+
+    expect(updated?.items.map((item) => item.isBought)).toEqual([true, ...list.items.slice(1).map((item) => item.isBought)]);
+  });
+
+  it('should leave a missing list alone', () => {
+    expect(setBought(null, list.items[0], true)).toBeNull();
   });
 });

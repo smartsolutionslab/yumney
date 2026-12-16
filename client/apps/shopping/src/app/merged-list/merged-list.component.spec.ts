@@ -64,6 +64,10 @@ describe('MergedListComponent', () => {
     addItem: ReturnType<typeof vi.fn>;
     removeItem: ReturnType<typeof vi.fn>;
     exportList: ReturnType<typeof vi.fn>;
+    checkOffMergedItem: ReturnType<typeof vi.fn>;
+    getShoppingMode: ReturnType<typeof vi.fn>;
+    startShoppingMode: ReturnType<typeof vi.fn>;
+    endShoppingMode: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -81,6 +85,10 @@ describe('MergedListComponent', () => {
       ),
       removeItem: vi.fn().mockReturnValue(of(undefined)),
       exportList: vi.fn().mockReturnValue(of('Shopping list text')),
+      checkOffMergedItem: vi.fn().mockReturnValue(of(undefined)),
+      getShoppingMode: vi.fn().mockReturnValue(of({ isActive: false, startedAt: null, pendingChangesCount: 0 })),
+      startShoppingMode: vi.fn().mockReturnValue(of(undefined)),
+      endShoppingMode: vi.fn().mockReturnValue(of(undefined)),
     };
 
     await TestBed.configureTestingModule({
@@ -408,5 +416,48 @@ describe('MergedListComponent', () => {
       expect(row.getAttribute('aria-expanded')).toBe('false');
       expect(apiMock.removeItem).toHaveBeenCalledWith({ name: 'Milk' });
     });
+  });
+
+  describe('check off', () => {
+    function checkboxes(): HTMLInputElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('[data-testid="shopping-item-checkbox"]'));
+    }
+
+    it('should render one checkbox per item', () => {
+      expect(checkboxes()).toHaveLength(2);
+    });
+
+    it('should send the item name, unit and new state when an item is ticked', () => {
+      checkboxes()[0].click();
+
+      expect(apiMock.checkOffMergedItem).toHaveBeenCalledWith({ name: 'Milk', unit: 'L', isChecked: true });
+    });
+
+    it('should mark the item as bought right away', () => {
+      checkboxes()[0].click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.item-row-container.bought')).toBeTruthy();
+    });
+
+    it('should not toggle the sources panel when the checkbox is clicked', () => {
+      checkboxes()[0].click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="shopping-sources-panel"]')).toBeNull();
+    });
+
+    it('should roll the item back when the server rejects the change', () => {
+      apiMock.checkOffMergedItem.mockReturnValue(throwError(() => new Error('boom')));
+
+      checkboxes()[0].click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.item-row-container.bought')).toBeNull();
+    });
+  });
+
+  it('should link to the overview of all shopping lists', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="shopping-lists-link"]').getAttribute('href')).toBe('/shopping/lists');
   });
 });

@@ -3,8 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
+import { RouterLink } from '@angular/router';
 import { ShoppingApiService, type AddedItem, type MergedShoppingItem, type MergedShoppingList } from '../api';
-import { createAsyncState, ERROR_MAPS, groupByCategory, type CategoryGroup, ToastService } from '@yumney/shared/models';
+import { ShoppingModeBarComponent } from '../shopping-mode-bar';
+import { createAsyncState, ERROR_MAPS, groupByCategory, type CategoryGroup, ROUTES, ToastService } from '@yumney/shared/models';
 import {
   AsyncStateComponent,
   CATEGORY_KEYS,
@@ -19,6 +21,7 @@ import {
   containsAddedItem,
   expandKey,
   formatSourceQuantity,
+  setBought,
   sourceLiteral,
   sourceTranslationKey,
 } from './merged-list-helpers';
@@ -26,7 +29,17 @@ import {
 @Component({
   selector: 'yn-merged-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, TranslocoModule, IconComponent, AsyncStateComponent, CategorySectionComponent, EmptyStateComponent],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    TranslocoModule,
+    IconComponent,
+    AsyncStateComponent,
+    CategorySectionComponent,
+    EmptyStateComponent,
+    ShoppingModeBarComponent,
+  ],
   templateUrl: './merged-list.component.html',
   styleUrl: './merged-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +58,8 @@ export class MergedListComponent {
   protected expandedItems = signal<ReadonlySet<string>>(new Set());
 
   private loadRequestId = 0;
+
+  protected readonly ROUTES = ROUTES;
 
   protected categoryGroups = computed<CategoryGroup<MergedShoppingItem, CategoryKey>[]>(() => {
     const list = this.list();
@@ -81,6 +96,21 @@ export class MergedListComponent {
         this.refreshUntilContains(added);
       },
       (errorKey) => this.error.set(errorKey),
+    );
+  }
+
+  protected onToggleBought(item: MergedShoppingItem): void {
+    const isBought = !item.isBought;
+    // Optimistic: the merged list is an async projection, so re-reading right away would show the old state.
+    this.list.set(setBought(this.list(), item, isBought));
+    this.mutationState.execute(
+      this.api.checkOffMergedItem({ name: item.itemName, unit: item.unit, isChecked: isBought }),
+      ERROR_MAPS.shopping.merged.check,
+      () => undefined,
+      (errorKey) => {
+        this.list.set(setBought(this.list(), item, !isBought));
+        this.error.set(errorKey);
+      },
     );
   }
 

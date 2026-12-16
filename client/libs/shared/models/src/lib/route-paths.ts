@@ -16,6 +16,7 @@ export const ROUTES = {
   shopping: {
     list: '/shopping',
     pantry: '/shopping/pantry',
+    lists: '/shopping/lists',
     detail: (identifier: string) => `/shopping/lists/${identifier}`,
     create: (recipeId: string) => `/shopping/create/${recipeId}`,
   },
