@@ -59,6 +59,7 @@ export { StarRatingComponent } from './lib/star-rating/star-rating.component';
 
 // Icons
 export { provideYumneyIcons } from './lib/icons/provide-icons';
+export { IconComponent } from './lib/icon/icon.component';
 
 // Directives
 export { ClickOutsideDirective } from './lib/directives/click-outside.directive';

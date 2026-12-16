@@ -13,7 +13,7 @@
       [attr.aria-pressed]="fullMatchOnly()"
       (click)="onToggleFullMatchOnly()"
     >
-      <lucide-icon name="check-check" [size]="16" />
+      <yn-icon name="check-check" [size]="16" />
       {{ t('recipes.cookable.filter.fullMatchOnly') }}
     </button>
   </div>
@@ -43,7 +43,7 @@
             <img class="cookable-image" [src]="recipe.imageUrl" [alt]="recipe.title" />
           } @else {
             <div class="cookable-image-placeholder">
-              <lucide-icon name="utensils" [size]="32" />
+              <yn-icon name="utensils" [size]="32" />
             </div>
           }
 
@@ -62,7 +62,7 @@
 
             @if (recipe.tier === 'Near' && recipe.missingIngredients.length > 0) {
               <p class="cookable-missing" data-testid="cookable-missing">
-                <lucide-icon name="shopping-cart" [size]="14" />
+                <yn-icon name="shopping-cart" [size]="14" />
                 <span>{{
                   t('recipes.cookable.missing', {
                     items: recipe.missingIngredients.join(', '),

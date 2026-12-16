@@ -1,7 +1,7 @@
 <div class="meal-analytics" *transloco="let t">
   <header class="analytics-header">
     <a class="back-btn" data-testid="meal-analytics-back" routerLink="/meal-planner" [attr.aria-label]="t('mealPlanner.analytics.back')">
-      <lucide-icon name="arrow-left" [size]="20" />
+      <yn-icon name="arrow-left" [size]="20" />
     </a>
     <h1>{{ t('mealPlanner.analytics.title') }}</h1>
   </header>
@@ -38,7 +38,7 @@
         [attr.aria-label]="t('mealPlanner.analytics.previousPeriod')"
         (click)="onPreviousPeriod()"
       >
-        <lucide-icon name="chevron-left" [size]="20" />
+        <yn-icon name="chevron-left" [size]="20" />
       </button>
       <span class="period-label" data-testid="meal-analytics-period">{{ periodLabel() }}</span>
       <button
@@ -48,7 +48,7 @@
         [attr.aria-label]="t('mealPlanner.analytics.nextPeriod')"
         (click)="onNextPeriod()"
       >
-        <lucide-icon name="chevron-right" [size]="20" />
+        <yn-icon name="chevron-right" [size]="20" />
       </button>
     </div>
   </div>

@@ -1,13 +1,12 @@
 import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { ShoppingApiService, type Freshness, type IngredientBalanceItem, type MarkAsFrozenRequest } from '../api';
 import { createAsyncState, ERROR_MAPS, groupByCategory, LanguageService } from '@yumney/shared/models';
-import { EmptyStateComponent, MessageBannerComponent } from '@yumney/ui';
+import { EmptyStateComponent, MessageBannerComponent, IconComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-pantry',
-  imports: [TranslocoModule, LucideAngularModule, EmptyStateComponent, MessageBannerComponent],
+  imports: [TranslocoModule, IconComponent, EmptyStateComponent, MessageBannerComponent],
   templateUrl: './pantry.component.html',
   styleUrl: './pantry.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

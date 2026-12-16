@@ -11,7 +11,6 @@ import {
   VoiceService,
   WakeLockService,
 } from '@yumney/shared/models';
-import { LucideAngularModule } from 'lucide-angular';
 import {
   CookingTimerComponent,
   LoadingSpinnerComponent,
@@ -19,6 +18,7 @@ import {
   SideSheetComponent,
   StepDisplayComponent,
   VoiceIndicatorComponent,
+  IconComponent,
 } from '@yumney/ui';
 import { CookModeVoiceController } from './cook-mode-voice.controller';
 
@@ -28,7 +28,7 @@ const SWIPE_THRESHOLD = 50;
   selector: 'yn-cook-mode',
   imports: [
     TranslocoModule,
-    LucideAngularModule,
+    IconComponent,
     StepDisplayComponent,
     CookingTimerComponent,
     VoiceIndicatorComponent,

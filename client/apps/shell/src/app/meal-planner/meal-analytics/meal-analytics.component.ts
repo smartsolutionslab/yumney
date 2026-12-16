@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { MealPlanApiService, type MealAnalytics } from '@yumney/shared/api-meal-plan';
 import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
-import { AsyncStateComponent } from '@yumney/ui';
+import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 type ViewMode = 'month' | 'year';
 
@@ -16,7 +15,7 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 @Component({
   selector: 'yn-meal-analytics',
   standalone: true,
-  imports: [TranslocoModule, LucideAngularModule, RouterLink, AsyncStateComponent],
+  imports: [TranslocoModule, IconComponent, RouterLink, AsyncStateComponent],
   templateUrl: './meal-analytics.component.html',
   styleUrl: './meal-analytics.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

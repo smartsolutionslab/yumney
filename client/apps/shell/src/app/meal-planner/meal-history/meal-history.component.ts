@@ -2,12 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MealPlanApiService, type MealHistoryEntry } from '@yumney/shared/api-meal-plan';
 import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
-import { AsyncStateComponent } from '@yumney/ui';
+import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 const SEARCH_DEBOUNCE_MS = 250;
 const RESULTS_PAGE_SIZE = 50;
@@ -15,7 +14,7 @@ const RESULTS_PAGE_SIZE = 50;
 @Component({
   selector: 'yn-meal-history',
   standalone: true,
-  imports: [TranslocoModule, ReactiveFormsModule, RouterLink, LucideAngularModule, AsyncStateComponent],
+  imports: [TranslocoModule, ReactiveFormsModule, RouterLink, IconComponent, AsyncStateComponent],
   templateUrl: './meal-history.component.html',
   styleUrl: './meal-history.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

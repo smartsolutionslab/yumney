@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { concat, last, toArray } from 'rxjs';
 import { MealPlanApiService, type WeekSuggestion, type WeekSuggestionEntry } from '@yumney/shared/api-meal-plan';
 import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
-import { AsyncStateComponent } from '@yumney/ui';
+import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-meal-suggestion-panel',
-  imports: [TranslocoModule, LucideAngularModule, AsyncStateComponent],
+  imports: [TranslocoModule, IconComponent, AsyncStateComponent],
   templateUrl: './meal-suggestion-panel.component.html',
   styleUrl: './meal-suggestion-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

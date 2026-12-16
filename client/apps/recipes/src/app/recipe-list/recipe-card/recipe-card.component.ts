@@ -1,14 +1,13 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { RecipeListItem } from '../../api';
 import { ROUTES } from '@yumney/shared/models';
-import { FavoriteButtonComponent } from '@yumney/ui';
+import { FavoriteButtonComponent, IconComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-recipe-card',
-  imports: [TranslocoModule, RouterLink, LucideAngularModule, FavoriteButtonComponent],
+  imports: [TranslocoModule, RouterLink, IconComponent, FavoriteButtonComponent],
   templateUrl: './recipe-card.component.html',
   styleUrl: './recipe-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

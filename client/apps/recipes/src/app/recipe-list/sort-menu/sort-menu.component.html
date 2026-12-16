@@ -9,7 +9,7 @@
     [attr.aria-expanded]="open()"
   >
     {{ t(currentLabelKey()) }}
-    <span class="sort-chevron" [class.open]="open()"><lucide-icon name="chevron-down" [size]="18" /></span>
+    <span class="sort-chevron" [class.open]="open()"><yn-icon name="chevron-down" [size]="18" /></span>
   </button>
   @if (open()) {
     <ul class="sort-menu" role="listbox">

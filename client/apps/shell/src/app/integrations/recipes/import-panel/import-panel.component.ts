@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { ImportRecipeResponse, RecipeApiService } from '@yumney/shared/api-recipes';
 import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
 import { CameraService, ERROR_MAPS, UI, createAsyncState, mapToSaveRecipeRequest } from '@yumney/shared/models';
@@ -11,6 +10,7 @@ import {
   IngredientsToastComponent,
   MessageBannerComponent,
   RecipePreviewComponent,
+  IconComponent,
 } from '@yumney/ui';
 import { UrlImportComponent } from '../url-import.component';
 
@@ -25,7 +25,7 @@ import { UrlImportComponent } from '../url-import.component';
   selector: 'yn-import-panel',
   imports: [
     TranslocoModule,
-    LucideAngularModule,
+    IconComponent,
     UrlImportComponent,
     ButtonComponent,
     MessageBannerComponent,

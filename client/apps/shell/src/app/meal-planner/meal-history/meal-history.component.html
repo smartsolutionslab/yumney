@@ -1,13 +1,13 @@
 <div class="meal-history" *transloco="let t">
   <header class="history-header">
     <a class="back-btn" data-testid="meal-history-back" routerLink="/meal-planner" [attr.aria-label]="t('mealPlanner.history.back')">
-      <lucide-icon name="arrow-left" [size]="20" />
+      <yn-icon name="arrow-left" [size]="20" />
     </a>
     <h1>{{ t('mealPlanner.history.title') }}</h1>
   </header>
 
   <div class="search-bar">
-    <lucide-icon name="search" [size]="18" />
+    <yn-icon name="search" [size]="18" />
     <input
       type="search"
       data-testid="meal-history-search-input"
@@ -22,7 +22,7 @@
         (click)="onClear()"
         [attr.aria-label]="t('mealPlanner.history.clearSearch')"
       >
-        <lucide-icon name="x" [size]="16" />
+        <yn-icon name="x" [size]="16" />
       </button>
     }
   </div>

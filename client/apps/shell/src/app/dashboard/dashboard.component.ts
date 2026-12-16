@@ -3,8 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ROUTES } from '@yumney/shared/models';
-import { LucideAngularModule } from 'lucide-angular';
-import { QuickActionsComponent, RecentActivityComponent, ShareToastComponent, SuggestionCardComponent } from '@yumney/ui';
+import { QuickActionsComponent, RecentActivityComponent, ShareToastComponent, SuggestionCardComponent, IconComponent } from '@yumney/ui';
 import { ImportPanelComponent } from '../integrations/recipes/import-panel/import-panel.component';
 import { DashboardSuggestionsService } from './dashboard-suggestions.service';
 
@@ -12,7 +11,7 @@ import { DashboardSuggestionsService } from './dashboard-suggestions.service';
   selector: 'yn-dashboard',
   imports: [
     TranslocoModule,
-    LucideAngularModule,
+    IconComponent,
     RouterLink,
     ImportPanelComponent,
     QuickActionsComponent,
