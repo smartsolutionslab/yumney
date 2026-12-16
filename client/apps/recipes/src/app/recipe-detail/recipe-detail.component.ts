@@ -1,142 +1,213 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  OnInit,
-  DestroyRef,
-  signal,
-  computed,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, DestroyRef, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { RecipeApiService, RecipeDetail } from '@yumney/shared/api-client';
-import { createAsyncState, scaleIngredients, HttpErrorMap, ROUTES } from '@yumney/shared/models';
-import { ConfirmDialogComponent } from '@yumney/ui';
+import { ActivityApiService, RecipeApiService, RecipeActivityStats, RecipeDetail } from '../api';
+import { RecipeNotesAutosaveService } from './recipe-notes-autosave.service';
+import { RecipeScalingService } from './recipe-scaling.service';
+import { RecipeCreateShoppingListService } from '../integrations/shopping/recipe-create-shopping-list.service';
+import { createAsyncState, type UnitSystem, ERROR_MAPS, ROUTES, UserPreferencesService, toggleFavoriteOnItem } from '@yumney/shared/models';
+import {
+  BackLinkComponent,
+  ButtonComponent,
+  ConfirmDialogComponent,
+  FavoriteButtonComponent,
+  LoadingSpinnerComponent,
+  MessageBannerComponent,
+  StarRatingComponent,
+  UnitToggleComponent,
+} from '@yumney/ui';
+import { CreateShoppingListDialogComponent } from '../integrations/shopping/create-shopping-list-dialog/create-shopping-list-dialog.component';
 
 @Component({
   selector: 'yn-recipe-detail',
-  imports: [TranslocoModule, RouterLink, ConfirmDialogComponent],
+  imports: [
+    FormsModule,
+    TranslocoModule,
+    RouterLink,
+    ButtonComponent,
+    ConfirmDialogComponent,
+    CreateShoppingListDialogComponent,
+    BackLinkComponent,
+    LoadingSpinnerComponent,
+    MessageBannerComponent,
+    FavoriteButtonComponent,
+    StarRatingComponent,
+    UnitToggleComponent,
+  ],
   templateUrl: './recipe-detail.component.html',
   styleUrl: './recipe-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [RecipeNotesAutosaveService, RecipeScalingService, RecipeCreateShoppingListService],
 })
 export class RecipeDetailComponent implements OnInit {
-  private static readonly detailErrorMap: HttpErrorMap = {
-    404: 'recipes.detail.notFound',
-    default: 'recipes.detail.errors.generic',
-  };
-
-  private static readonly deleteErrorMap: HttpErrorMap = {
-    404: 'recipes.detail.delete.errors.notFound',
-    default: 'recipes.detail.delete.errors.generic',
-  };
+  protected readonly ROUTES = ROUTES;
 
   private recipeApi = inject(RecipeApiService);
+  private activityApi = inject(ActivityApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private loadState = createAsyncState(inject(DestroyRef));
-  private deleteState = createAsyncState(inject(DestroyRef));
+  private destroyRef = inject(DestroyRef);
+  private loadState = createAsyncState();
+  private deleteState = createAsyncState();
+  private notesAutosave = inject(RecipeNotesAutosaveService);
+  private scaling = inject(RecipeScalingService);
+  protected createShoppingList = inject(RecipeCreateShoppingListService);
+  private preferences = inject(UserPreferencesService);
 
   recipe = signal<RecipeDetail | null>(null);
+  recipeStats = signal<RecipeActivityStats | null>(null);
   isLoading = this.loadState.isLoading;
   isDeleting = this.deleteState.isLoading;
-  serverError = signal<string | null>(null);
-  desiredServings = signal<number | null>(null);
-  showDeleteConfirm = signal(false);
+  isCreatingShoppingList = this.createShoppingList.isCreating;
+  private localError = signal<string | null>(null);
+  serverError = computed(() => this.localError() ?? this.createShoppingList.serverError());
 
-  scaledIngredients = computed(() => {
-    const recipe = this.recipe();
-    if (!recipe) {
-      return [];
-    }
-    const desired = this.desiredServings();
-    if (!desired || !recipe.servings) {
-      return recipe.ingredients;
-    }
-    return scaleIngredients(recipe.ingredients, recipe.servings, desired);
+  desiredServings = this.scaling.desiredServings;
+  scaledIngredients = this.scaling.scaledIngredients;
+  displayedIngredients = this.scaling.displayedIngredients;
+  isScaled = this.scaling.isScaled;
+  unitSystem = this.scaling.unitSystem;
+
+  showDeleteConfirm = signal(false);
+  showCreateShoppingListConfirm = this.createShoppingList.showConfirm;
+
+  notesDraft = this.notesAutosave.draft;
+  notesSaved = this.notesAutosave.saved;
+
+  lastCookedRelative = computed(() => {
+    const stats = this.recipeStats();
+    if (!stats?.lastCookedAt) return null;
+    const diffMs = Date.now() - new Date(stats.lastCookedAt).getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    if (diffDays < 1) return { key: 'recipes.detail.stats.lastCookedToday', value: 0 };
+    if (diffDays === 1) return { key: 'recipes.detail.stats.lastCookedYesterday', value: 1 };
+    if (diffDays < 7) return { key: 'recipes.detail.stats.lastCookedDays', value: diffDays };
+    const weeks = Math.floor(diffDays / 7);
+    return { key: 'recipes.detail.stats.lastCookedWeeks', value: weeks };
   });
 
-  isScaled = computed(() => {
+  totalTime = computed(() => {
     const recipe = this.recipe();
-    const desired = this.desiredServings();
-    return recipe?.servings != null && desired != null && desired !== recipe.servings;
+    if (!recipe) return null;
+    const { prepTimeMinutes, cookTimeMinutes } = recipe;
+    const prep = prepTimeMinutes ?? 0;
+    const cook = cookTimeMinutes ?? 0;
+    return prep === 0 && cook === 0 ? null : prep + cook;
   });
 
   ngOnInit(): void {
     const identifier = this.route.snapshot.paramMap.get('identifier');
     if (!identifier) {
-      this.serverError.set('recipes.detail.notFound');
+      this.localError.set('recipes.detail.notFound');
       return;
     }
+
+    // Trigger the profile fetch so `preferredUnitSystem` populates. The
+    // `unitSystem` computed re-evaluates when the signal lands.
+    this.preferences.ensureLoaded();
+    this.scaling.attach(this.recipe);
+
+    // Stats can fail silently — the page is still useful without the badge.
+    this.activityApi
+      .getRecipeStats(identifier)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (stats) => this.recipeStats.set(stats),
+        error: () => this.recipeStats.set(null),
+      });
 
     this.loadState.execute(
       this.recipeApi.getRecipeById(identifier),
-      RecipeDetailComponent.detailErrorMap,
+      ERROR_MAPS.recipes.detail,
       (recipe) => {
         this.recipe.set(recipe);
-        this.desiredServings.set(recipe.servings);
+        this.scaling.initFor(recipe);
+        this.notesAutosave.attach(this.recipe);
       },
-      (error) => this.serverError.set(error),
+      (error) => this.localError.set(error),
     );
   }
 
-  totalTime(): number | null {
+  onRatingChange(rating: number): void {
     const recipe = this.recipe();
-    if (!recipe) {
-      return null;
-    }
-    const { prepTimeMinutes, cookTimeMinutes } = recipe;
-    const prep = prepTimeMinutes ?? 0;
-    const cook = cookTimeMinutes ?? 0;
-    return prep === 0 && cook === 0 ? null : prep + cook;
+    if (!recipe) return;
+    // Optimistic update so the star fill stays put while the network call runs.
+    this.recipe.set({ ...recipe, rating });
+    this.recipeApi
+      .rateRecipe(recipe.identifier, rating)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.recipe.set(recipe),
+      });
+  }
+
+  onNotesInput(value: string): void {
+    this.notesAutosave.update(value);
   }
 
   onIncreaseServings(): void {
-    const current = this.desiredServings();
-    if (current !== null) {
-      this.desiredServings.set(current + 1);
-    }
+    this.scaling.increase();
   }
 
   onDecreaseServings(): void {
-    const current = this.desiredServings();
-    if (current !== null && current > 1) {
-      this.desiredServings.set(current - 1);
-    }
+    this.scaling.decrease();
   }
 
   onResetServings(): void {
-    const recipe = this.recipe();
-    if (recipe?.servings != null) {
-      this.desiredServings.set(recipe.servings);
-    }
+    this.scaling.reset();
   }
 
   onDelete(): void {
-    if (!this.recipe()) {
-      return;
-    }
+    if (!this.recipe()) return;
     this.showDeleteConfirm.set(true);
   }
 
   onDeleteConfirmed(): void {
     const recipe = this.recipe();
-    if (!recipe) {
-      return;
-    }
+    if (!recipe) return;
 
     this.showDeleteConfirm.set(false);
-    this.serverError.set(null);
+    this.localError.set(null);
 
     this.deleteState.execute(
       this.recipeApi.deleteRecipe(recipe.identifier),
-      RecipeDetailComponent.deleteErrorMap,
+      ERROR_MAPS.recipes.delete,
       () => this.router.navigate([ROUTES.recipes.list]),
-      (error) => this.serverError.set(error),
+      (error) => this.localError.set(error),
     );
   }
 
   onDeleteCancelled(): void {
     this.showDeleteConfirm.set(false);
+  }
+
+  onToggleFavorite(): void {
+    toggleFavoriteOnItem(this.recipe, this.destroyRef, (id) => this.recipeApi.toggleFavorite(id));
+  }
+
+  onUnitSystemChange(system: UnitSystem): void {
+    this.scaling.setUnitSystem(system);
+  }
+
+  onCreateShoppingList(): void {
+    if (!this.recipe()) return;
+    this.localError.set(null);
+    this.createShoppingList.open();
+  }
+
+  onCreateShoppingListCancelled(): void {
+    this.createShoppingList.cancel();
+  }
+
+  onCreateShoppingListConfirmed(): void {
+    const recipe = this.recipe();
+    if (!recipe) return;
+    this.createShoppingList.confirm({
+      recipe,
+      desiredServings: this.desiredServings(),
+      ingredients: this.scaledIngredients(),
+    });
   }
 }

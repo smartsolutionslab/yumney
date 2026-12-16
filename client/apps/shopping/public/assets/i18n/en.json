@@ -4,51 +4,29 @@
       "greeting": "Hi, {{name}}",
       "logout": "Sign out",
       "login": "Sign in",
+      "recipes": "Recipes",
       "myRecipes": "My Recipes",
+      "cookable": "What can I cook?",
       "shoppingLists": "Shopping Lists",
+      "pantry": "Pantry",
+      "mealPlanner": "Meal Planner",
       "navigation": "Main navigation",
-      "switchLanguage": "Switch language"
+      "settings": "User settings",
+      "switchLanguage": "Switch language",
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Open recipe chat",
+      "switchToDark": "Switch to dark mode",
+      "switchToLight": "Switch to light mode"
     }
   },
-  "shopping": {
-    "list": {
-      "title": "Shopping Lists",
-      "loading": "Loading shopping lists...",
-      "itemCount": "{{count}} items",
-      "empty": {
-        "title": "No shopping lists yet",
-        "message": "Create a shopping list from any recipe to get started."
-      },
-      "errors": {
-        "generic": "Failed to load shopping lists. Please try again later."
-      }
+  "common": {
+    "toast": {
+      "dismiss": "Dismiss"
     },
-    "create": {
-      "title": "Create Shopping List",
-      "back": "Back to Recipe",
-      "listTitle": "List Title",
-      "ingredients": "Ingredients",
-      "selectAll": "Select all",
-      "deselectAll": "Deselect all",
-      "submit": "Create Shopping List",
-      "creating": "Creating...",
-      "loading": "Loading recipe...",
-      "errors": {
-        "recipeNotFound": "Recipe not found.",
-        "generic": "Failed to load recipe. Please try again later.",
-        "createFailed": "Failed to create shopping list. Please try again."
-      }
-    },
-    "detail": {
-      "back": "Back to Shopping Lists",
-      "loading": "Loading shopping list...",
-      "viewRecipe": "View Recipe",
-      "checkAll": "Check all",
-      "reset": "Reset",
-      "errors": {
-        "notFound": "Shopping list not found.",
-        "generic": "Failed to load shopping list. Please try again later."
-      }
+    "errors": {
+      "networkUnavailable": "We can't reach the server. Check your connection and try again.",
+      "serviceUnavailable": "The service is temporarily unavailable. Please try again in a moment."
     }
   }
 }

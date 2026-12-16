@@ -1,22 +1,23 @@
-using SmartSolutionsLab.Yumney.Shared.Web;
+using SmartSolutionsLab.Yumney.Shared.Hosting;
+using SmartSolutionsLab.Yumney.Shared.Modules;
 using SmartSolutionsLab.Yumney.Shopping.Api;
 using SmartSolutionsLab.Yumney.Shopping.Application;
+using SmartSolutionsLab.Yumney.Shopping.Extraction;
 using SmartSolutionsLab.Yumney.Shopping.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddYumneyDefaults();
+IModule[] modules =
+[
+	new ShoppingApiModule(),
+	new ShoppingApplicationModule(),
+	new ShoppingInfrastructureModule(),
+	new ShoppingExtractionModule(),
+];
+builder.RegisterServices(modules);
 
-builder.Services.AddShoppingApi();
-builder.Services.AddShoppingApplication();
-builder.Services.AddShoppingInfrastructure(builder.Configuration);
-
-var app = builder.Build();
-
-app.UseYumneyDefaults();
-
-app.MapGroup("/api/v1")
-    .RequireAuthorization()
-    .MapShoppingEndpoints();
+var app = builder
+	.Build()
+	.RegisterEndpoints(modules);
 
 app.Run();

@@ -1,106 +1,153 @@
 <div class="recipe-list-container" *transloco="let t">
   <div class="list-header">
-    <h1>{{ t('recipes.list.title') }}</h1>
-    <select
-      class="sort-select"
-      [value]="currentSort()"
-      (change)="onSortChange($event)"
-      [attr.aria-label]="t('recipes.list.sortLabel')"
-    >
-      <option value="date-desc">{{ t('recipes.list.sort.dateDesc') }}</option>
-      <option value="date-asc">{{ t('recipes.list.sort.dateAsc') }}</option>
-      <option value="name-asc">{{ t('recipes.list.sort.nameAsc') }}</option>
-      <option value="name-desc">{{ t('recipes.list.sort.nameDesc') }}</option>
-    </select>
+    @if (assignment.assignMode()) {
+      <div class="assign-header">
+        <button class="btn-back" (click)="assignment.cancel()" [attr.aria-label]="t('recipes.list.back')">
+          <yn-icon name="arrow-left" [size]="20" />
+        </button>
+        <h1>{{ t('recipes.list.assignTitle') }}</h1>
+      </div>
+    } @else {
+      <h1>{{ t('recipes.list.title') }}</h1>
+      <a
+        class="btn-import"
+        data-testid="recipe-list-import"
+        [routerLink]="ROUTES.dashboard"
+        [queryParams]="{ openImport: 'true' }"
+        [attr.aria-label]="t('recipes.list.import')"
+      >
+        <yn-icon name="plus" [size]="18" />
+        <span>{{ t('recipes.list.import') }}</span>
+      </a>
+    }
+    <yn-sort-menu
+      [currentValue]="currentSort()"
+      [options]="sortOptions"
+      [ariaLabel]="t('recipes.list.sortLabel')"
+      (sortSelect)="onSortSelect($event)"
+    />
   </div>
 
   <div class="search-bar">
-    <input
-      type="search"
-      class="search-input"
-      [value]="searchQuery()"
-      (input)="onSearchInput($event)"
-      [placeholder]="t('recipes.list.search.placeholder')"
-      [attr.aria-label]="t('recipes.list.search.label')"
-    />
-    @if (searchQuery()) {
+    <div class="search-input-wrapper">
+      <input
+        type="search"
+        class="search-input"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        [placeholder]="t('recipes.list.search.placeholder')"
+        [attr.aria-label]="t('recipes.list.search.label')"
+      />
+      @if (isAiPowered()) {
+        <span class="search-ai-badge" data-testid="recipe-list-ai-badge">{{ t('recipes.list.search.aiBadge') }}</span>
+      }
+      @if (searchQuery()) {
+        <button class="search-clear" (click)="onSearchClear()" [attr.aria-label]="t('recipes.list.search.clear')">
+          <yn-icon name="x" [size]="18" />
+        </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="filter-toggle"
+      data-testid="recipe-list-filter-toggle"
+      (click)="toggleFilterPanel()"
+      [attr.aria-expanded]="filterPanelOpen()"
+      [attr.aria-label]="t('recipes.list.filter.toggle')"
+    >
+      {{ t('recipes.list.filter.toggle') }}
+      @if (filterActiveCount() > 0) {
+        <span class="filter-toggle-count">{{ filterActiveCount() }}</span>
+      }
+    </button>
+    @if (!assignment.assignMode()) {
       <button
-        class="search-clear"
-        (click)="onSearchClear()"
-        [attr.aria-label]="t('recipes.list.search.clear')"
+        type="button"
+        class="filter-toggle"
+        data-testid="recipe-list-multi-select-toggle"
+        [attr.aria-pressed]="multiSelect.multiSelectMode()"
+        (click)="multiSelect.toggleMode()"
       >
-        &times;
+        {{ multiSelect.multiSelectMode() ? t('recipes.list.multiSelect.exit') : t('recipes.list.multiSelect.enter') }}
       </button>
     }
   </div>
 
+  @if (filterPanelOpen()) {
+    <yn-filter-panel
+      [value]="filter()"
+      [availableTags]="availableTags()"
+      (valueChange)="onFilterChange($event)"
+      (closed)="filterPanelOpen.set(false)"
+    />
+  }
+
+  @if (isAiPowered() && !isLoading() && !serverError()) {
+    <yn-message-banner tone="success" [message]="t('recipes.list.search.aiHint')" />
+  }
+
   @if (serverError(); as error) {
-    <div class="error-banner" role="alert">{{ t(error) }}</div>
+    <yn-message-banner tone="error" [message]="error" />
   }
 
   @if (!isLoading() && recipes().length === 0 && !serverError()) {
-    @if (activeSearch()) {
-      <div class="empty-state">
-        <h2>{{ t('recipes.list.search.noResults') }}</h2>
-        <p>{{ t('recipes.list.search.noResultsMessage', { query: activeSearch() }) }}</p>
-      </div>
+    @if (activeSearch(); as query) {
+      <yn-empty-state title="recipes.list.search.noResults" message="recipes.list.search.noResultsMessage" [messageParams]="{ query }" />
     } @else {
-      <div class="empty-state">
-        <h2>{{ t('recipes.list.empty.title') }}</h2>
-        <p>{{ t('recipes.list.empty.message') }}</p>
-        <a routerLink="/dashboard" class="cta-button">
+      <yn-empty-state title="recipes.list.empty.title" message="recipes.list.empty.message">
+        <yn-button variant="primary" [routerLink]="ROUTES.dashboard">
           {{ t('recipes.list.empty.cta') }}
-        </a>
-      </div>
+        </yn-button>
+      </yn-empty-state>
     }
   }
 
   @if (recipes().length > 0) {
-    <div class="recipe-grid">
+    <div class="recipe-grid" ynStaggerNewItems>
       @for (recipe of recipes(); track recipe.identifier) {
-        <a class="recipe-card" [routerLink]="['/recipes', recipe.identifier]">
-          @if (recipe.imageUrl) {
-            <img [src]="recipe.imageUrl" [alt]="recipe.title" class="recipe-image" />
-          } @else {
-            <div class="recipe-image-placeholder"></div>
-          }
-          <div class="recipe-info">
-            <h3 class="recipe-title">{{ recipe.title }}</h3>
-            @if (recipe.description) {
-              <p class="recipe-description">{{ recipe.description }}</p>
-            }
-            <div class="recipe-meta">
-              @if (recipe.servings) {
-                <span class="meta-item">{{
-                  t('recipes.list.servings', { count: recipe.servings })
-                }}</span>
-              }
-              @if (recipe.prepTimeMinutes) {
-                <span class="meta-item">{{
-                  t('recipes.list.prepTime', { minutes: recipe.prepTimeMinutes })
-                }}</span>
-              }
-              @if (recipe.cookTimeMinutes) {
-                <span class="meta-item">{{
-                  t('recipes.list.cookTime', { minutes: recipe.cookTimeMinutes })
-                }}</span>
-              }
-              @if (recipe.difficulty) {
-                <span class="meta-item">{{ recipe.difficulty }}</span>
-              }
-            </div>
-          </div>
-        </a>
+        <yn-recipe-card
+          [recipe]="recipe"
+          [assignMode]="assignment.assignMode()"
+          [multiSelectMode]="multiSelect.multiSelectMode()"
+          [selected]="multiSelect.isSelected(recipe.identifier)"
+          (toggleFavorite)="onToggleFavorite($event)"
+          (assign)="assignment.assign($event)"
+          (toggleSelect)="multiSelect.toggleSelection($event)"
+        />
       }
     </div>
   }
 
-  <div #scrollSentinel class="scroll-sentinel"></div>
+  @if (multiSelect.multiSelectMode() && multiSelect.hasSelection() && !multiSelect.showPreviewDialog()) {
+    <button
+      type="button"
+      class="multi-select-fab"
+      data-testid="recipe-list-multi-select-fab"
+      [disabled]="multiSelect.isCreating()"
+      (click)="multiSelect.openPreview()"
+    >
+      {{ t('recipes.list.multiSelect.fab', { count: multiSelect.selectedCount() }) }}
+    </button>
+  }
+
+  @if (multiSelect.showPreviewDialog()) {
+    <yn-multi-recipe-preview-dialog
+      [recipes]="multiSelect.previewSelections()"
+      [isLoading]="multiSelect.isLoadingPreview()"
+      [isCreating]="multiSelect.isCreating()"
+      (servingsChanged)="multiSelect.changeServings($event.identifier, $event.servings)"
+      (confirmed)="multiSelect.confirmPreview()"
+      (cancelled)="multiSelect.cancelPreview()"
+    />
+  }
+
+  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" (loadMore)="onLoadMore()"></div>
 
   @if (isLoading()) {
-    <div class="loading">
-      <span class="spinner"></span>
-      <span>{{ t('recipes.list.loading') }}</span>
+    <div class="skeleton-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
     </div>
   }
 </div>

@@ -1,0 +1,131 @@
+{
+  "placeholder": {
+    "title": "Account Settings",
+    "message": "Account management features are coming soon."
+  },
+  "settings": {
+    "title": "Profile Settings",
+    "loading": "Loading profile…",
+    "retry": "Retry",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "none": "None",
+
+    "identity": "Identity",
+    "identityHint": "Your name and contact email.",
+    "displayName": "Display name",
+    "email": "Email",
+    "emailHint": "Email is managed by your sign-in provider.",
+
+    "languageUnits": "Language & Units",
+    "languageUnitsHint": "Adapt the UI to your language and measurement system.",
+    "preferredLanguage": "Preferred language",
+    "preferredUnitSystem": "Unit system",
+    "lang": {
+      "en": "English",
+      "de": "German"
+    },
+    "unitSystem": {
+      "metric": "Metric (g, ml, °C)",
+      "imperial": "Imperial (oz, fl oz, °F)"
+    },
+
+    "appearance": "Appearance",
+    "appearanceHint": "Pick a theme or follow your operating system.",
+    "theme": "Theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+
+    "cooking": "Cooking Preferences",
+    "cookingHint": "Defaults that personalise recipes and shopping lists.",
+    "household": "Household",
+    "defaultServings": "Default servings",
+    "dietary": "Dietary Preferences",
+    "dietaryType": "Dietary type",
+    "dietaryTypes": {
+      "omnivore": "Omnivore",
+      "vegetarian": "Vegetarian",
+      "vegan": "Vegan",
+      "pescatarian": "Pescatarian",
+      "flexitarian": "Flexitarian"
+    },
+    "restrictions": "Restrictions & allergies",
+    "restriction": {
+      "gluten-free": "Gluten-free",
+      "lactose-free": "Lactose-free",
+      "nut-allergy": "Nut allergy",
+      "egg-free": "Egg-free",
+      "soy-free": "Soy-free",
+      "shellfish-allergy": "Shellfish allergy",
+      "halal": "Halal",
+      "kosher": "Kosher"
+    },
+    "cookingEffort": "Cooking effort",
+    "cookingEffortOption": {
+      "quick-weekdays": "Quick weekdays",
+      "balanced": "Balanced",
+      "elaborate-weekends": "Elaborate weekends"
+    },
+    "weeklyGoals": "Weekly Goals",
+    "minVeggie": "Min. veggie meals",
+    "maxMeat": "Max. red-meat meals",
+
+    "voice": "Voice Assistant",
+    "voiceHint": "Read steps aloud and listen for voice commands in cook mode.",
+    "voiceEnabled": "Enable voice features",
+    "voiceSpeed": "Voice speed",
+    "voiceSpeedOption": {
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast"
+    },
+    "voiceAutoRead": "Auto-read steps in cook mode",
+
+    "notifications": "Notifications",
+    "notificationsHint": "How timers grab your attention.",
+    "timerHaptic": "Vibrate when a timer ends",
+    "timerSound": "Play a sound when a timer ends",
+
+    "errors": {
+      "saveFailed": "Failed to save profile.",
+      "loadFailed": "Failed to load profile."
+    }
+  },
+  "danger": {
+    "title": "Danger Zone",
+    "lead": "Irreversible operations on your account.",
+    "deleteAccount": "Delete account",
+    "deleteIntro": "Deleting your account is permanent. The following data will be erased immediately and cannot be recovered:",
+    "consequence": {
+      "recipes": "All saved and imported recipes, including favorites.",
+      "shoppingLists": "Every shopping list you created and your purchase history.",
+      "mealPlans": "Your weekly meal plans and cooking history.",
+      "profile": "Your profile, preferences, dietary settings, and activity log.",
+      "signIn": "Your sign-in account — you will be signed out and unable to log in again."
+    },
+    "confirmInstruction": "Type {{token}} to confirm",
+    "confirmAria": "Type the confirmation token",
+    "deleting": "Deleting…",
+    "retry": "Try again"
+  },
+  "activity": {
+    "title": "Activity",
+    "lead": "Everything you've imported, viewed, cooked, edited, and deleted — newest first.",
+    "loading": "Loading activity…",
+    "retry": "Try again",
+    "loadMore": "Load older",
+    "filterAria": "Filter activity by type",
+    "filter": {
+      "all": "All",
+      "imported": "Imported",
+      "viewed": "Viewed",
+      "cooked": "Cooked",
+      "edited": "Edited",
+      "deleted": "Deleted"
+    }
+  }
+}

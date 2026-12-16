@@ -1,23 +1,24 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record OwnerIdentifier
+public sealed record OwnerIdentifier : IValueObject<string>
 {
-    public const int MaxLength = 255;
+	public const int MaxLength = 255;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    private OwnerIdentifier(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .AndReturn();
-        Value = validated.Trim();
-    }
+	private OwnerIdentifier(string value)
+	{
+		string validated = Ensure.That(value)
+			.IsNotNullOrWhiteSpace()
+			.HasMaxLength(MaxLength)
+			.AndReturn();
+		Value = validated.Trim();
+	}
 
-    public static OwnerIdentifier From(string value) => new(value);
+	public static OwnerIdentifier From(string value) => new(value);
 
-    public override string ToString() => Value;
+	public static implicit operator string(OwnerIdentifier obj) => obj.Value;
 }

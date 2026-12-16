@@ -1,23 +1,24 @@
 @use 'banners';
 @use 'buttons';
-@use 'forms';
+@use 'breakpoints' as bp;
+@use 'glass';
 
 .streaming-status {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  font-size: 0.875rem;
+  gap: var(--yn-space-3);
+  margin-top: var(--yn-space-5);
+  font-size: var(--yn-text-base);
   color: var(--yn-text-muted);
 }
 
 .streaming-preview {
-  margin-top: 0.75rem;
-  padding: 1rem;
-  border-radius: 8px;
+  margin-top: var(--yn-space-4);
+  padding: var(--yn-space-5);
+  border-radius: var(--yn-radius-button);
   background: var(--yn-background-subtle);
   border: 1px solid var(--yn-border-light);
-  font-size: 0.75rem;
+  font-size: var(--yn-text-sm);
   color: var(--yn-text-muted);
   max-height: 200px;
   overflow-y: auto;
@@ -26,171 +27,339 @@
 }
 
 .dashboard-container {
-  max-width: 1200px;
+  max-width: 860px;
+  min-width: 320px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: var(--yn-space-6) var(--yn-space-5);
 
-  h1 {
-    margin: 0 0 0.5rem;
-    font-size: 1.5rem;
-    font-weight: 600;
+  > h1 {
+    margin: 0 0 var(--yn-space-1);
+    font-size: var(--yn-text-4xl);
+    font-weight: var(--yn-font-bold);
+    color: var(--yn-text);
   }
 
   > p {
+    margin: 0 0 var(--yn-space-6);
     color: var(--yn-text-muted);
-    font-size: 1rem;
+    font-size: var(--yn-text-md);
+  }
+}
+
+.cookable-shortcut {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-4);
+  padding: var(--yn-space-4) var(--yn-space-5);
+  margin-bottom: var(--yn-space-6);
+  border: 1px solid var(--yn-glass-border);
+  border-radius: var(--yn-radius-card);
+  background: var(--yn-glass-bg);
+  backdrop-filter: blur(var(--yn-glass-blur));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur));
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform var(--yn-duration-fast) var(--yn-ease-spring),
+    border-color var(--yn-duration-fast) var(--yn-ease-glass);
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: var(--yn-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+.cookable-shortcut-icon {
+  color: var(--yn-primary);
+  flex-shrink: 0;
+}
+
+.cookable-shortcut-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yn-space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.cookable-shortcut-title {
+  font-size: var(--yn-text-lg);
+  font-weight: var(--yn-font-semibold);
+  color: var(--yn-text);
+}
+
+.cookable-shortcut-subtitle {
+  font-size: var(--yn-text-sm);
+  color: var(--yn-text-muted);
+}
+
+.cookable-shortcut-chevron {
+  color: var(--yn-text-light);
+  flex-shrink: 0;
+}
+
+// ── Shared section card styles ──
+%section-card {
+  @include glass.glass-surface(1);
+  padding: var(--yn-card-padding-sm);
+  border-radius: var(--yn-radius-card-lg);
+
+  h2 {
+    margin: 0 0 var(--yn-space-1);
+    font-size: var(--yn-text-xl);
+    font-weight: var(--yn-font-bold);
+    color: var(--yn-text);
+  }
+
+  .subtitle {
+    margin: 0 0 var(--yn-space-6);
+    color: var(--yn-text-muted);
+    font-size: var(--yn-text-base);
+    line-height: var(--yn-leading-snug);
   }
 }
 
 .url-import {
-  margin-top: 2rem;
-  padding: 2rem;
-  border-radius: 12px;
-  background: var(--yn-surface);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
-
-  h2 {
-    margin: 0 0 0.25rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  .subtitle {
-    margin: 0 0 1.5rem;
-    color: var(--yn-text-muted);
-    font-size: 0.875rem;
-  }
+  @extend %section-card;
+  margin-bottom: var(--yn-space-4);
+  animation: yn-slide-in-up var(--yn-duration-normal) var(--yn-ease-glass) both;
 }
 
 .photo-import {
-  margin-top: 1.5rem;
-  padding: 2rem;
-  border-radius: 12px;
-  background: var(--yn-surface);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
-
-  h2 {
-    margin: 0 0 0.25rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  .subtitle {
-    margin: 0 0 1.5rem;
-    color: var(--yn-text-muted);
-    font-size: 0.875rem;
-  }
+  @extend %section-card;
+  margin-bottom: var(--yn-space-4);
+  animation: yn-slide-in-up var(--yn-duration-normal) var(--yn-ease-glass) 100ms both;
 
   .hint {
-    margin: 0.5rem 0 0;
-    font-size: 0.75rem;
+    margin: var(--yn-space-4) 0 0;
+    font-size: var(--yn-text-sm);
     color: var(--yn-text-light);
   }
 }
 
-.photo-upload-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border: 2px dashed var(--yn-primary);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--yn-primary);
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover:not(.disabled) {
-    background-color: var(--yn-primary-light);
-  }
-
-  &.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
 .manual-create {
-  margin-top: 1.5rem;
-  padding: 2rem;
-  border-radius: 12px;
-  background: var(--yn-surface);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  @extend %section-card;
+  margin-bottom: var(--yn-space-4);
+  animation: yn-slide-in-up var(--yn-duration-normal) var(--yn-ease-glass) 200ms both;
+}
 
-  h2 {
-    margin: 0 0 0.25rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  .subtitle {
-    margin: 0 0 1.5rem;
-    color: var(--yn-text-muted);
-    font-size: 0.875rem;
+@media (prefers-reduced-motion: reduce) {
+  .url-import,
+  .photo-import,
+  .manual-create {
+    animation: none;
   }
 }
 
-.create-btn {
-  padding: 0.75rem 1.5rem;
-  border: 2px dashed var(--yn-primary);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--yn-primary);
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--yn-primary-light);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+.photo-import label.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .import-row {
   display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--yn-space-4);
 }
 
 .form-field {
   flex: 1;
-
-  input {
-    padding: 0.75rem 1rem;
-    border-radius: 8px;
-    font-size: 1rem;
-  }
+  min-width: 0;
 
   .field-error {
-    font-size: 0.8125rem;
+    font-size: var(--yn-text-sm);
   }
 }
 
-button[type='submit'] {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  background: var(--yn-primary);
-  color: var(--yn-surface);
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  &:hover:not(:disabled) {
-    background: var(--yn-primary-hover);
+@include bp.respond-to('md') {
+  .dashboard-container {
+    max-width: 860px;
+    padding: var(--yn-space-8) var(--yn-space-7);
   }
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  %section-card {
+    padding: var(--yn-space-8);
+  }
+
+  .import-row {
+    flex-direction: row;
+    align-items: flex-start;
+
+    yn-submit-button {
+      flex-shrink: 0;
+      width: auto;
+      min-width: 10rem;
+    }
+  }
+}
+
+// ── Suggestions Section ──
+.suggestions-section {
+  margin-bottom: var(--yn-space-6);
+
+  h2 {
+    margin: 0 0 var(--yn-space-4);
+    font-size: var(--yn-text-xl);
+    font-weight: var(--yn-font-semibold);
+    color: var(--yn-text);
+  }
+}
+
+.suggestions-scroll {
+  display: flex;
+  gap: var(--yn-space-5);
+  overflow-x: auto;
+  padding-bottom: var(--yn-space-3);
+  scroll-snap-type: x mandatory;
+
+  > * {
+    scroll-snap-align: start;
+  }
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--yn-border);
+    border-radius: var(--yn-radius-full);
+  }
+}
+
+// ── Suggestions Skeleton ──
+.suggestions-skeleton {
+  display: flex;
+  gap: var(--yn-space-5);
+  margin-bottom: var(--yn-space-6);
+}
+
+.skeleton-card {
+  min-width: 200px;
+  height: 180px;
+  border-radius: var(--yn-radius-card);
+  background: linear-gradient(90deg, var(--yn-glass-bg) 25%, var(--yn-glass-bg-elevated) 50%, var(--yn-glass-bg) 75%);
+  background-size: 200% 100%;
+  animation: yn-shimmer 1.5s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: var(--yn-glass-bg);
+  }
+}
+
+// .import-section / .import-toggle / .import-content moved to
+// integrations/recipes/import-panel/import-panel.component.scss after the
+// component extraction — Angular's view-encapsulation kept them from
+// reaching the new component's template.
+
+// ── Extraction Progress (US-261) ──
+.extraction-progress {
+  margin-top: var(--yn-space-5);
+  animation: yn-fade-in var(--yn-duration-normal) var(--yn-ease-glass) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.progress-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-3);
+  margin-bottom: var(--yn-space-4);
+}
+
+.progress-text {
+  font-size: var(--yn-text-base);
+  color: var(--yn-primary);
+  font-weight: var(--yn-font-medium);
+}
+
+.extraction-card {
+  @include glass.glass-surface(1);
+  padding: var(--yn-space-5);
+  border-radius: var(--yn-radius-card);
+  max-height: 240px;
+  overflow-y: auto;
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.extraction-content {
+  font-size: var(--yn-text-sm);
+  color: var(--yn-text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: var(--yn-leading-relaxed);
+  font-family: var(--yn-font-mono);
+}
+
+// ── Save Success (US-261) ──
+.save-success {
+  text-align: center;
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
+
+  .success-banner {
+    margin-bottom: var(--yn-space-4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.import-another {
+  margin: 0 auto;
+}
+
+// ── Enhanced URL input (US-261) ──
+.import-content .url-import {
+  .form-field input {
+    padding: var(--yn-space-4) var(--yn-space-5);
+    font-size: var(--yn-text-md);
+    border-radius: var(--yn-radius-card);
+    background: var(--yn-glass-bg);
+    backdrop-filter: blur(var(--yn-glass-blur));
+    -webkit-backdrop-filter: blur(var(--yn-glass-blur));
+    border: 1px solid var(--yn-glass-border);
+    transition:
+      border-color var(--yn-duration-fast) var(--yn-ease-glass),
+      box-shadow var(--yn-duration-fast) var(--yn-ease-glass);
+
+    &:focus {
+      border-color: var(--yn-primary);
+      box-shadow:
+        var(--yn-ring-primary),
+        0 0 20px var(--yn-ambient-orb-1);
+    }
+  }
+}
+
+// ── Photo import actions (US-250) ──
+.photo-import-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yn-space-3);
+
+  @media (min-width: 480px) {
+    flex-direction: row;
+
+    > * {
+      flex: 1;
+    }
   }
 }

@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, Subject, throwError } from 'rxjs';
 import { ResendVerificationComponent } from './resend-verification.component';
-import { AuthApiService } from '@yumney/shared/api-client';
+import { AuthApiService } from '@yumney/shared/api-auth';
+import { setupTranslocoTesting } from '@yumney/shared/models';
 
 const en = {
   auth: {
@@ -40,16 +40,7 @@ describe('ResendVerificationComponent', () => {
     authApiMock = { resendVerificationEmail: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [
-        ResendVerificationComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: {
-            availableLangs: ['en'],
-            defaultLang: 'en',
-          },
-        }),
-      ],
+      imports: [ResendVerificationComponent, setupTranslocoTesting(en)],
       providers: [provideRouter([]), { provide: AuthApiService, useValue: authApiMock }],
     }).compileComponents();
 
@@ -88,19 +79,6 @@ describe('ResendVerificationComponent', () => {
     });
   });
 
-  describe('hasError helper', () => {
-    it('should return false when control is not touched', () => {
-      component.form.controls.email.setValue('');
-      expect(component.hasError('email', 'required')).toBe(false);
-    });
-
-    it('should return true when control is touched and has error', () => {
-      component.form.controls.email.setValue('');
-      component.form.controls.email.markAsTouched();
-      expect(component.hasError('email', 'required')).toBe(true);
-    });
-  });
-
   describe('submission flow', () => {
     it('should not submit when form is invalid', () => {
       component.onSubmit();
@@ -127,9 +105,7 @@ describe('ResendVerificationComponent', () => {
 
     it('should clear serverError on new submission', fakeAsync(() => {
       component.form.controls.email.setValue('test@example.com');
-      authApiMock.resendVerificationEmail.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 500 })),
-      );
+      authApiMock.resendVerificationEmail.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
       component.onSubmit();
       tick();
@@ -152,9 +128,7 @@ describe('ResendVerificationComponent', () => {
 
     it('should set serverError for 503 service unavailable', fakeAsync(() => {
       component.form.controls.email.setValue('test@example.com');
-      authApiMock.resendVerificationEmail.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 503 })),
-      );
+      authApiMock.resendVerificationEmail.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
 
       component.onSubmit();
       tick();
@@ -164,9 +138,7 @@ describe('ResendVerificationComponent', () => {
 
     it('should set generic serverError for other errors', fakeAsync(() => {
       component.form.controls.email.setValue('test@example.com');
-      authApiMock.resendVerificationEmail.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 500 })),
-      );
+      authApiMock.resendVerificationEmail.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
       component.onSubmit();
       tick();

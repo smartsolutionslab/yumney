@@ -1,42 +1,118 @@
+// ==========================================================================
+// Yumney Design Tokens — Color System
+// ==========================================================================
+// All non-color tokens (typography, spacing, radii, shadows, z-index)
+// live in their own partials and are imported via _index.scss.
+
 :root {
+  // ---------------------------------------------------------------------------
   // Brand
-  --yn-primary: #f97316;
-  --yn-primary-hover: #ea580c;
+  // ---------------------------------------------------------------------------
+  // #c2410c = orange-700; gives 4.66:1 contrast against white text,
+  // clearing the WCAG 2.1 AA threshold of 4.5:1. The previous value
+  // (#f97316, orange-500) only reached 2.93:1 — see #443.
+  --yn-primary: #c2410c;
+  --yn-primary-hover: #9a3412;
   --yn-primary-light: #fff7ed;
   --yn-primary-light-end: #fed7aa;
 
-  // Danger
+  // ---------------------------------------------------------------------------
+  // Status
+  // ---------------------------------------------------------------------------
   --yn-danger: #dc2626;
   --yn-danger-light: #fef2f2;
   --yn-danger-border: #fca5a5;
 
-  // Success
   --yn-success: #059669;
-  --yn-success-light: #f0fdf4;
+  --yn-success-light: #ecfdf5;
 
-  // Link
-  --yn-link: #4a90d9;
-  --yn-link-hover: #357abd;
+  --yn-warning: #d97706;
+  --yn-warning-light: #fffbeb;
 
+  --yn-info: #0284c7;
+  --yn-info-light: #f0f9ff;
+
+  // ---------------------------------------------------------------------------
   // Text
-  --yn-text: #333;
-  --yn-text-secondary: #555;
-  --yn-text-muted: #666;
-  --yn-text-light: #888;
-  --yn-text-placeholder: #9ca3af;
-  --yn-text-body: #374151;
+  // ---------------------------------------------------------------------------
+  --yn-text: #1a2e1a;
+  --yn-text-secondary: #2d4a2d;
+  --yn-text-muted: #4a6b4a;
+  --yn-text-light: #6b8a6b;
+  --yn-text-placeholder: #8aaa8a;
+  --yn-text-body: #2d4a2d;
+  --yn-text-inverse: #ffffff;
 
-  // Surface
-  --yn-surface: #fff;
-  --yn-background: #f5f5f5;
-  --yn-background-subtle: #f9fafb;
-  --yn-background-hover: #f3f4f6;
+  // ---------------------------------------------------------------------------
+  // Links
+  // ---------------------------------------------------------------------------
+  --yn-link: #e05a1a;
+  --yn-link-hover: #c2410c;
 
+  // ---------------------------------------------------------------------------
+  // Accent (secondary brand color)
+  // ---------------------------------------------------------------------------
+  --yn-accent: #059669;
+  --yn-accent-light: #ecfdf5;
+
+  // ---------------------------------------------------------------------------
+  // Surface & Background
+  // ---------------------------------------------------------------------------
+  --yn-surface: #f0f8f0;
+  --yn-surface-elevated: #ffffff;
+  --yn-background: #dcedc8;
+  --yn-background-subtle: #e8f5e9;
+  --yn-background-hover: #c8e6c9;
+  --yn-overlay: rgb(0 0 0 / 50%);
+
+  // ---------------------------------------------------------------------------
   // Border
-  --yn-border: #d1d5db;
-  --yn-border-light: #f3f4f6;
-  --yn-border-medium: #e5e7eb;
+  // ---------------------------------------------------------------------------
+  --yn-border: #a5d6a7;
+  --yn-border-light: #e8f5e9;
+  --yn-border-medium: #c8e6c9;
+  --yn-border-strong: #81c784;
 
-  // Spinner
+  // ---------------------------------------------------------------------------
+  // Component-specific
+  // ---------------------------------------------------------------------------
   --yn-spinner-track: rgb(249 115 22 / 30%);
+
+  // ---------------------------------------------------------------------------
+  // Glass (Glassmorphism / Liquid Glass)
+  // ---------------------------------------------------------------------------
+  --yn-glass-bg: rgb(255 255 255 / 10%);
+  --yn-glass-bg-elevated: rgb(255 255 255 / 15%);
+  --yn-glass-bg-strong: rgb(255 255 255 / 20%);
+  --yn-glass-border: rgb(255 255 255 / 25%);
+  --yn-glass-border-subtle: rgb(255 255 255 / 15%);
+  --yn-glass-blur-soft: 8px;
+  --yn-glass-blur: 12px;
+  --yn-glass-blur-strong: 20px;
+  --yn-glass-translucency: 0.1; // variable 0.1–0.8
+
+  // ---------------------------------------------------------------------------
+  // Elevation (shadow + blur depth levels)
+  // ---------------------------------------------------------------------------
+  --yn-elevation-0: none;
+  --yn-elevation-1: 0 1px 3px rgb(0 0 0 / 6%), 0 2px 8px rgb(0 0 0 / 4%);
+  --yn-elevation-2: 0 2px 8px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 6%);
+  --yn-elevation-3: 0 4px 16px rgb(0 0 0 / 12%), 0 12px 32px rgb(0 0 0 / 8%);
+
+  // ---------------------------------------------------------------------------
+  // Motion
+  // ---------------------------------------------------------------------------
+  --yn-duration-fast: 150ms;
+  --yn-duration-normal: 300ms;
+  --yn-duration-slow: 500ms;
+  --yn-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --yn-ease-glass: cubic-bezier(0.4, 0, 0.2, 1);
+  --yn-ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  // ---------------------------------------------------------------------------
+  // Ambient (gradient orbs behind glass)
+  // ---------------------------------------------------------------------------
+  --yn-ambient-orb-1: rgb(249 115 22 / 15%);
+  --yn-ambient-orb-2: rgb(5 150 105 / 12%);
+  --yn-ambient-orb-3: rgb(2 132 199 / 10%);
 }

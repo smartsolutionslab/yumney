@@ -1,13 +1,24 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { HeaderComponent } from '@yumney/ui';
-import { OfflineIndicatorComponent } from './layout/offline-indicator/offline-indicator.component';
+import { Component, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
+import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
+import { AppLayoutComponent, CommandFabComponent, ToastHostComponent } from '@yumney/ui';
+import { OfflineIndicatorComponent } from './layout/offline-indicator';
+import { filter } from 'rxjs';
 
 @Component({
-  imports: [RouterModule, HeaderComponent, OfflineIndicatorComponent],
+  imports: [AppLayoutComponent, CommandFabComponent, OfflineIndicatorComponent, ToastHostComponent],
   selector: 'yn-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App implements OnInit {
+  private readonly swUpdate = inject(SwUpdate);
+
+  ngOnInit(): void {
+    if (!this.swUpdate.isEnabled) return;
+
+    this.swUpdate.versionUpdates
+      .pipe(filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'))
+      .subscribe(() => document.location.reload());
+  }
+}

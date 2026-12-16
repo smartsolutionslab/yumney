@@ -67,6 +67,34 @@
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "remove": "Entfernen"
+    },
+    "activity": {
+      "empty": "Noch keine Aktivität — leg los!",
+      "deletedRecipe": "Gelöschtes Rezept",
+      "type": {
+        "recipe_imported": "Importiert",
+        "recipe_viewed": "Angesehen",
+        "recipe_cooked": "Gekocht",
+        "recipe_edited": "Bearbeitet",
+        "recipe_deleted": "Gelöscht",
+        "shopping_list_created": "Einkaufsliste erstellt"
+      },
+      "relative": {
+        "justNow": "Gerade eben",
+        "minutes": "Vor {{value}} Min.",
+        "hours": "Vor {{value}} Std.",
+        "days": "Vor {{value}} Tag(en)",
+        "weeks": "Vor {{value}} Woche(n)"
+      }
+    },
+    "rating": {
+      "label": "Bewertung",
+      "value": "Mit {{value}} von 5 bewerten"
+    },
+    "unitToggle": {
+      "label": "Einheitensystem",
+      "metric": "Metrisch",
+      "imperial": "Imperial"
     }
   },
   "layout": {
@@ -74,132 +102,33 @@
       "greeting": "Hallo, {{name}}",
       "logout": "Abmelden",
       "login": "Anmelden",
+      "recipes": "Rezepte",
       "myRecipes": "Meine Rezepte",
+      "cookable": "Was kann ich kochen?",
       "shoppingLists": "Einkaufslisten",
+      "pantry": "Vorratskammer",
+      "mealPlanner": "Essensplaner",
       "navigation": "Hauptnavigation",
+      "settings": "Einstellungen",
       "switchLanguage": "Sprache wechseln",
-      "languageDe": "DE",
-      "languageEn": "EN"
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Rezept-Chat öffnen",
+      "switchToDark": "Zu dunklem Modus wechseln",
+      "switchToLight": "Zu hellem Modus wechseln"
     },
     "offlineIndicator": {
       "offline": "Du bist offline. Einige Funktionen sind nicht verfügbar.",
       "backOnline": "Du bist wieder online."
     }
   },
-  "recipes": {
-    "list": {
-      "title": "Meine Rezepte",
-      "sortLabel": "Rezepte sortieren",
-      "sort": {
-        "dateDesc": "Neueste zuerst",
-        "dateAsc": "Älteste zuerst",
-        "nameAsc": "Name A-Z",
-        "nameDesc": "Name Z-A"
-      },
-      "servings": "{{count}} Portionen",
-      "prepTime": "Vorbereitung {{minutes}} Min.",
-      "cookTime": "Kochen {{minutes}} Min.",
-      "loading": "Rezepte werden geladen...",
-      "empty": {
-        "title": "Noch keine Rezepte",
-        "message": "Importiere dein erstes Rezept von einer beliebigen Website oder erstelle eines von Grund auf.",
-        "cta": "Rezept importieren"
-      },
-      "search": {
-        "placeholder": "Rezepte suchen...",
-        "label": "Rezepte suchen",
-        "noResults": "Keine Rezepte gefunden",
-        "noResultsMessage": "Keine Rezepte für \"{{query}}\" gefunden. Versuche einen anderen Suchbegriff."
-      },
-      "errors": {
-        "generic": "Rezepte konnten nicht geladen werden. Bitte versuche es später erneut."
-      }
-    },
-    "edit": {
-      "title": "Rezept bearbeiten",
-      "back": "Zurück zum Rezept",
-      "loading": "Rezept wird geladen...",
-      "success": "Rezept \"{{title}}\" erfolgreich aktualisiert!",
-      "errors": {
-        "notFound": "Rezept nicht gefunden.",
-        "generic": "Rezept konnte nicht aktualisiert werden. Bitte versuche es später erneut."
-      }
-    },
-    "detail": {
-      "back": "Zurück zu Rezepten",
-      "servings": "{{count}} Portionen",
-      "prepTime": "Vorbereitung",
-      "cookTime": "Kochen",
-      "totalTime": "Gesamt",
-      "minutes": "{{minutes}} Min.",
-      "difficulty": "Schwierigkeit",
-      "ingredients": "Zutaten",
-      "steps": "Schritte",
-      "sourceUrl": "Originalrezept",
-      "actions": {
-        "edit": "Bearbeiten",
-        "delete": "Löschen",
-        "shoppingList": "Einkaufsliste"
-      },
-      "loading": "Rezept wird geladen...",
-      "notFound": "Rezept nicht gefunden.",
-      "delete": {
-        "confirm": "Möchtest du \"{{title}}\" wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
-        "deleting": "Wird gelöscht...",
-        "success": "Rezept erfolgreich gelöscht.",
-        "errors": {
-          "notFound": "Rezept nicht gefunden.",
-          "generic": "Rezept konnte nicht gelöscht werden. Bitte versuche es später erneut."
-        }
-      },
-      "resetServings": "Zurücksetzen",
-      "errors": {
-        "generic": "Rezept konnte nicht geladen werden. Bitte versuche es später erneut."
-      }
-    }
-  },
-  "shopping": {
-    "list": {
-      "title": "Einkaufslisten",
-      "loading": "Einkaufslisten werden geladen...",
-      "itemCount": "{{count}} Artikel",
-      "empty": {
-        "title": "Noch keine Einkaufslisten",
-        "message": "Erstelle eine Einkaufsliste aus einem Rezept, um loszulegen."
-      },
-      "errors": {
-        "generic": "Einkaufslisten konnten nicht geladen werden. Bitte versuche es später erneut."
-      }
-    },
-    "create": {
-      "title": "Einkaufsliste erstellen",
-      "back": "Zurück zum Rezept",
-      "listTitle": "Listenname",
-      "ingredients": "Zutaten",
-      "selectAll": "Alle auswählen",
-      "deselectAll": "Alle abwählen",
-      "submit": "Einkaufsliste erstellen",
-      "creating": "Wird erstellt...",
-      "loading": "Rezept wird geladen...",
-      "errors": {
-        "recipeNotFound": "Rezept nicht gefunden.",
-        "generic": "Rezept konnte nicht geladen werden. Bitte versuche es später erneut.",
-        "createFailed": "Einkaufsliste konnte nicht erstellt werden. Bitte versuche es erneut."
-      }
-    },
-    "detail": {
-      "back": "Zurück zu Einkaufslisten",
-      "loading": "Einkaufsliste wird geladen...",
-      "viewRecipe": "Rezept anzeigen",
-      "errors": {
-        "notFound": "Einkaufsliste nicht gefunden.",
-        "generic": "Einkaufsliste konnte nicht geladen werden. Bitte versuche es später erneut."
-      }
-    }
-  },
   "dashboard": {
     "title": "Dashboard",
     "welcome": "Willkommen bei Yumney!",
+    "cookable": {
+      "title": "Was kann ich gerade kochen?",
+      "subtitle": "Rezepte, für die du alle (oder fast alle) Zutaten hast."
+    },
     "import": {
       "title": "Rezept importieren",
       "subtitle": "Füge eine URL von einer beliebigen Rezept-Website ein",
@@ -216,14 +145,17 @@
         "timeout": "Die Extraktion hat zu lange gedauert. Bitte versuche es erneut.",
         "noRecipe": "Auf dieser Seite wurde kein Rezept gefunden.",
         "generic": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut."
-      }
+      },
+      "sectionTitle": "Rezept importieren oder erstellen"
     },
     "photoImport": {
       "title": "Aus Fotos importieren",
       "subtitle": "Lade Fotos eines Rezepts aus einem Kochbuch oder handgeschriebene Notizen hoch",
       "submit": "Fotos hochladen",
       "extracting": "Rezept wird extrahiert...",
-      "hint": "JPG, PNG oder WebP. Bis zu 10 Bilder, max. 10 MB pro Bild."
+      "hint": "JPG, PNG oder WebP. Bis zu 10 Bilder, max. 10 MB pro Bild.",
+      "scanRecipe": "Mit Kamera scannen",
+      "scanIngredients": "Zutaten scannen"
     },
     "create": {
       "title": "Rezept erstellen",
@@ -237,16 +169,23 @@
       "errors": {
         "duplicate": "Dieses Rezept wurde bereits importiert.",
         "generic": "Rezept konnte nicht gespeichert werden. Bitte versuche es erneut."
-      }
+      },
+      "importAnother": "Weiteres Rezept importieren"
     },
     "preview": {
       "title": "Extrahiertes Rezept überprüfen",
       "recipeTitle": "Titel",
       "description": "Beschreibung",
       "servings": "Portionen",
-      "prepTime": "Vorbereitungszeit (Min.)",
-      "cookTime": "Kochzeit (Min.)",
+      "prepTime": "Vorbereitungszeit",
+      "cookTime": "Kochzeit",
       "difficulty": "Schwierigkeit",
+      "difficultyPlaceholder": "Schwierigkeit wählen",
+      "difficultyOption": {
+        "easy": "Einfach",
+        "medium": "Mittel",
+        "hard": "Schwer"
+      },
       "ingredients": "Zutaten",
       "ingredientName": "Zutat",
       "amount": "Menge",
@@ -262,7 +201,284 @@
         "titleMaxLength": "Titel darf maximal 200 Zeichen lang sein.",
         "ingredientNameRequired": "Zutatname ist erforderlich.",
         "stepDescriptionRequired": "Schrittbeschreibung ist erforderlich."
+      },
+      "clearUnit": "Einheit l�schen"
+    },
+    "suggestions": {
+      "title": "Vorschläge für dich",
+      "prepTime": "{{minutes}} Min."
+    },
+    "quickActions": {
+      "breakfast_ideas": "Frühstücksideen",
+      "quick_meals": "Schnelle Gerichte",
+      "lunch_recipes": "Mittagsrezepte",
+      "whats_for_dinner": "Was gibt es zum Abendessen?",
+      "30_min_recipes": "30-Min-Rezepte",
+      "snack_ideas": "Snack-Ideen",
+      "meal_prep": "Meal Prep",
+      "try_something_new": "Etwas Neues probieren",
+      "cook_now": "Jetzt kochen",
+      "add_to_shopping_list": "Zur Einkaufsliste"
+    },
+    "recentActivity": {
+      "title": "Letzte Aktivität",
+      "empty": "Noch keine Aktivität. Importiere dein erstes Rezept!",
+      "unknownRecipe": "Unbekanntes Rezept",
+      "types": {
+        "recipe_imported": "Rezept importiert",
+        "recipe_viewed": "Rezept angesehen",
+        "recipe_edited": "Rezept bearbeitet",
+        "recipe_deleted": "Rezept gelöscht",
+        "shopping_list_created": "Einkaufsliste erstellt"
       }
+    },
+    "share": {
+      "toastTitle": "Rezept geteilt",
+      "dismiss": "Schließen",
+      "noUrlFound": "Keine Rezept-URL im geteilten Text gefunden."
+    },
+    "scanner": {
+      "foundIngredients": "{{count}} Zutaten erkannt",
+      "dismiss": "Schließen"
+    }
+  },
+  "units": {
+    "group": {
+      "volume": "Volumen",
+      "weight": "Gewicht",
+      "count": "St�ck & Sonstiges"
+    },
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "tsp": "TL",
+    "tbsp": "EL",
+    "cup": "Tasse",
+    "flOz": "fl oz",
+    "g": "g",
+    "kg": "kg",
+    "oz": "oz",
+    "lb": "lb",
+    "piece": "St�ck",
+    "slice": "Scheibe",
+    "pinch": "Prise",
+    "bunch": "Bund",
+    "clove": "Zehe",
+    "can": "Dose",
+    "pack": "Packung",
+    "handful": "Handvoll",
+    "dash": "Spritzer",
+    "drop": "Tropfen",
+    "sprig": "Zweig",
+    "stalk": "Stange",
+    "sheet": "Blatt"
+  },
+  "camera": {
+    "capture": "Aufnehmen",
+    "cancel": "Abbrechen",
+    "done": "Fertig ({{count}})",
+    "deletePhoto": "Foto löschen",
+    "useGallery": "Galerie verwenden",
+    "flipCamera": "Kamera wechseln",
+    "guideHint": "Rezept im Rahmen zentrieren",
+    "errors": {
+      "notSupported": "Kamera wird auf diesem Gerät nicht unterstützt",
+      "permissionDenied": "Kamera-Zugriff verweigert",
+      "captureFailed": "Foto konnte nicht aufgenommen werden"
+    }
+  },
+  "scanner": {
+    "scan": "Scannen",
+    "cancel": "Abbrechen",
+    "removeIngredient": "Zutat entfernen",
+    "flipCamera": "Kamera wechseln",
+    "useIngredients": "{{count}} Zutaten verwenden",
+    "errors": {
+      "notSupported": "Kamera wird auf diesem Gerät nicht unterstützt",
+      "permissionDenied": "Kamera-Zugriff verweigert",
+      "captureFailed": "Bild konnte nicht aufgenommen werden",
+      "recognitionFailed": "Zutaten konnten nicht erkannt werden. Bitte erneut versuchen.",
+      "nothingDetected": "Keine Zutaten erkannt. Bessere Beleuchtung oder näher rangehen."
+    }
+  },
+  "chat": {
+    "title": "Rezept-Chat",
+    "welcome": "Frag mich alles über Rezepte — was du heute kochen sollst, Ernährungsalternativen, Zutatenersatz und mehr.",
+    "examples": {
+      "1": "Was kann ich aus Hähnchen und Reis machen?",
+      "2": "Zeig mir vegetarische Gerichte unter 30 Minuten",
+      "3": "Ich habe Eier und Mehl — welche Kekse kann ich backen?"
+    },
+    "placeholder": "Frag nach Rezepten…",
+    "inputLabel": "Chat-Eingabe",
+    "send": "Senden",
+    "close": "Chat schließen",
+    "clear": "Löschen",
+    "clearHistory": "Verlauf löschen",
+    "errors": {
+      "offline": "Chat benötigt eine Internetverbindung.",
+      "failed": "Chat-Dienst nicht erreichbar. Bitte erneut versuchen.",
+      "noSpeech": "Habe nichts gehört. Erneut probieren?"
+    },
+    "actions": {
+      "navigate": "Öffnen",
+      "openShopping": "Einkaufsliste öffnen",
+      "openMealPlanner": "Wochenplan öffnen",
+      "openRecipes": "Rezepte öffnen",
+      "openSettings": "Einstellungen öffnen",
+      "openRecipe": "Rezept öffnen",
+      "startCooking": "Kochen starten"
+    },
+    "mic": {
+      "start": "Sprachsteuerung starten",
+      "stop": "Sprachsteuerung stoppen",
+      "listening": "Höre zu..."
+    },
+    "tts": {
+      "mute": "Sprachausgabe stummschalten",
+      "unmute": "Sprachausgabe einschalten",
+      "replay": "Letzte Antwort erneut vorlesen"
+    }
+  },
+  "commandBar": {
+    "toggle": "Kommandoleiste öffnen",
+    "hints": {
+      "default": "Frag mich alles, füge eine Rezept-URL ein oder sag mir, was du kochen willst...",
+      "dashboard": "Frag mich alles, füge eine Rezept-URL ein oder sag mir, was du kochen willst...",
+      "recipes": "Rezepte suchen, nach Kategorie filtern oder Vorschläge erhalten...",
+      "shopping": "Artikel hinzufügen, Einkaufsliste ansehen oder Einkauf verwalten...",
+      "mealPlanner": "Mahlzeiten planen, Tage tauschen, Rezepte für die Woche vorschlagen...",
+      "account": "Einstellungen, Ernährungsprofil oder Haushaltsgröße anpassen..."
+    }
+  },
+  "mealPlanner": {
+    "previousWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "loading": "Essensplan wird geladen...",
+    "servings": "Portionen",
+    "clearSlot": "Slot leeren",
+    "addMeal": "Mahlzeit für {{day}} hinzufügen",
+    "retry": "Erneut versuchen",
+    "generateShoppingList": "Einkaufsliste erstellen",
+    "generatingList": "Wird erstellt...",
+    "itemsAdded": "{{count}} Artikel hinzugefügt",
+    "staplesSkipped": "{{count}} Grundzutaten übersprungen",
+    "errors": {
+      "loadFailed": "Essensplan konnte nicht geladen werden.",
+      "clearFailed": "Slot konnte nicht geleert werden.",
+      "generateFailed": "Einkaufsliste konnte nicht erstellt werden.",
+      "assignFailed": "Rezept konnte nicht zum Essensplan hinzugefügt werden."
+    },
+    "history": {
+      "open": "Essens-Verlauf durchsuchen",
+      "back": "Zurück zum Essensplaner",
+      "title": "Essens-Verlauf",
+      "pastWeek": "Vergangene Woche",
+      "copyToCurrent": "In aktuelle Woche kopieren",
+      "copying": "Wird kopiert...",
+      "searchLabel": "Vergangene Mahlzeiten durchsuchen",
+      "searchPlaceholder": "Nach Rezept-Titel suchen...",
+      "clearSearch": "Suche leeren",
+      "loading": "Verlauf wird durchsucht...",
+      "empty": "Noch keine passenden Mahlzeiten gefunden.",
+      "errors": {
+        "searchFailed": "Verlauf konnte nicht geladen werden.",
+        "copyFailed": "Plan konnte nicht kopiert werden.",
+        "sourceNotFound": "Quell-Woche wurde nicht gefunden.",
+        "copyValidation": "Dieser Plan kann nicht in die aktuelle Woche kopiert werden."
+      }
+    },
+    "suggest": {
+      "cta": "Plan vorschlagen",
+      "hint": "Wir wählen sieben Abendessen aus deinem Katalog basierend auf Verlauf, Favoriten und Ernährungsprofil.",
+      "loading": "Woche wird zusammengestellt...",
+      "reviewTitle": "Vorgeschlagene Woche",
+      "reviewSubtitle": "Überprüfe und akzeptiere, oder lass eine neue Mischung generieren.",
+      "accept": "Plan übernehmen",
+      "accepting": "Wird in die Woche eingetragen...",
+      "regenerate": "Neu generieren",
+      "dismiss": "Verwerfen",
+      "errors": {
+        "noRecipes": "Lege mindestens ein Rezept an, bevor du einen Vorschlag anforderst.",
+        "failed": "Es konnte kein Vorschlag erstellt werden. Bitte versuche es erneut."
+      }
+    },
+    "analytics": {
+      "open": "Auswertungen öffnen",
+      "back": "Zurück zum Essensplaner",
+      "title": "Kochstatistik",
+      "viewToggle": "Ansicht wechseln",
+      "monthly": "Monat",
+      "yearly": "Jahr",
+      "previousPeriod": "Vorheriger Zeitraum",
+      "nextPeriod": "Nächster Zeitraum",
+      "loading": "Statistik wird geladen...",
+      "totalCooked": "Gekochte Mahlzeiten",
+      "uniqueRecipes": "Verschiedene Rezepte",
+      "skipped": "Übersprungen",
+      "mealsPerWeek": "Mahlzeiten / Woche",
+      "discoveryRate": "Neue Rezepte ausprobiert",
+      "discoveryHint": "Rezepte, die du in diesem Zeitraum zum ersten Mal gekocht hast.",
+      "categoryDistribution": "Kategorien-Mix",
+      "topRecipes": "Am häufigsten gekocht",
+      "timesCooked": "{{count}}x gekocht",
+      "empty": "In diesem Zeitraum noch nichts gekocht.",
+      "categories": {
+        "meat": "Fleisch",
+        "fish": "Fisch",
+        "veggie": "Vegetarisch",
+        "vegan": "Vegan",
+        "other": "Sonstiges"
+      },
+      "errors": {
+        "loadFailed": "Statistik konnte nicht geladen werden."
+      }
+    }
+  },
+  "common": {
+    "toast": {
+      "dismiss": "Schließen"
+    },
+    "errors": {
+      "networkUnavailable": "Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.",
+      "serviceUnavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich erneut."
+    }
+  },
+  "docsMcp": {
+    "hero": {
+      "title": "Nutze Yumney in Claude, ChatGPT und jedem MCP-fähigen Tool",
+      "subtitle": "Eine Verbindung — deine Rezeptsammlung, Wochenplan und Einkaufslisten direkt aus deiner Lieblings-KI."
+    },
+    "connect": {
+      "title": "In 30 Sekunden verbinden",
+      "claudeAi": {
+        "title": "Zu Claude.ai hinzufügen",
+        "description": "Custom Connector mit OAuth — funktioniert in Claude Pro und Team.",
+        "cta": "Zu Claude hinzufügen"
+      },
+      "claudeDesktop": {
+        "title": "Claude Desktop",
+        "description": "Snippet in claude_desktop_config.json einfügen und neu starten.",
+        "cta": "Config kopieren",
+        "copied": "Kopiert!"
+      },
+      "chatgpt": {
+        "title": "ChatGPT",
+        "description": "Nutze das offizielle Yumney Custom GPT (oder baue dein eigenes mit der OpenAPI-Spec).",
+        "cta": "In ChatGPT öffnen"
+      }
+    },
+    "tools": {
+      "title": "Was du bekommst",
+      "loading": "Verfügbare Tools werden geladen…",
+      "empty": "Aktuell sind keine Tools verfügbar — schau später nochmal vorbei."
+    },
+    "limits": {
+      "title": "Limits & Zugriff",
+      "rateLimit": "60 Tool-Aufrufe pro Minute pro Nutzer — beim Überschreiten gibts ein 429 mit Retry-Hinweis.",
+      "scope": "Jeder Aufruf braucht den yumney-api Scope; automatisch beim OAuth-Flow gesetzt.",
+      "auth": "Authentifizierung über Keycloak OAuth2 (Authorization Code mit PKCE)."
     }
   }
 }

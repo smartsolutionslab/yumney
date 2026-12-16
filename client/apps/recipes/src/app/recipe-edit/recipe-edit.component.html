@@ -1,17 +1,12 @@
 <div class="recipe-edit-container" *transloco="let t">
-  <a [routerLink]="['/recipes', identifier()]" class="back-link">
-    &larr; {{ t('recipes.edit.back') }}
-  </a>
+  <yn-back-link [route]="'/recipes/' + identifier()" label="recipes.edit.back" />
 
   @if (isLoading()) {
-    <div class="loading">
-      <span class="spinner"></span>
-      <span>{{ t('recipes.edit.loading') }}</span>
-    </div>
+    <yn-loading-spinner label="recipes.edit.loading" />
   }
 
   @if (serverError(); as error) {
-    <div class="error-banner" role="alert">{{ t(error) }}</div>
+    <yn-message-banner tone="error" [message]="error" />
   }
 
   @if (recipeData(); as recipe) {
@@ -21,6 +16,16 @@
       [previewTitle]="t('recipes.edit.title')"
       (save)="onSave($event)"
       (discard)="onDiscard()"
+    />
+  }
+
+  @if (showDiscardConfirm()) {
+    <yn-confirm-dialog
+      [message]="t('recipes.edit.discardConfirm')"
+      [confirmLabel]="t('recipes.edit.discardConfirmButton')"
+      [cancelLabel]="t('recipes.edit.discardCancelButton')"
+      (confirmed)="onDiscardConfirmed()"
+      (cancelled)="onDiscardCancelled()"
     />
   }
 </div>

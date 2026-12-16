@@ -1,266 +1,210 @@
-using System.Text;
-using FluentValidation;
-using SmartSolutionsLab.Yumney.Recipes.Api.Requests;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands;
 using SmartSolutionsLab.Yumney.Recipes.Application.DTOs;
-using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Recipes.Application.Queries;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Capabilities;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.Shared.Paging;
 using SmartSolutionsLab.Yumney.Shared.Web;
-using SmartSolutionsLab.Yumney.Shared.Web.Validation;
+using SmartSolutionsLab.Yumney.Shared.Web.Capabilities;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Api;
 
-public static class RecipesEndpoints
+#pragma warning disable SA1601 // Partial endpoints class is split for file-size reasons; documentation lives on individual methods.
+public static partial class RecipesEndpoints
+#pragma warning restore SA1601
 {
-    public static IEndpointRouteBuilder MapRecipesEndpoints(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/recipes");
+	public static IEndpointRouteBuilder MapRecipesEndpoints(this IEndpointRouteBuilder app)
+	{
+		var group = app.MapGroup("/recipes");
 
-        group.MapGet("/", GetAllAsync)
-            .WithName("GetRecipes")
-            .WithTags("Recipes")
-            .Produces<PagedResult<RecipeListItemDto>>();
+		MapCrudEndpoints(group);
+		MapImportEndpoints(group);
+		MapChatEndpoints(group);
+		MapHistoryEndpoints(group);
+		MapRatingAndNotesEndpoints(group);
 
-        group.MapGet("/{identifier:guid}", GetByIdAsync)
-            .WithName("GetRecipeById")
-            .WithTags("Recipes")
-            .Produces<RecipeDetailDto>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+		return app;
+	}
 
-        group.MapPost("/import", ImportAsync)
-            .WithName("ImportRecipe")
-            .WithTags("Recipes")
-            .Produces<ExtractedRecipeDto>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status502BadGateway)
-            .ProducesProblem(StatusCodes.Status504GatewayTimeout)
-            .RequireRateLimiting("RecipeImport");
+	private static void MapCrudEndpoints(RouteGroupBuilder group)
+	{
+		group.MapGet("/", GetAll)
+			.WithName("GetRecipes")
+			.WithTags("Recipes")
+			.WithCapability(
+				name: "search_recipes",
+				description: "Search the user's recipe collection by free text query and optional filters (tags, difficulty, max prep/cook time, favorites). Returns paged recipe summaries. Use for 'find pasta recipes' / 'easy 30-minute dinners' / 'zeig mir vegetarische Rezepte'.",
+				surfaces: CapabilitySurface.All)
+			.Produces<PagedResult<RecipeListItemDto>>();
 
-        group.MapPost("/import-from-photos", ImportFromPhotosAsync)
-            .WithName("ImportRecipeFromPhotos")
-            .WithTags("Recipes")
-            .Produces<ExtractedRecipeDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .RequireRateLimiting("RecipeImport")
-            .DisableAntiforgery();
+		static async Task<IResult> GetAll(
+			IQueryHandler<GetRecipesQuery, Result<PagedResult<RecipeListItemDto>>> handler,
+			int page = PagingOptions.DefaultPage,
+			int pageSize = PagingOptions.DefaultPageSize,
+			string sortBy = "Date",
+			SortDirection sortDirection = SortDirection.Descending,
+			string? search = null,
+			string? tags = null,
+			string? difficulty = null,
+			int? maxPrepTime = null,
+			int? maxCookTime = null,
+			bool? favorites = null,
+			CancellationToken cancellationToken = default)
+		{
+			var query = new GetRecipesQuery(
+				PagingOptions.From(page, pageSize),
+				SortingOptions<RecipeSortField>.Parse(sortBy, sortDirection, RecipeSortField.Date),
+				SearchTerm.FromNullable(search),
+				RecipeFilterParser.Build(tags, difficulty, maxPrepTime, maxCookTime, favorites));
 
-        group.MapGet("/import/stream", ImportStreamAsync)
-            .WithName("ImportRecipeStream")
-            .WithTags("Recipes")
-            .Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
-            .ProducesProblem(StatusCodes.Status502BadGateway)
-            .RequireRateLimiting("RecipeImport");
+			var result = await handler.HandleAsync(query, cancellationToken);
+			return result.ToOk();
+		}
 
-        group.MapPost("/", SaveAsync)
-            .WithName("SaveRecipe")
-            .WithTags("Recipes")
-            .Produces<SavedRecipeDto>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+		group.MapGet("/{identifier:guid}", GetById)
+			.WithName("GetRecipeById")
+			.WithTags("Recipes")
+			.WithCapability(
+				name: "get_recipe",
+				description: "Fetch full details (ingredients, steps, timings, servings) of one recipe by its identifier. Use for 'show me the carbonara recipe' / 'what's in the risotto?' (call search_recipes first to get the identifier).",
+				surfaces: CapabilitySurface.All)
+			.Produces<RecipeDetailDto>()
+			.ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPut("/{identifier:guid}", UpdateAsync)
-            .WithName("UpdateRecipe")
-            .WithTags("Recipes")
-            .Produces<RecipeDetailDto>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+		static async Task<IResult> GetById(
+			Guid identifier,
+			IQueryHandler<GetRecipeByIdQuery, Result<RecipeDetailDto>> handler,
+			CancellationToken cancellationToken)
+		{
+			var query = new GetRecipeByIdQuery(RecipeIdentifier.From(identifier));
+			var result = await handler.HandleAsync(query, cancellationToken);
+			return result.ToOk();
+		}
 
-        group.MapDelete("/{identifier:guid}", DeleteAsync)
-            .WithName("DeleteRecipe")
-            .WithTags("Recipes")
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+		group.MapPost("/", Save)
+			.WithName("SaveRecipe")
+			.WithTags("Recipes")
+			.WithValidation<Requests.SaveRecipe>()
+			.Produces<SavedRecipeDto>(StatusCodes.Status201Created)
+			.ProducesValidationProblem()
+			.ProducesProblem(StatusCodes.Status409Conflict);
 
-        return app;
-    }
+		static async Task<IResult> Save(
+			Requests.SaveRecipe request,
+			ICommandHandler<SaveRecipeCommand, Result<SavedRecipeDto>> handler,
+			CancellationToken cancellationToken)
+		{
+			var (title, ingredients, steps, description, servings, timing, difficulty, imageUrl, language, sourceUrl, tags) = request;
 
-    private static async Task<IResult> GetAllAsync(
-        IQueryHandler<GetRecipesQuery, Result<PagedResult<RecipeListItemDto>>> handler,
-        int page = PagingOptions.DefaultPage,
-        int pageSize = PagingOptions.DefaultPageSize,
-        string sortBy = "Date",
-        SortDirection sortDirection = SortDirection.Descending,
-        string? search = null,
-        CancellationToken cancellationToken = default)
-    {
-        var sortField = default(RecipeSortField).ParseNullable(sortBy) ?? RecipeSortField.Date;
+			var command = new SaveRecipeCommand(
+				title,
+				ingredients,
+				steps,
+				description,
+				servings,
+				timing,
+				difficulty,
+				imageUrl,
+				language,
+				sourceUrl,
+				tags);
 
-        var query = new GetRecipesQuery(
-            PagingOptions.Of(Page.From(page), PageSize.From(pageSize)),
-            new SortingOptions<RecipeSortField>(sortField, sortDirection),
-            SearchTerm.FromNullable(search));
+			var result = await handler.HandleAsync(command, cancellationToken);
+			return result.ToCreated(recipe => $"/api/v1/recipes/{recipe.Identifier}");
+		}
 
-        var result = await handler.HandleAsync(query, cancellationToken);
-        return result.ToOk();
-    }
+		group.MapPut("/{identifier:guid}", Update)
+			.WithName("UpdateRecipe")
+			.WithTags("Recipes")
+			.WithValidation<Requests.UpdateRecipe>()
+			.Produces<RecipeDetailDto>()
+			.ProducesValidationProblem()
+			.ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> SaveAsync(
-        SaveRecipeRequest request,
-        IValidator<SaveRecipeRequest> validator,
-        ICommandHandler<SaveRecipeCommand, Result<SavedRecipeDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var problem = await validator.ValidateAndProblemAsync(request, cancellationToken);
-        if (problem is not null)
-        {
-            return problem;
-        }
+		static async Task<IResult> Update(
+			Guid identifier,
+			Requests.UpdateRecipe request,
+			ICommandHandler<UpdateRecipeCommand, Result<RecipeDetailDto>> handler,
+			CancellationToken cancellationToken)
+		{
+			var (title, ingredients, steps, description, servings, timing, difficulty, imageUrl, tags) = request;
+			var command = new UpdateRecipeCommand(RecipeIdentifier.From(identifier), title, ingredients, steps, description, servings, timing, difficulty, imageUrl, tags);
 
-        var command = new SaveRecipeCommand(
-            new RecipeTitle(request.Title),
-            request.Ingredients.Select(i => i.ToCommandItem()).ToList(),
-            request.Steps.Select(s => s.ToCommandItem()).ToList(),
-            RecipeDescription.FromNullable(request.Description),
-            Servings.FromNullable(request.Servings),
-            PreparationTime.FromNullable(request.PrepTimeMinutes),
-            CookingTime.FromNullable(request.CookTimeMinutes),
-            Difficulty.FromNullable(request.Difficulty),
-            ImageUrl.FromNullable(request.ImageUrl),
-            RecipeLanguage.FromNullable(request.Language),
-            RecipeUrl.FromNullable(request.SourceUrl),
-            request.Tags?.Select(t => new RecipeTag(t)).ToList());
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToCreated($"/api/v1/recipes/{result.Value?.Identifier}");
-    }
+			var result = await handler.HandleAsync(command, cancellationToken);
+			return result.ToOk();
+		}
 
-    private static async Task<IResult> GetByIdAsync(
-        Guid identifier,
-        IQueryHandler<GetRecipeByIdQuery, Result<RecipeDetailDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var query = new GetRecipeByIdQuery(RecipeIdentifier.From(identifier));
-        var result = await handler.HandleAsync(query, cancellationToken);
-        return result.ToOk();
-    }
+		group.MapDelete("/{identifier:guid}", Delete)
+			.WithName("DeleteRecipe")
+			.WithTags("Recipes")
+			.Produces(StatusCodes.Status204NoContent)
+			.ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> UpdateAsync(
-        Guid identifier,
-        UpdateRecipeRequest request,
-        IValidator<UpdateRecipeRequest> validator,
-        ICommandHandler<UpdateRecipeCommand, Result<RecipeDetailDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var problem = await validator.ValidateAndProblemAsync(request, cancellationToken);
-        if (problem is not null)
-        {
-            return problem;
-        }
+		static async Task<IResult> Delete(
+			Guid identifier,
+			ICommandHandler<DeleteRecipeCommand, Result> handler,
+			CancellationToken cancellationToken)
+		{
+			var command = new DeleteRecipeCommand(RecipeIdentifier.From(identifier));
 
-        var (title, description, ingredients, steps, servings, prepTimeMinutes, cookTimeMinutes, difficulty, imageUrl,
-            tags) = request;
+			var result = await handler.HandleAsync(command, cancellationToken);
+			return result.ToNoContent();
+		}
 
-        var command = new UpdateRecipeCommand(
-            RecipeIdentifier.From(identifier),
-            new RecipeTitle(title),
-            ingredients.Select(i => i.ToCommandItem()).ToList(),
-            steps.Select(s => s.ToCommandItem()).ToList(),
-            RecipeDescription.FromNullable(description),
-            Servings.FromNullable(servings),
-            PreparationTime.FromNullable(prepTimeMinutes),
-            CookingTime.FromNullable(cookTimeMinutes),
-            Difficulty.FromNullable(difficulty),
-            ImageUrl.FromNullable(imageUrl),
-            tags?.Select(t => new RecipeTag(t)).ToList());
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToOk();
-    }
+		group.MapPost("/{identifier:guid}/favorite", ToggleFavorite)
+			.WithName("ToggleRecipeFavorite")
+			.WithTags("Recipes")
+			.Produces<FavoriteStateDto>()
+			.ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> DeleteAsync(
-        Guid identifier,
-        ICommandHandler<DeleteRecipeCommand, Result> handler,
-        CancellationToken cancellationToken)
-    {
-        var command = new DeleteRecipeCommand(RecipeIdentifier.From(identifier));
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToNoContent();
-    }
+		static async Task<IResult> ToggleFavorite(
+			Guid identifier,
+			ICommandHandler<ToggleFavoriteCommand, Result<FavoriteStateDto>> handler,
+			CancellationToken cancellationToken)
+		{
+			var command = new ToggleFavoriteCommand(RecipeIdentifier.From(identifier));
 
-    private static async Task<IResult> ImportAsync(
-        ImportRecipeRequest request,
-        IValidator<ImportRecipeRequest> validator,
-        ICommandHandler<ImportRecipeCommand, Result<ExtractedRecipeDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var problem = await validator.ValidateAndProblemAsync(request, cancellationToken);
-        if (problem is not null)
-        {
-            return problem;
-        }
+			var result = await handler.HandleAsync(command, cancellationToken);
+			return result.ToOk();
+		}
 
-        var command = new ImportRecipeCommand(new RecipeUrl(request.Url));
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToOk();
-    }
+		group.MapGet("/what-can-i-cook", WhatCanICook)
+			.WithName("WhatCanICook")
+			.WithTags("Recipes")
+			.WithCapability(
+				name: "get_cookable_recipes",
+				description: "Find recipes the user can cook now or with at most a couple of missing items, ranked by ingredient freshness in their pantry. Use for 'what can I cook?' / 'was kann ich kochen?'.",
+				surfaces: CapabilitySurface.All)
+			.Produces<PagedResult<CookableRecipeDto>>();
 
-    private static async Task<IResult> ImportFromPhotosAsync(
-        IFormFileCollection photos,
-        ICommandHandler<ImportRecipeFromPhotosCommand, Result<ExtractedRecipeDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var photoDataList = new List<PhotoData>();
+		static async Task<IResult> WhatCanICook(
+			IQueryHandler<GetCookableRecipesQuery, Result<PagedResult<CookableRecipeDto>>> handler,
+			CancellationToken cancellationToken,
+			int page = PagingOptions.DefaultPage,
+			int pageSize = PagingOptions.DefaultPageSize,
+			bool fullMatchOnly = false)
+		{
+			var query = new GetCookableRecipesQuery(PagingOptions.From(page, pageSize), fullMatchOnly);
+			var result = await handler.HandleAsync(query, cancellationToken);
+			return result.ToOk();
+		}
 
-        foreach (var file in photos)
-        {
-            using var memoryStream = new MemoryStream();
-            await file.CopyToAsync(memoryStream, cancellationToken);
-            photoDataList.Add(new PhotoData(memoryStream.ToArray(), file.ContentType, file.FileName));
-        }
+		group.MapGet("/suggestions", GetSuggestions)
+			.WithName("GetRecipeSuggestions")
+			.WithTags("Recipes")
+			.Produces<IReadOnlyList<ExtractedRecipeDto>>()
+			.ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+			.ProducesProblem(StatusCodes.Status502BadGateway);
 
-        var command = new ImportRecipeFromPhotosCommand(photoDataList);
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToOk();
-    }
-
-    private static async Task ImportStreamAsync(
-        HttpContext httpContext,
-        string url,
-        IWebScraper scraper,
-        IRecipeExtractionService extraction,
-        CancellationToken cancellationToken)
-    {
-        httpContext.Response.ContentType = "text/event-stream";
-        httpContext.Response.Headers.CacheControl = "no-cache";
-        httpContext.Response.Headers.Connection = "keep-alive";
-
-        var writer = httpContext.Response.BodyWriter;
-
-        async Task WriteSseEventAsync(string eventType, string data)
-        {
-            var line = $"event: {eventType}\ndata: {data}\n\n";
-            await httpContext.Response.WriteAsync(line, cancellationToken);
-            await httpContext.Response.Body.FlushAsync(cancellationToken);
-        }
-
-        var recipeUrl = new RecipeUrl(url);
-
-        await WriteSseEventAsync("status", "Fetching page...");
-
-        var scrapeResult = await scraper.ScrapeAsync(recipeUrl, cancellationToken);
-        if (scrapeResult.IsFailure)
-        {
-            await WriteSseEventAsync("error", scrapeResult.Error!.Message);
-            return;
-        }
-
-        await WriteSseEventAsync("status", "Extracting recipe...");
-
-        var buffer = new StringBuilder();
-        await foreach (var chunk in extraction.StreamExtractAsync(scrapeResult.Value, cancellationToken))
-        {
-            buffer.Append(chunk);
-            await WriteSseEventAsync("chunk", chunk);
-        }
-
-        await WriteSseEventAsync("done", buffer.ToString());
-    }
+		static async Task<IResult> GetSuggestions(
+			IQueryHandler<GetRecipeSuggestionsQuery, Result<IReadOnlyList<ExtractedRecipeDto>>> handler,
+			CancellationToken cancellationToken,
+			int count = 4)
+		{
+			var result = await handler.HandleAsync(new GetRecipeSuggestionsQuery(count), cancellationToken);
+			return result.ToOk();
+		}
+	}
 }

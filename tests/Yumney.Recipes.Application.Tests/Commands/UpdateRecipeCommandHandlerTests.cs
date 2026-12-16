@@ -1,262 +1,349 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
+using SmartSolutionsLab.Yumney.Recipes.Application.DTOs;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.TestBuilders.Recipes;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Tests.Commands;
 
 public class UpdateRecipeCommandHandlerTests
 {
-    private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
-    private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
-    private readonly ILogger<UpdateRecipeCommandHandler> logger = Substitute.For<ILogger<UpdateRecipeCommandHandler>>();
-    private readonly UpdateRecipeCommandHandler handler;
+	private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
+	private readonly IRecipesUnitOfWork unitOfWork = Substitute.For<IRecipesUnitOfWork>();
+	private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
+	private readonly UpdateRecipeCommandHandler handler;
 
-    public UpdateRecipeCommandHandlerTests()
-    {
-        currentUser.UserId.Returns("user-123");
-        handler = new UpdateRecipeCommandHandler(recipes, currentUser, logger);
-    }
+	public UpdateRecipeCommandHandlerTests()
+	{
+		currentUser.UserId.Returns("user-123");
+		unitOfWork.Recipes.Returns(recipes);
+		handler = new UpdateRecipeCommandHandler(unitOfWork, currentUser);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_ReturnsSuccess()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        recipes.GetByIdAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsSuccess()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = CreateValidCommand(recipe.Id);
+		var command = CreateValidCommand(recipe.Id);
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.IsSuccess.Should().BeTrue();
-    }
+		result.ShouldSucceed();
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_ReturnsRecipeDetailDto()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        recipes.GetByIdAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithMatchingIdentifier()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		var command = CreateValidCommand(recipe.Id);
 
-        var command = CreateValidCommand(recipe.Id);
+		var result = await handler.HandleAsync(command);
 
-        var result = await handler.HandleAsync(command);
+		result.ShouldSucceed().Identifier.Should().Be(recipe.Id.Value);
+	}
 
-        result.Value.Identifier.Should().Be(recipe.Id.Value);
-        result.Value.Title.Should().Be("Updated Pasta");
-        result.Value.Ingredients.Should().HaveCount(1);
-        result.Value.Steps.Should().HaveCount(1);
-    }
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithUpdatedTitle()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		var command = CreateValidCommand(recipe.Id);
 
-    [Fact]
-    public async Task HandleAsync_RecipeNotFound_ReturnsFailure()
-    {
-        var recipeId = new RecipeIdentifier(Guid.NewGuid());
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns((Recipe?)null);
+		var result = await handler.HandleAsync(command);
 
-        var command = CreateValidCommand(recipeId);
+		result.ShouldSucceed().Title.Should().Be("Updated Pasta");
+	}
 
-        var result = await handler.HandleAsync(command);
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithUpdatedIngredients()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		var command = CreateValidCommand(recipe.Id);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(UpdateRecipeErrors.NotFound);
-    }
+		var result = await handler.HandleAsync(command);
 
-    [Fact]
-    public async Task HandleAsync_WrongOwner_ReturnsAccessDenied()
-    {
-        var recipe = CreateTestRecipe("other-user");
-        recipes.GetByIdAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		result.ShouldSucceed().Ingredients.Should().HaveCount(1);
+	}
 
-        var command = CreateValidCommand(recipe.Id);
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithUpdatedSteps()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		var command = CreateValidCommand(recipe.Id);
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(UpdateRecipeErrors.AccessDenied);
-    }
+		result.ShouldSucceed().Steps.Should().HaveCount(1);
+	}
 
-    [Fact]
-    public async Task HandleAsync_RecipeNotFound_DoesNotCallUpdateAsync()
-    {
-        var recipeId = new RecipeIdentifier(Guid.NewGuid());
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns((Recipe?)null);
+	[Fact]
+	public async Task HandleAsync_RecipeNotFound_ThrowsEntityNotFoundException()
+	{
+		var recipeId = RecipeIdentifier.New();
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>())
+			.Returns<Recipe>(_ => throw new EntityNotFoundException(nameof(Recipe), recipeId.Value));
 
-        var command = CreateValidCommand(recipeId);
+		var command = CreateValidCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		var act = () => handler.HandleAsync(command);
 
-        await recipes.DidNotReceive().UpdateAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		await act.Should().ThrowAsync<EntityNotFoundException>();
+	}
 
-    [Fact]
-    public async Task HandleAsync_WrongOwner_DoesNotCallUpdateAsync()
-    {
-        var recipe = CreateTestRecipe("other-user");
-        recipes.GetByIdAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_WrongOwner_ReturnsAccessDenied()
+	{
+		var recipe = RecipeTestData.CreateRecipe("other-user");
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = CreateValidCommand(recipe.Id);
+		var command = CreateValidCommand(recipe.Id);
 
-        await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        await recipes.DidNotReceive().UpdateAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		result.ShouldFail().Should().Be(UpdateRecipeErrors.AccessDenied);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_CallsUpdateAsync()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_RecipeNotFound_DoesNotCallUpdateAsync()
+	{
+		var recipeId = RecipeIdentifier.New();
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>())
+			.Returns<Recipe>(_ => throw new EntityNotFoundException(nameof(Recipe), recipeId.Value));
 
-        var command = CreateValidCommand(recipeId);
+		var command = CreateValidCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		try { await handler.HandleAsync(command); } catch (EntityNotFoundException) { }
 
-        await recipes.Received(1).UpdateAsync(recipe, Arg.Any<CancellationToken>());
-    }
+		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_UpdatesRecipeFields()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_WrongOwner_DoesNotCallUpdateAsync()
+	{
+		var recipe = RecipeTestData.CreateRecipe("other-user");
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new UpdateRecipeCommand(
-            recipeId,
-            new RecipeTitle("New Title"),
-            [new SaveRecipeIngredientItem(new IngredientName("Butter"), new Amount(200), new Unit("g"))],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Melt butter"))],
-            new RecipeDescription("New description"),
-            new Servings(6),
-            new PreparationTime(15),
-            new CookingTime(30),
-            new Difficulty("hard"),
-            new ImageUrl("https://example.com/new.jpg"));
+		var command = CreateValidCommand(recipe.Id);
 
-        var result = await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        result.Value.Title.Should().Be("New Title");
-        result.Value.Description.Should().Be("New description");
-        result.Value.Servings.Should().Be(6);
-        result.Value.PrepTimeMinutes.Should().Be(15);
-        result.Value.CookTimeMinutes.Should().Be(30);
-        result.Value.Difficulty.Should().Be("hard");
-        result.Value.ImageUrl.Should().Be("https://example.com/new.jpg");
-        result.Value.Ingredients.Should().HaveCount(1);
-        result.Value.Ingredients[0].Name.Should().Be("Butter");
-        result.Value.Steps.Should().HaveCount(1);
-        result.Value.Steps[0].Description.Should().Be("Melt butter");
-    }
+		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_ForwardsCancellationToken()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
-        var cts = new CancellationTokenSource();
+	[Fact]
+	public async Task HandleAsync_ValidCommand_CallsUpdateAsync()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = CreateValidCommand(recipeId);
+		var command = CreateValidCommand(recipeId);
 
-        await handler.HandleAsync(command, cts.Token);
+		await handler.HandleAsync(command);
 
-        await recipes.Received(1).GetByIdAsync(recipeId, cts.Token);
-        await recipes.Received(1).UpdateAsync(recipe, cts.Token);
-    }
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_PreservesSourceUrl()
-    {
-        var recipe = CreateTestRecipeWithSourceUrl("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesTitle()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-        var command = CreateValidCommand(recipeId);
+		result.ShouldSucceed().Title.Should().Be("New Title");
+	}
 
-        var result = await handler.HandleAsync(command);
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesDescription()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-        result.Value.SourceUrl.Should().Be("https://example.com/recipe");
-    }
+		result.ShouldSucceed().Description.Should().Be("New description");
+	}
 
-    [Fact]
-    public async Task HandleAsync_NullOptionalFields_ClearsExistingValues()
-    {
-        var recipe = Recipe.Create(
-            new RecipeTitle("Original"),
-            OwnerIdentifier.From("user-123"),
-            [Ingredient.Create(new IngredientName("Flour"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Mix"))],
-            new RecipeDescription("Old description"),
-            new Servings(4),
-            new PreparationTime(10),
-            new CookingTime(20),
-            new Difficulty("easy"),
-            new ImageUrl("https://example.com/old.jpg"));
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesServings()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+		result.ShouldSucceed().Servings.Should().Be(6);
+	}
 
-        var command = new UpdateRecipeCommand(
-            recipeId,
-            new RecipeTitle("Updated"),
-            [new SaveRecipeIngredientItem(new IngredientName("Butter"), null, null)],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Melt"))]);
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesPrepTimeMinutes()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-        var result = await handler.HandleAsync(command);
+		result.ShouldSucceed().PrepTimeMinutes.Should().Be(15);
+	}
 
-        result.Value.Description.Should().BeNull();
-        result.Value.Servings.Should().BeNull();
-        result.Value.PrepTimeMinutes.Should().BeNull();
-        result.Value.CookTimeMinutes.Should().BeNull();
-        result.Value.Difficulty.Should().BeNull();
-        result.Value.ImageUrl.Should().BeNull();
-    }
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesCookTimeMinutes()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-    [Fact]
-    public async Task HandleAsync_PreservesCreatedAt()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        var originalCreatedAt = recipe.CreatedAt;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+		result.ShouldSucceed().CookTimeMinutes.Should().Be(30);
+	}
 
-        var command = CreateValidCommand(recipeId);
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesDifficulty()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-        var result = await handler.HandleAsync(command);
+		result.ShouldSucceed().Difficulty.Should().Be("hard");
+	}
 
-        result.Value.CreatedAt.Should().Be(originalCreatedAt);
-    }
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_UpdatesImageUrl()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-    private static UpdateRecipeCommand CreateValidCommand(RecipeIdentifier identifier)
-    {
-        return new UpdateRecipeCommand(
-            identifier,
-            new RecipeTitle("Updated Pasta"),
-            [new SaveRecipeIngredientItem(new IngredientName("Spaghetti"), new Amount(400), new Unit("g"))],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Cook pasta"))]);
-    }
+		result.ShouldSucceed().ImageUrl.Should().Be("https://example.com/new.jpg");
+	}
 
-    private static Recipe CreateTestRecipe(string ownerId)
-    {
-        return Recipe.Create(
-            new RecipeTitle("Test Recipe"),
-            OwnerIdentifier.From(ownerId),
-            [Ingredient.Create(new IngredientName("Flour"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Mix"))]);
-    }
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_ReplacesIngredients()
+	{
+		var result = await ExecuteFullUpdateAsync();
 
-    private static Recipe CreateTestRecipeWithSourceUrl(string ownerId)
-    {
-        return Recipe.Create(
-            new RecipeTitle("Test Recipe"),
-            OwnerIdentifier.From(ownerId),
-            [Ingredient.Create(new IngredientName("Flour"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Mix"))],
-            sourceUrl: new RecipeUrl("https://example.com/recipe"));
-    }
+		result.ShouldSucceed().Ingredients[0].Name.Should().Be("Butter");
+	}
+
+	[Fact]
+	public async Task HandleAsync_FullUpdateCommand_ReplacesSteps()
+	{
+		var result = await ExecuteFullUpdateAsync();
+
+		result.ShouldSucceed().Steps[0].Description.Should().Be("Melt butter");
+	}
+
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationTokenToGetByIdForUpdate()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+		var cts = new CancellationTokenSource();
+		var command = CreateValidCommand(recipeId);
+
+		await handler.HandleAsync(command, cts.Token);
+
+		await recipes.Received(1).GetByIdForUpdateAsync(recipeId, cts.Token);
+	}
+
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationTokenToUpdate()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+		var cts = new CancellationTokenSource();
+		var command = CreateValidCommand(recipeId);
+
+		await handler.HandleAsync(command, cts.Token);
+
+		await unitOfWork.Received(1).SaveChangesAsync(cts.Token);
+	}
+
+	[Fact]
+	public async Task HandleAsync_PreservesSourceUrl()
+	{
+		var recipe = RecipeTestData.CreateRecipeWithSourceUrl();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+
+		var command = CreateValidCommand(recipeId);
+
+		var result = await handler.HandleAsync(command);
+
+		result.ShouldSucceed().SourceUrl.Should().Be("https://example.com/recipe");
+	}
+
+	[Fact]
+	public async Task HandleAsync_NullOptionalFields_ClearsExistingValues()
+	{
+		var recipe = RecipeBuilder.A()
+			.WithTitle("Original")
+			.WithDescription("Old description")
+			.WithServings(4)
+			.WithTiming(prepMinutes: 10, cookMinutes: 20)
+			.WithDifficulty("easy")
+			.WithImageUrl("https://example.com/old.jpg")
+			.Build();
+
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+
+		var command = new UpdateRecipeCommand(
+			recipeId,
+			RecipeTitle.From("Updated"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Butter"), null)],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Melt"))]);
+
+		var result = await handler.HandleAsync(command);
+
+		result.ShouldSucceed().Description.Should().BeNull();
+		result.ShouldSucceed().Servings.Should().BeNull();
+		result.ShouldSucceed().PrepTimeMinutes.Should().BeNull();
+		result.ShouldSucceed().CookTimeMinutes.Should().BeNull();
+		result.ShouldSucceed().Difficulty.Should().BeNull();
+		result.ShouldSucceed().ImageUrl.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task HandleAsync_PreservesCreatedAt()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		var originalCreatedAt = recipe.CreatedAt;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+
+		var command = CreateValidCommand(recipeId);
+
+		var result = await handler.HandleAsync(command);
+
+		result.ShouldSucceed().CreatedAt.Should().Be(originalCreatedAt);
+	}
+
+	private static UpdateRecipeCommand CreateValidCommand(RecipeIdentifier identifier)
+	{
+		return new UpdateRecipeCommand(
+			identifier,
+			RecipeTitle.From("Updated Pasta"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Spaghetti"), Quantity.Of(Amount.From(400), Unit.Gram))],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Cook pasta"))]);
+	}
+
+	private static UpdateRecipeCommand CreateFullUpdateCommand(RecipeIdentifier identifier)
+	{
+		return new UpdateRecipeCommand(
+			identifier,
+			RecipeTitle.From("New Title"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Butter"), Quantity.Of(Amount.From(200), Unit.Gram))],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Melt butter"))],
+			RecipeDescription.From("New description"),
+			Servings.From(6),
+			TimingInfo.Of(PreparationTime.From(15), CookingTime.From(30)),
+			Difficulty.From("hard"),
+			ImageUrl.From("https://example.com/new.jpg"));
+	}
+
+	private async Task<Result<RecipeDetailDto>> ExecuteFullUpdateAsync()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		recipes.GetByIdForUpdateAsync(recipe.Id, Arg.Any<CancellationToken>()).Returns(recipe);
+		var command = CreateFullUpdateCommand(recipe.Id);
+
+		return await handler.HandleAsync(command);
+	}
 }

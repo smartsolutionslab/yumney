@@ -1,6 +1,9 @@
-@if (isStandalone) {
-  <yn-header />
-}
+<yn-header />
+<ng-content select="[ynLayoutBelowHeader]" />
 <main>
   <router-outlet />
 </main>
+<ng-content select="[ynLayoutFloating]" />
+@if (chatState.isOpen()) {
+  <yn-chat-panel />
+}

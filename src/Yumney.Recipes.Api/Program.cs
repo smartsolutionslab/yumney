@@ -2,23 +2,22 @@ using SmartSolutionsLab.Yumney.Recipes.Api;
 using SmartSolutionsLab.Yumney.Recipes.Application;
 using SmartSolutionsLab.Yumney.Recipes.Extraction;
 using SmartSolutionsLab.Yumney.Recipes.Infrastructure;
-using SmartSolutionsLab.Yumney.Shared.Web;
+using SmartSolutionsLab.Yumney.Shared.Hosting;
+using SmartSolutionsLab.Yumney.Shared.Modules;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddYumneyDefaults();
+IModule[] modules =
+[
+	new RecipesApiModule(),
+	new RecipesApplicationModule(),
+	new RecipesInfrastructureModule(),
+	new RecipesExtractionModule(),
+];
+builder.RegisterServices(modules);
 
-builder.Services.AddRecipesApi();
-builder.Services.AddRecipesApplication();
-builder.Services.AddRecipesInfrastructure(builder.Configuration);
-builder.Services.AddRecipeExtraction(builder.Configuration);
-
-var app = builder.Build();
-
-app.UseYumneyDefaults();
-
-app.MapGroup("/api/v1")
-    .RequireAuthorization()
-    .MapRecipesEndpoints();
+var app = builder
+	.Build()
+	.RegisterEndpoints(modules);
 
 app.Run();

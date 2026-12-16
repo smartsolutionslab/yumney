@@ -1,264 +1,357 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Events;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Tests.Commands;
 
 public class SaveRecipeCommandHandlerTests
 {
-    private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
-    private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
-    private readonly ILogger<SaveRecipeCommandHandler> logger = Substitute.For<ILogger<SaveRecipeCommandHandler>>();
-    private readonly SaveRecipeCommandHandler handler;
+	private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
+	private readonly IRecipesUnitOfWork unitOfWork = Substitute.For<IRecipesUnitOfWork>();
+	private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
+	private readonly IEventBus eventBus = Substitute.For<IEventBus>();
+	private readonly SaveRecipeCommandHandler handler;
 
-    public SaveRecipeCommandHandlerTests()
-    {
-        currentUser.UserId.Returns("user-123");
-        handler = new SaveRecipeCommandHandler(recipes, currentUser, logger);
-    }
+	public SaveRecipeCommandHandlerTests()
+	{
+		currentUser.UserId.Returns("user-123");
+		unitOfWork.Recipes.Returns(recipes);
+		handler = new SaveRecipeCommandHandler(unitOfWork, currentUser, eventBus);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_ReturnsSuccess()
-    {
-        var command = CreateValidCommand();
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsSuccess()
+	{
+		var command = CreateValidCommand();
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.IsSuccess.Should().BeTrue();
-    }
+		result.ShouldSucceed();
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_ReturnsSavedRecipeDto()
-    {
-        var command = CreateValidCommand();
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithMatchingTitle()
+	{
+		var command = CreateValidCommand();
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.Value.Title.Should().Be("Pasta Carbonara");
-        result.Value.Identifier.Should().NotBeEmpty();
-        result.Value.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
-    }
+		result.ShouldSucceed().Title.Should().Be("Pasta Carbonara");
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_CallsAddAsync()
-    {
-        var command = CreateValidCommand();
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithRecentCreatedAt()
+	{
+		var command = CreateValidCommand();
 
-        await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        await recipes.Received(1).AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		result.ShouldSucceed().CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+	}
 
-    [Fact]
-    public async Task HandleAsync_DuplicateUrl_ReturnsFailure()
-    {
-        var command = CreateValidCommand();
-        recipes.ExistsBySourceUrlAsync(
-            Arg.Any<RecipeUrl>(),
-            Arg.Any<OwnerIdentifier>(),
-            Arg.Any<CancellationToken>()).Returns(true);
+	[Fact]
+	public async Task HandleAsync_ValidCommand_CallsAddAsync()
+	{
+		var command = CreateValidCommand();
 
-        var result = await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(SaveRecipeErrors.AlreadyImported);
-    }
+		await recipes.Received(1).AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_DuplicateUrl_DoesNotCallAddAsync()
-    {
-        var command = CreateValidCommand();
-        recipes.ExistsBySourceUrlAsync(
-            Arg.Any<RecipeUrl>(),
-            Arg.Any<OwnerIdentifier>(),
-            Arg.Any<CancellationToken>()).Returns(true);
+	[Fact]
+	public async Task HandleAsync_DuplicateUrl_ReturnsFailure()
+	{
+		var command = CreateValidCommand();
+		recipes.ExistsBySourceUrlAsync(
+			Arg.Any<RecipeUrl>(),
+			Arg.Any<OwnerIdentifier>(),
+			Arg.Any<CancellationToken>()).Returns(true);
 
-        await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        await recipes.DidNotReceive().AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		result.ShouldFail().Should().Be(SaveRecipeErrors.AlreadyImported);
+	}
 
-    [Fact]
-    public async Task HandleAsync_UsesCurrentUserAsOwner()
-    {
-        currentUser.UserId.Returns("specific-user-id");
-        var command = CreateValidCommand();
+	[Fact]
+	public async Task HandleAsync_DuplicateUrl_DoesNotCallAddAsync()
+	{
+		var command = CreateValidCommand();
+		recipes.ExistsBySourceUrlAsync(
+			Arg.Any<RecipeUrl>(),
+			Arg.Any<OwnerIdentifier>(),
+			Arg.Any<CancellationToken>()).Returns(true);
 
-        await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        await recipes.Received(1).ExistsBySourceUrlAsync(
-            Arg.Any<RecipeUrl>(),
-            Arg.Is<OwnerIdentifier>(o => o.Value == "specific-user-id"),
-            Arg.Any<CancellationToken>());
-    }
+		await recipes.DidNotReceive().AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_CreatesRecipeWithCorrectIngredients()
-    {
-        Recipe? capturedRecipe = null;
-        await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+	[Fact]
+	public async Task HandleAsync_UsesCurrentUserAsOwner()
+	{
+		currentUser.UserId.Returns("specific-user-id");
+		var command = CreateValidCommand();
 
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Test"),
-            [
-                new SaveRecipeIngredientItem(new IngredientName("Flour"), new Amount(500), new Unit("g")),
-                new SaveRecipeIngredientItem(new IngredientName("Sugar"), new Amount(100), null),
-            ],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Mix"))],
-            SourceUrl: new RecipeUrl("https://example.com/recipe"));
+		await handler.HandleAsync(command);
 
-        await handler.HandleAsync(command);
+		await recipes.Received(1).ExistsBySourceUrlAsync(
+			Arg.Any<RecipeUrl>(),
+			Arg.Is<OwnerIdentifier>(o => o.Value == "specific-user-id"),
+			Arg.Any<CancellationToken>());
+	}
 
-        capturedRecipe.Should().NotBeNull();
-        capturedRecipe!.Ingredients.Should().HaveCount(2);
-        capturedRecipe.Ingredients[0].Name.Value.Should().Be("Flour");
-        capturedRecipe.Ingredients[1].Name.Value.Should().Be("Sugar");
-        capturedRecipe.Ingredients[1].Unit.Should().BeNull();
-    }
+	[Fact]
+	public async Task HandleAsync_ValidCommand_CreatesRecipeWithCorrectIngredients()
+	{
+		Recipe? capturedRecipe = null;
+		await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_CreatesRecipeWithCorrectSteps()
-    {
-        Recipe? capturedRecipe = null;
-        await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+		var flour = IngredientName.From("Flour");
+		var sugar = IngredientName.From("Sugar");
+		var command = new SaveRecipeCommand(
+			RecipeTitle.From("Test"),
+			[
+				new SaveRecipeIngredientItem(flour, Quantity.Of(Amount.From(500), Unit.Gram)),
+				new SaveRecipeIngredientItem(sugar, Quantity.Of(Amount.From(100), null)),
+			],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Mix"))],
+			SourceUrl: RecipeUrl.From("https://example.com/recipe"));
 
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Test"),
-            [new SaveRecipeIngredientItem(new IngredientName("Flour"), null, null)],
-            [
-                new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Preheat oven")),
-                new SaveRecipeStepItem(new StepNumber(2), new StepDescription("Mix ingredients")),
-            ],
-            SourceUrl: new RecipeUrl("https://example.com/recipe"));
+		await handler.HandleAsync(command);
 
-        await handler.HandleAsync(command);
+		capturedRecipe.Should().NotBeNull();
+		capturedRecipe!.Ingredients.Should().HaveCount(2);
+		capturedRecipe.Ingredients[0].Name.Should().Be(flour);
+		capturedRecipe.Ingredients[1].Name.Should().Be(sugar);
+		capturedRecipe.Ingredients[1].Quantity!.Unit.Should().BeNull();
+	}
 
-        capturedRecipe.Should().NotBeNull();
-        capturedRecipe!.Steps.Should().HaveCount(2);
-        capturedRecipe.Steps[0].Description.Value.Should().Be("Preheat oven");
-        capturedRecipe.Steps[1].Description.Value.Should().Be("Mix ingredients");
-    }
+	[Fact]
+	public async Task HandleAsync_ValidCommand_CreatesRecipeWithCorrectSteps()
+	{
+		Recipe? capturedRecipe = null;
+		await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
 
-    [Fact]
-    public async Task HandleAsync_WithOptionalFields_PassesThemThrough()
-    {
-        Recipe? capturedRecipe = null;
-        await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+		var preheatOven = StepDescription.From("Preheat oven");
+		var mixIngredients = StepDescription.From("Mix ingredients");
+		var command = new SaveRecipeCommand(
+			RecipeTitle.From("Test"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Flour"), null)],
+			[
+				new SaveRecipeStepItem(StepNumber.From(1), preheatOven),
+				new SaveRecipeStepItem(StepNumber.From(2), mixIngredients),
+			],
+			SourceUrl: RecipeUrl.From("https://example.com/recipe"));
 
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Test"),
-            [new SaveRecipeIngredientItem(new IngredientName("Flour"), null, null)],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Mix"))],
-            new RecipeDescription("A test recipe"),
-            new Servings(4),
-            new PreparationTime(10),
-            new CookingTime(20),
-            new Difficulty("easy"),
-            new ImageUrl("https://example.com/image.jpg"),
-            SourceUrl: new RecipeUrl("https://example.com/recipe"));
+		await handler.HandleAsync(command);
 
-        await handler.HandleAsync(command);
+		capturedRecipe.Should().NotBeNull();
+		capturedRecipe!.Steps.Should().HaveCount(2);
+		capturedRecipe.Steps[0].Description.Should().Be(preheatOven);
+		capturedRecipe.Steps[1].Description.Should().Be(mixIngredients);
+	}
 
-        capturedRecipe.Should().NotBeNull();
-        capturedRecipe!.Description!.Value.Should().Be("A test recipe");
-        capturedRecipe.Servings!.Value.Should().Be(4);
-        capturedRecipe.PreparationTime!.Value.Should().Be(10);
-        capturedRecipe.CookingTime!.Value.Should().Be(20);
-        capturedRecipe.Difficulty!.Value.Should().Be("easy");
-        capturedRecipe.ImageUrl!.Value.Should().Be("https://example.com/image.jpg");
-    }
+	[Fact]
+	public async Task HandleAsync_WithDescription_PassesDescriptionThrough()
+	{
+		var description = RecipeDescription.From("A test recipe");
+		var command = CreateCommandWithOptionalField(description: description);
 
-    [Fact]
-    public async Task HandleAsync_ValidCommand_ReturnsDtoWithMatchingIdentifier()
-    {
-        Recipe? capturedRecipe = null;
-        await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-        var command = CreateValidCommand();
+		capturedRecipe.Description.Should().Be(description);
+	}
 
-        var result = await handler.HandleAsync(command);
+	[Fact]
+	public async Task HandleAsync_WithServings_PassesServingsThrough()
+	{
+		var servings = Servings.From(4);
+		var command = CreateCommandWithOptionalField(servings: servings);
 
-        capturedRecipe.Should().NotBeNull();
-        result.Value.Identifier.Should().Be(capturedRecipe!.Id.Value);
-    }
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-    [Fact]
-    public async Task HandleAsync_ForwardsCancellationToken()
-    {
-        var cts = new CancellationTokenSource();
-        var command = CreateValidCommand();
+		capturedRecipe.Servings.Should().Be(servings);
+	}
 
-        await handler.HandleAsync(command, cts.Token);
+	[Fact]
+	public async Task HandleAsync_WithPreparationTime_PassesPreparationTimeThrough()
+	{
+		var preparationTime = PreparationTime.From(10);
+		var command = CreateCommandWithOptionalField(
+			timing: TimingInfo.Of(preparationTime, CookingTime.From(20)));
 
-        await recipes.Received(1).ExistsBySourceUrlAsync(
-            Arg.Any<RecipeUrl>(),
-            Arg.Any<OwnerIdentifier>(),
-            cts.Token);
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-        await recipes.Received(1).AddAsync(
-            Arg.Any<Recipe>(),
-            cts.Token);
-    }
+		capturedRecipe.Timing?.Preparation.Should().Be(preparationTime);
+	}
 
-    [Fact]
-    public async Task HandleAsync_NullSourceUrl_SkipsDuplicateCheck()
-    {
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Manual Recipe"),
-            [new SaveRecipeIngredientItem(new IngredientName("Flour"), null, null)],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Mix"))]);
+	[Fact]
+	public async Task HandleAsync_WithCookingTime_PassesCookingTimeThrough()
+	{
+		var cookingTime = CookingTime.From(20);
+		var command = CreateCommandWithOptionalField(
+			timing: TimingInfo.Of(PreparationTime.From(10), cookingTime));
 
-        await handler.HandleAsync(command);
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-        await recipes.DidNotReceive().ExistsBySourceUrlAsync(
-            Arg.Any<RecipeUrl>(),
-            Arg.Any<OwnerIdentifier>(),
-            Arg.Any<CancellationToken>());
-    }
+		capturedRecipe.Timing?.Cooking.Should().Be(cookingTime);
+	}
 
-    [Fact]
-    public async Task HandleAsync_NullSourceUrl_SavesSuccessfully()
-    {
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Manual Recipe"),
-            [new SaveRecipeIngredientItem(new IngredientName("Flour"), null, null)],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Mix"))]);
+	[Fact]
+	public async Task HandleAsync_WithDifficulty_PassesDifficultyThrough()
+	{
+		var difficulty = Difficulty.From("easy");
+		var command = CreateCommandWithOptionalField(difficulty: difficulty);
 
-        var result = await handler.HandleAsync(command);
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Title.Should().Be("Manual Recipe");
-        await recipes.Received(1).AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		capturedRecipe.Difficulty.Should().Be(difficulty);
+	}
 
-    [Fact]
-    public async Task HandleAsync_NullSourceUrl_CreatesRecipeWithNullSourceUrl()
-    {
-        Recipe? capturedRecipe = null;
-        await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+	[Fact]
+	public async Task HandleAsync_WithImageUrl_PassesImageUrlThrough()
+	{
+		var imageUrl = ImageUrl.From("https://example.com/image.jpg");
+		var command = CreateCommandWithOptionalField(imageUrl: imageUrl);
 
-        var command = new SaveRecipeCommand(
-            new RecipeTitle("Manual Recipe"),
-            [new SaveRecipeIngredientItem(new IngredientName("Flour"), null, null)],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Mix"))]);
+		var capturedRecipe = await CaptureSavedRecipeAsync(command);
 
-        await handler.HandleAsync(command);
+		capturedRecipe.ImageUrl.Should().Be(imageUrl);
+	}
 
-        capturedRecipe.Should().NotBeNull();
-        capturedRecipe!.SourceUrl.Should().BeNull();
-    }
+	[Fact]
+	public async Task HandleAsync_ValidCommand_ReturnsDtoWithMatchingIdentifier()
+	{
+		Recipe? capturedRecipe = null;
+		await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
 
-    private static SaveRecipeCommand CreateValidCommand()
-    {
-        return new SaveRecipeCommand(
-            new RecipeTitle("Pasta Carbonara"),
-            [new SaveRecipeIngredientItem(new IngredientName("Spaghetti"), new Amount(400), new Unit("g"))],
-            [new SaveRecipeStepItem(new StepNumber(1), new StepDescription("Cook pasta"))],
-            SourceUrl: new RecipeUrl("https://example.com/recipe"));
-    }
+		var command = CreateValidCommand();
+
+		var result = await handler.HandleAsync(command);
+
+		capturedRecipe.Should().NotBeNull();
+		result.ShouldSucceed().Identifier.Should().Be(capturedRecipe!.Id.Value);
+	}
+
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationTokenToExistsCheck()
+	{
+		var cts = new CancellationTokenSource();
+		var command = CreateValidCommand();
+
+		await handler.HandleAsync(command, cts.Token);
+
+		await recipes.Received(1).ExistsBySourceUrlAsync(
+			Arg.Any<RecipeUrl>(),
+			Arg.Any<OwnerIdentifier>(),
+			cts.Token);
+	}
+
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationTokenToAdd()
+	{
+		var cts = new CancellationTokenSource();
+		var command = CreateValidCommand();
+
+		await handler.HandleAsync(command, cts.Token);
+
+		await recipes.Received(1).AddAsync(Arg.Any<Recipe>(), cts.Token);
+	}
+
+	[Fact]
+	public async Task HandleAsync_NullSourceUrl_SkipsDuplicateCheck()
+	{
+		var command = new SaveRecipeCommand(
+			RecipeTitle.From("Manual Recipe"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Flour"), null)],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Mix"))]);
+
+		await handler.HandleAsync(command);
+
+		await recipes.DidNotReceive().ExistsBySourceUrlAsync(
+			Arg.Any<RecipeUrl>(),
+			Arg.Any<OwnerIdentifier>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task HandleAsync_NullSourceUrl_ReturnsSuccess()
+	{
+		var command = CreateManualCommand();
+
+		var result = await handler.HandleAsync(command);
+
+		result.ShouldSucceed();
+	}
+
+	[Fact]
+	public async Task HandleAsync_NullSourceUrl_CallsAddAsync()
+	{
+		var command = CreateManualCommand();
+
+		await handler.HandleAsync(command);
+
+		await recipes.Received(1).AddAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task HandleAsync_NullSourceUrl_CreatesRecipeWithNullSourceUrl()
+	{
+		var capturedRecipe = await CaptureSavedRecipeAsync(CreateManualCommand());
+
+		capturedRecipe.SourceUrl.Should().BeNull();
+	}
+
+	private static SaveRecipeCommand CreateValidCommand()
+	{
+		return new SaveRecipeCommand(
+			RecipeTitle.From("Pasta Carbonara"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Spaghetti"), Quantity.Of(Amount.From(400), Unit.Gram))],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Cook pasta"))],
+			SourceUrl: RecipeUrl.From("https://example.com/recipe"));
+	}
+
+	private static SaveRecipeCommand CreateCommandWithOptionalField(
+		RecipeDescription? description = null,
+		Servings? servings = null,
+		TimingInfo? timing = null,
+		Difficulty? difficulty = null,
+		ImageUrl? imageUrl = null)
+	{
+		return new SaveRecipeCommand(
+			RecipeTitle.From("Test"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Flour"), null)],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Mix"))],
+			description,
+			servings,
+			timing,
+			difficulty,
+			imageUrl,
+			SourceUrl: RecipeUrl.From("https://example.com/recipe"));
+	}
+
+	private static SaveRecipeCommand CreateManualCommand()
+	{
+		return new SaveRecipeCommand(
+			RecipeTitle.From("Manual Recipe"),
+			[new SaveRecipeIngredientItem(IngredientName.From("Flour"), null)],
+			[new SaveRecipeStepItem(StepNumber.From(1), StepDescription.From("Mix"))]);
+	}
+
+	private async Task<Recipe> CaptureSavedRecipeAsync(SaveRecipeCommand command)
+	{
+		Recipe? capturedRecipe = null;
+		await recipes.AddAsync(Arg.Do<Recipe>(r => capturedRecipe = r), Arg.Any<CancellationToken>());
+
+		await handler.HandleAsync(command);
+
+		capturedRecipe.Should().NotBeNull();
+		return capturedRecipe!;
+	}
 }

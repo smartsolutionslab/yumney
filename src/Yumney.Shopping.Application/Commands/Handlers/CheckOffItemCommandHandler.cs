@@ -1,51 +1,42 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.Shopping.Application.Common;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Application.Commands.Handlers;
 
-#pragma warning disable SA1601
-public sealed partial class CheckOffItemCommandHandler(
-    IShoppingListRepository shoppingLists,
-    ICurrentUser currentUser,
-    ILogger<CheckOffItemCommandHandler> logger)
-    : ICommandHandler<CheckOffItemCommand, Result>
+public sealed class CheckOffItemCommandHandler(
+	IShoppingListEventStore eventStore,
+	IPurchaseRecorder purchaseRecorder,
+	ICurrentUser currentUser)
+	: ICommandHandler<CheckOffItemCommand, Result>
 {
-    public async Task<Result> HandleAsync(CheckOffItemCommand command, CancellationToken cancellationToken = default)
-    {
-        var (listIdentifier, itemId, isChecked) = command;
+	public async Task<Result> HandleAsync(CheckOffItemCommand command, CancellationToken cancellationToken = default)
+	{
+		var (listIdentifier, itemId, isChecked) = command;
 
-        var shoppingList = await shoppingLists.GetByIdForUpdateAsync(listIdentifier, cancellationToken);
+		var shoppingList = await eventStore.LoadAsync(listIdentifier, cancellationToken);
 
-        if (shoppingList is null)
-        {
-            return Result.Failure(CheckOffItemErrors.ListNotFound);
-        }
+		var owner = currentUser.AsOwner();
 
-        var owner = OwnerIdentifier.From(currentUser.UserId);
+		if (shoppingList.Owner != owner) return Result.Failure(CheckOffItemErrors.AccessDenied);
 
-        if (shoppingList.Owner != owner)
-        {
-            return Result.Failure(CheckOffItemErrors.AccessDenied);
-        }
+		var purchases = shoppingList.Items.Where(item => item.Id == itemId).PurchasesChangedBy(isChecked);
 
-        if (isChecked)
-        {
-            shoppingList.CheckOffItem(itemId);
-        }
-        else
-        {
-            shoppingList.UncheckItem(itemId);
-        }
+		if (isChecked)
+		{
+			shoppingList.CheckOffItem(itemId);
+		}
+		else
+		{
+			shoppingList.UncheckItem(itemId);
+		}
 
-        await shoppingLists.SaveChangesAsync(cancellationToken);
+		await eventStore.SaveAsync(shoppingList, cancellationToken);
+		await purchaseRecorder.RecordAsync(owner, purchases, isChecked, cancellationToken);
 
-        LogItemCheckedOff(listIdentifier.Value, itemId, isChecked);
-
-        return Result.Success();
-    }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Item {ItemId} in shopping list {ShoppingListId} set to checked={IsChecked}")]
-    private partial void LogItemCheckedOff(Guid shoppingListId, Guid itemId, bool isChecked);
+		return Result.Success();
+	}
 }

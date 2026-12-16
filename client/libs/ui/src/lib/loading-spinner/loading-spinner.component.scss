@@ -1,0 +1,29 @@
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--yn-space-3);
+  padding: var(--yn-space-8);
+  color: var(--yn-text-muted);
+  font-size: var(--yn-text-base);
+  background: var(--yn-glass-bg);
+  backdrop-filter: blur(var(--yn-glass-blur-soft));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
+  border-radius: var(--yn-radius-card);
+}
+
+.spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2.5px solid var(--yn-spinner-track);
+  border-top-color: var(--yn-primary);
+  border-radius: var(--yn-radius-circle);
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

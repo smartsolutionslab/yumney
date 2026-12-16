@@ -1,24 +1,24 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record RecipeDescription
+public sealed record RecipeDescription : IValueObject<string>
 {
-    public const int MaxLength = 2000;
+	public const int MaxLength = 2000;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    public RecipeDescription(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .AndReturn();
-        Value = validated.Trim();
-    }
+	private RecipeDescription(string value)
+	{
+		string validated = Ensure.That(value).IsNotNullOrWhiteSpace().HasMaxLength(MaxLength).AndReturn();
+		Value = validated.Trim();
+	}
 
-    public static RecipeDescription? FromNullable(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : new RecipeDescription(value);
+	public static RecipeDescription From(string value) => new(value);
 
-    public override string ToString() => Value;
+	public static RecipeDescription? FromNullable(string? value) => value.HasValue() ? new RecipeDescription(value!) : null;
+
+	public static implicit operator string(RecipeDescription description) => description.Value;
 }

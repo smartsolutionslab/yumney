@@ -67,6 +67,34 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "remove": "Remove"
+    },
+    "activity": {
+      "empty": "No activity yet — start cooking!",
+      "deletedRecipe": "Deleted recipe",
+      "type": {
+        "recipe_imported": "Imported",
+        "recipe_viewed": "Viewed",
+        "recipe_cooked": "Cooked",
+        "recipe_edited": "Edited",
+        "recipe_deleted": "Deleted",
+        "shopping_list_created": "Created shopping list"
+      },
+      "relative": {
+        "justNow": "Just now",
+        "minutes": "{{value}} min ago",
+        "hours": "{{value}} h ago",
+        "days": "{{value}} d ago",
+        "weeks": "{{value}} w ago"
+      }
+    },
+    "rating": {
+      "label": "Rating",
+      "value": "Rate {{value}} of 5"
+    },
+    "unitToggle": {
+      "label": "Unit system",
+      "metric": "Metric",
+      "imperial": "Imperial"
     }
   },
   "layout": {
@@ -74,132 +102,33 @@
       "greeting": "Hi, {{name}}",
       "logout": "Sign out",
       "login": "Sign in",
+      "recipes": "Recipes",
       "myRecipes": "My Recipes",
+      "cookable": "What can I cook?",
       "shoppingLists": "Shopping Lists",
+      "pantry": "Pantry",
+      "mealPlanner": "Meal Planner",
       "navigation": "Main navigation",
+      "settings": "User settings",
       "switchLanguage": "Switch language",
-      "languageDe": "DE",
-      "languageEn": "EN"
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Open recipe chat",
+      "switchToDark": "Switch to dark mode",
+      "switchToLight": "Switch to light mode"
     },
     "offlineIndicator": {
       "offline": "You are offline. Some features may be unavailable.",
       "backOnline": "You are back online."
     }
   },
-  "recipes": {
-    "list": {
-      "title": "My Recipes",
-      "sortLabel": "Sort recipes",
-      "sort": {
-        "dateDesc": "Newest first",
-        "dateAsc": "Oldest first",
-        "nameAsc": "Name A-Z",
-        "nameDesc": "Name Z-A"
-      },
-      "servings": "{{count}} servings",
-      "prepTime": "Prep {{minutes}} min",
-      "cookTime": "Cook {{minutes}} min",
-      "loading": "Loading recipes...",
-      "empty": {
-        "title": "No recipes yet",
-        "message": "Import your first recipe from any website or create one from scratch.",
-        "cta": "Import a Recipe"
-      },
-      "search": {
-        "placeholder": "Search recipes...",
-        "label": "Search recipes",
-        "noResults": "No recipes found",
-        "noResultsMessage": "No recipes match \"{{query}}\". Try a different search term."
-      },
-      "errors": {
-        "generic": "Failed to load recipes. Please try again later."
-      }
-    },
-    "edit": {
-      "title": "Edit Recipe",
-      "back": "Back to Recipe",
-      "loading": "Loading recipe...",
-      "success": "Recipe \"{{title}}\" updated successfully!",
-      "errors": {
-        "notFound": "Recipe not found.",
-        "generic": "Failed to update recipe. Please try again later."
-      }
-    },
-    "detail": {
-      "back": "Back to Recipes",
-      "servings": "{{count}} servings",
-      "prepTime": "Prep",
-      "cookTime": "Cook",
-      "totalTime": "Total",
-      "minutes": "{{minutes}} min",
-      "difficulty": "Difficulty",
-      "ingredients": "Ingredients",
-      "steps": "Steps",
-      "sourceUrl": "Original Recipe",
-      "actions": {
-        "edit": "Edit",
-        "delete": "Delete",
-        "shoppingList": "Shopping List"
-      },
-      "loading": "Loading recipe...",
-      "notFound": "Recipe not found.",
-      "delete": {
-        "confirm": "Are you sure you want to delete \"{{title}}\"? This cannot be undone.",
-        "deleting": "Deleting...",
-        "success": "Recipe deleted successfully.",
-        "errors": {
-          "notFound": "Recipe not found.",
-          "generic": "Failed to delete recipe. Please try again later."
-        }
-      },
-      "resetServings": "Reset",
-      "errors": {
-        "generic": "Failed to load recipe. Please try again later."
-      }
-    }
-  },
-  "shopping": {
-    "list": {
-      "title": "Shopping Lists",
-      "loading": "Loading shopping lists...",
-      "itemCount": "{{count}} items",
-      "empty": {
-        "title": "No shopping lists yet",
-        "message": "Create a shopping list from any recipe to get started."
-      },
-      "errors": {
-        "generic": "Failed to load shopping lists. Please try again later."
-      }
-    },
-    "create": {
-      "title": "Create Shopping List",
-      "back": "Back to Recipe",
-      "listTitle": "List Title",
-      "ingredients": "Ingredients",
-      "selectAll": "Select all",
-      "deselectAll": "Deselect all",
-      "submit": "Create Shopping List",
-      "creating": "Creating...",
-      "loading": "Loading recipe...",
-      "errors": {
-        "recipeNotFound": "Recipe not found.",
-        "generic": "Failed to load recipe. Please try again later.",
-        "createFailed": "Failed to create shopping list. Please try again."
-      }
-    },
-    "detail": {
-      "back": "Back to Shopping Lists",
-      "loading": "Loading shopping list...",
-      "viewRecipe": "View Recipe",
-      "errors": {
-        "notFound": "Shopping list not found.",
-        "generic": "Failed to load shopping list. Please try again later."
-      }
-    }
-  },
   "dashboard": {
     "title": "Dashboard",
     "welcome": "Welcome to Yumney!",
+    "cookable": {
+      "title": "What can I cook right now?",
+      "subtitle": "Recipes you have all (or almost all) the ingredients for."
+    },
     "import": {
       "title": "Import a Recipe",
       "subtitle": "Paste a URL from any recipe website",
@@ -216,14 +145,17 @@
         "timeout": "Extraction timed out. Please try again.",
         "noRecipe": "No recipe found on this page.",
         "generic": "An unexpected error occurred. Please try again later."
-      }
+      },
+      "sectionTitle": "Import or Create a Recipe"
     },
     "photoImport": {
       "title": "Import from Photos",
       "subtitle": "Upload photos of a recipe from a cookbook or handwritten notes",
       "submit": "Upload Photos",
       "extracting": "Extracting recipe...",
-      "hint": "JPG, PNG or WebP. Up to 10 images, max 10 MB each."
+      "hint": "JPG, PNG or WebP. Up to 10 images, max 10 MB each.",
+      "scanRecipe": "Scan with camera",
+      "scanIngredients": "Scan ingredients"
     },
     "create": {
       "title": "Create a Recipe",
@@ -237,16 +169,23 @@
       "errors": {
         "duplicate": "This recipe has already been imported.",
         "generic": "Failed to save recipe. Please try again."
-      }
+      },
+      "importAnother": "Import another recipe"
     },
     "preview": {
       "title": "Review Extracted Recipe",
       "recipeTitle": "Title",
       "description": "Description",
       "servings": "Servings",
-      "prepTime": "Prep Time (min)",
-      "cookTime": "Cook Time (min)",
+      "prepTime": "Prep Time",
+      "cookTime": "Cook Time",
       "difficulty": "Difficulty",
+      "difficultyPlaceholder": "Select difficulty",
+      "difficultyOption": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
       "ingredients": "Ingredients",
       "ingredientName": "Ingredient",
       "amount": "Amount",
@@ -262,7 +201,284 @@
         "titleMaxLength": "Title must not exceed 200 characters.",
         "ingredientNameRequired": "Ingredient name is required.",
         "stepDescriptionRequired": "Step description is required."
+      },
+      "clearUnit": "Clear unit"
+    },
+    "suggestions": {
+      "title": "Suggested for You",
+      "prepTime": "{{minutes}} min"
+    },
+    "quickActions": {
+      "breakfast_ideas": "Breakfast ideas",
+      "quick_meals": "Quick meals",
+      "lunch_recipes": "Lunch recipes",
+      "whats_for_dinner": "What's for dinner?",
+      "30_min_recipes": "30-min recipes",
+      "snack_ideas": "Snack ideas",
+      "meal_prep": "Meal prep",
+      "try_something_new": "Try something new",
+      "cook_now": "Cook now",
+      "add_to_shopping_list": "Add to shopping list"
+    },
+    "recentActivity": {
+      "title": "Recent Activity",
+      "empty": "No activity yet. Start by importing a recipe!",
+      "unknownRecipe": "Unknown recipe",
+      "types": {
+        "recipe_imported": "Imported a recipe",
+        "recipe_viewed": "Viewed a recipe",
+        "recipe_edited": "Edited a recipe",
+        "recipe_deleted": "Deleted a recipe",
+        "shopping_list_created": "Created a shopping list"
       }
+    },
+    "share": {
+      "toastTitle": "Recipe shared",
+      "dismiss": "Dismiss",
+      "noUrlFound": "No recipe URL found in the shared text."
+    },
+    "scanner": {
+      "foundIngredients": "Found {{count}} ingredients",
+      "dismiss": "Dismiss"
+    }
+  },
+  "units": {
+    "group": {
+      "volume": "Volume",
+      "weight": "Weight",
+      "count": "Count & Misc"
+    },
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "tsp": "tsp",
+    "tbsp": "tbsp",
+    "cup": "cup",
+    "flOz": "fl oz",
+    "g": "g",
+    "kg": "kg",
+    "oz": "oz",
+    "lb": "lb",
+    "piece": "piece",
+    "slice": "slice",
+    "pinch": "pinch",
+    "bunch": "bunch",
+    "clove": "clove",
+    "can": "can",
+    "pack": "pack",
+    "handful": "handful",
+    "dash": "dash",
+    "drop": "drop",
+    "sprig": "sprig",
+    "stalk": "stalk",
+    "sheet": "sheet"
+  },
+  "camera": {
+    "capture": "Capture",
+    "cancel": "Cancel",
+    "done": "Done ({{count}})",
+    "deletePhoto": "Delete photo",
+    "useGallery": "Use gallery",
+    "flipCamera": "Flip camera",
+    "guideHint": "Center the recipe in the frame",
+    "errors": {
+      "notSupported": "Camera not supported on this device",
+      "permissionDenied": "Camera permission denied",
+      "captureFailed": "Failed to capture photo"
+    }
+  },
+  "scanner": {
+    "scan": "Scan",
+    "cancel": "Cancel",
+    "removeIngredient": "Remove ingredient",
+    "flipCamera": "Flip camera",
+    "useIngredients": "Use {{count}} ingredients",
+    "errors": {
+      "notSupported": "Camera not supported on this device",
+      "permissionDenied": "Camera permission denied",
+      "captureFailed": "Failed to capture frame",
+      "recognitionFailed": "Could not recognize ingredients. Please try again.",
+      "nothingDetected": "No ingredients detected. Try better lighting or move closer."
+    }
+  },
+  "chat": {
+    "title": "Recipe Chat",
+    "welcome": "Ask me anything about recipes — what to cook tonight, dietary swaps, ingredient substitutions, and more.",
+    "examples": {
+      "1": "What can I make with chicken and rice?",
+      "2": "Show me 30-minute vegetarian meals",
+      "3": "I have eggs and flour — what cookies can I bake?"
+    },
+    "placeholder": "Ask about recipes…",
+    "inputLabel": "Chat input",
+    "send": "Send",
+    "close": "Close chat",
+    "clear": "Clear",
+    "clearHistory": "Clear conversation history",
+    "errors": {
+      "offline": "Chat requires an internet connection.",
+      "failed": "Could not reach the chat service. Please try again.",
+      "noSpeech": "Didn't catch that. Try again?"
+    },
+    "actions": {
+      "navigate": "Open",
+      "openShopping": "Open shopping list",
+      "openMealPlanner": "Open meal planner",
+      "openRecipes": "Open recipes",
+      "openSettings": "Open settings",
+      "openRecipe": "Open recipe",
+      "startCooking": "Start cooking"
+    },
+    "mic": {
+      "start": "Start voice input",
+      "stop": "Stop voice input",
+      "listening": "Listening..."
+    },
+    "tts": {
+      "mute": "Mute spoken replies",
+      "unmute": "Unmute spoken replies",
+      "replay": "Replay last reply"
+    }
+  },
+  "commandBar": {
+    "toggle": "Open command bar",
+    "hints": {
+      "default": "Ask me anything, paste a recipe URL, or tell me what to cook...",
+      "dashboard": "Ask me anything, paste a recipe URL, or tell me what to cook...",
+      "recipes": "Search recipes, filter by category, or ask for suggestions...",
+      "shopping": "Add items, ask what's on the list, or manage your shopping...",
+      "mealPlanner": "Plan meals, swap days, suggest recipes for the week...",
+      "account": "Update your preferences, dietary profile, or household settings..."
+    }
+  },
+  "mealPlanner": {
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "loading": "Loading meal plan...",
+    "servings": "servings",
+    "clearSlot": "Clear this slot",
+    "addMeal": "Add meal for {{day}}",
+    "retry": "Retry",
+    "generateShoppingList": "Generate Shopping List",
+    "generatingList": "Generating...",
+    "itemsAdded": "{{count}} items added",
+    "staplesSkipped": "{{count}} staples skipped",
+    "errors": {
+      "loadFailed": "Failed to load meal plan.",
+      "clearFailed": "Failed to clear slot.",
+      "generateFailed": "Failed to generate shopping list.",
+      "assignFailed": "Failed to assign recipe to meal plan."
+    },
+    "history": {
+      "open": "Search meal history",
+      "back": "Back to meal planner",
+      "title": "Meal history",
+      "pastWeek": "Past week",
+      "copyToCurrent": "Copy to current week",
+      "copying": "Copying...",
+      "searchLabel": "Search past meals",
+      "searchPlaceholder": "Search by recipe title...",
+      "clearSearch": "Clear search",
+      "loading": "Searching history...",
+      "empty": "No past meals match your search yet.",
+      "errors": {
+        "searchFailed": "Failed to load meal history.",
+        "copyFailed": "Failed to copy this plan.",
+        "sourceNotFound": "Source week was not found.",
+        "copyValidation": "This plan cannot be copied to the current week."
+      }
+    },
+    "suggest": {
+      "cta": "Suggest a plan",
+      "hint": "We'll pick seven dinners from your catalog based on your history, favorites, and dietary profile.",
+      "loading": "Thinking up a week...",
+      "reviewTitle": "Suggested week",
+      "reviewSubtitle": "Review and accept, or regenerate for a different mix.",
+      "accept": "Accept plan",
+      "accepting": "Adding to your week...",
+      "regenerate": "Regenerate",
+      "dismiss": "Dismiss",
+      "errors": {
+        "noRecipes": "Add at least one recipe before asking for a suggestion.",
+        "failed": "Could not produce a suggested plan. Please try again."
+      }
+    },
+    "analytics": {
+      "open": "Open analytics",
+      "back": "Back to meal planner",
+      "title": "Cooking analytics",
+      "viewToggle": "View toggle",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "previousPeriod": "Previous period",
+      "nextPeriod": "Next period",
+      "loading": "Loading analytics...",
+      "totalCooked": "Meals cooked",
+      "uniqueRecipes": "Unique recipes",
+      "skipped": "Skipped",
+      "mealsPerWeek": "Meals / week",
+      "discoveryRate": "New recipes tried",
+      "discoveryHint": "Recipes you cooked for the first time this period.",
+      "categoryDistribution": "Category mix",
+      "topRecipes": "Most cooked",
+      "timesCooked": "{{count}}x cooked",
+      "empty": "No cooked meals in this period yet.",
+      "categories": {
+        "meat": "Meat",
+        "fish": "Fish",
+        "veggie": "Vegetarian",
+        "vegan": "Vegan",
+        "other": "Other"
+      },
+      "errors": {
+        "loadFailed": "Failed to load analytics."
+      }
+    }
+  },
+  "common": {
+    "toast": {
+      "dismiss": "Dismiss"
+    },
+    "errors": {
+      "networkUnavailable": "We can't reach the server. Check your connection and try again.",
+      "serviceUnavailable": "The service is temporarily unavailable. Please try again in a moment."
+    }
+  },
+  "docsMcp": {
+    "hero": {
+      "title": "Use Yumney inside Claude, ChatGPT, and any MCP-aware tool",
+      "subtitle": "One connection — your whole recipe collection, meal planner, and shopping lists, callable from your favourite AI."
+    },
+    "connect": {
+      "title": "Connect in 30 seconds",
+      "claudeAi": {
+        "title": "Add to Claude.ai",
+        "description": "Custom connector with OAuth — works in Claude Pro and Team.",
+        "cta": "Add to Claude"
+      },
+      "claudeDesktop": {
+        "title": "Claude Desktop",
+        "description": "Paste this snippet into claude_desktop_config.json and restart.",
+        "cta": "Copy config",
+        "copied": "Copied!"
+      },
+      "chatgpt": {
+        "title": "ChatGPT",
+        "description": "Use the official Yumney custom GPT (or wire your own with the OpenAPI spec).",
+        "cta": "Open in ChatGPT"
+      }
+    },
+    "tools": {
+      "title": "What you get",
+      "loading": "Loading available tools…",
+      "empty": "No tools are exposed right now — check back shortly."
+    },
+    "limits": {
+      "title": "Limits & access",
+      "rateLimit": "60 tool calls per minute per user — bursting past returns a 429 with retry hint.",
+      "scope": "Each call needs the yumney-api scope; granted automatically during the OAuth dance.",
+      "auth": "Authentication uses Keycloak OAuth2 (authorization code with PKCE)."
     }
   }
 }

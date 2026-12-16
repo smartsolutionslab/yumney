@@ -1,21 +1,26 @@
 <div class="resend-container" *transloco="let t">
-  <div class="resend-card">
-    <h1>{{ t('auth.resendVerification.title') }}</h1>
-    <p class="subtitle">{{ t('auth.resendVerification.subtitle') }}</p>
-
+  <yn-card title="auth.resendVerification.title" subtitle="auth.resendVerification.subtitle">
     @if (isSuccess()) {
-      <div class="success-message">
+      <div class="success-message" role="status" aria-live="polite">
         <h2>{{ t('auth.resendVerification.success.title') }}</h2>
         <p>{{ t('auth.resendVerification.success.message') }}</p>
       </div>
     } @else {
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
         @if (serverError(); as error) {
-          <div class="error-banner" role="alert">{{ t(error) }}</div>
+          <yn-message-banner tone="error" [message]="error" />
         }
 
-        <div class="form-field">
-          <label for="email">{{ t('auth.resendVerification.email') }}</label>
+        <yn-form-field
+          label="auth.resendVerification.email"
+          for="email"
+          [control]="form.controls.email"
+          [errors]="{
+            required: 'auth.resendVerification.errors.emailRequired',
+            email: 'auth.resendVerification.errors.emailInvalid',
+            maxlength: 'auth.resendVerification.errors.emailMaxLength',
+          }"
+        >
           <input
             id="email"
             type="email"
@@ -23,31 +28,18 @@
             autocomplete="email"
             [placeholder]="t('auth.resendVerification.emailPlaceholder')"
           />
-          @if (hasError('email', 'required')) {
-            <span class="field-error">{{ t('auth.resendVerification.errors.emailRequired') }}</span>
-          }
-          @if (hasError('email', 'email')) {
-            <span class="field-error">{{ t('auth.resendVerification.errors.emailInvalid') }}</span>
-          }
-          @if (hasError('email', 'maxlength')) {
-            <span class="field-error">{{
-              t('auth.resendVerification.errors.emailMaxLength')
-            }}</span>
-          }
-        </div>
+        </yn-form-field>
 
-        <button type="submit" [disabled]="isLoading()">
-          @if (isLoading()) {
-            <span>{{ t('auth.resendVerification.submitting') }}</span>
-          } @else {
-            <span>{{ t('auth.resendVerification.submit') }}</span>
-          }
-        </button>
+        <yn-submit-button
+          [loading]="isLoading()"
+          label="auth.resendVerification.submit"
+          loadingLabel="auth.resendVerification.submitting"
+        />
       </form>
     }
 
     <p class="back-link">
-      <a routerLink="/auth/register">{{ t('auth.resendVerification.backToRegister') }}</a>
+      <a [routerLink]="ROUTES.auth.register">{{ t('auth.resendVerification.backToRegister') }}</a>
     </p>
-  </div>
+  </yn-card>
 </div>

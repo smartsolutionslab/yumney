@@ -2,57 +2,42 @@
 @use 'forms';
 @use 'buttons';
 @use 'cards';
+@use 'glass';
 
 .resend-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 1rem;
-}
-
-.resend-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
-  background: var(--yn-surface);
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-size: 1.5rem;
-  }
-
-  .subtitle {
-    margin: 0 0 1.5rem;
-    color: var(--yn-text-muted);
-    font-size: 0.9rem;
-  }
+  @extend .auth-container;
 }
 
 .success-message {
+  @include glass.glass-surface(1);
   text-align: center;
+  padding: var(--yn-space-5);
+  border-radius: var(--yn-radius-card);
   color: var(--yn-success);
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
 
   h2 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--yn-space-3);
   }
 
   p {
     margin: 0;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 button[type='submit'] {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: var(--yn-space-3);
 }
 
 .back-link {
-  margin-top: 1rem;
+  margin-top: var(--yn-space-5);
   text-align: center;
-  font-size: 0.9rem;
+  font-size: var(--yn-text-md);
 
   a {
     color: var(--yn-link);

@@ -4,10 +4,20 @@
       "greeting": "Hi, {{name}}",
       "logout": "Sign out",
       "login": "Sign in",
+      "recipes": "Recipes",
       "myRecipes": "My Recipes",
+      "cookable": "What can I cook?",
       "shoppingLists": "Shopping Lists",
+      "pantry": "Pantry",
+      "mealPlanner": "Meal Planner",
       "navigation": "Main navigation",
-      "switchLanguage": "Switch language"
+      "settings": "User settings",
+      "switchLanguage": "Switch language",
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Open recipe chat",
+      "switchToDark": "Switch to dark mode",
+      "switchToLight": "Switch to light mode"
     }
   },
   "shared": {
@@ -15,85 +25,34 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "remove": "Remove"
-    }
-  },
-  "recipes": {
-    "list": {
-      "title": "My Recipes",
-      "sortLabel": "Sort recipes",
-      "sort": {
-        "dateDesc": "Newest first",
-        "dateAsc": "Oldest first",
-        "nameAsc": "Name A-Z",
-        "nameDesc": "Name Z-A"
+    },
+    "activity": {
+      "empty": "No activity yet — start cooking!",
+      "deletedRecipe": "Deleted recipe",
+      "type": {
+        "recipe_imported": "Imported",
+        "recipe_viewed": "Viewed",
+        "recipe_cooked": "Cooked",
+        "recipe_edited": "Edited",
+        "recipe_deleted": "Deleted",
+        "shopping_list_created": "Created shopping list"
       },
-      "servings": "{{count}} servings",
-      "prepTime": "Prep {{minutes}} min",
-      "cookTime": "Cook {{minutes}} min",
-      "loading": "Loading recipes...",
-      "empty": {
-        "title": "No recipes yet",
-        "message": "Import your first recipe from any website or create one from scratch.",
-        "cta": "Import a Recipe"
-      },
-      "search": {
-        "placeholder": "Search recipes...",
-        "label": "Search recipes",
-        "noResults": "No recipes found",
-        "noResultsMessage": "No recipes match \"{{query}}\". Try a different search term.",
-        "clear": "Clear search"
-      },
-      "errors": {
-        "generic": "Failed to load recipes. Please try again later."
+      "relative": {
+        "justNow": "Just now",
+        "minutes": "{{value}} min ago",
+        "hours": "{{value}} h ago",
+        "days": "{{value}} d ago",
+        "weeks": "{{value}} w ago"
       }
     },
-    "edit": {
-      "title": "Edit Recipe",
-      "back": "Back to Recipe",
-      "loading": "Loading recipe...",
-      "success": "Recipe \"{{title}}\" updated successfully!",
-      "errors": {
-        "notFound": "Recipe not found.",
-        "generic": "Failed to update recipe. Please try again later."
-      }
+    "rating": {
+      "label": "Rating",
+      "value": "Rate {{value}} of 5"
     },
-    "detail": {
-      "back": "Back to Recipes",
-      "servings": "{{count}} servings",
-      "prepTime": "Prep",
-      "cookTime": "Cook",
-      "totalTime": "Total",
-      "minutes": "{{minutes}} min",
-      "difficulty": "Difficulty",
-      "ingredients": "Ingredients",
-      "steps": "Steps",
-      "sourceUrl": "Original Recipe",
-      "actions": {
-        "edit": "Edit",
-        "delete": "Delete",
-        "shoppingList": "Shopping List"
-      },
-      "loading": "Loading recipe...",
-      "notFound": "Recipe not found.",
-      "delete": {
-        "confirm": "Are you sure you want to delete \"{{title}}\"? This cannot be undone.",
-        "confirmButton": "Delete",
-        "cancelButton": "Cancel",
-        "deleting": "Deleting...",
-        "success": "Recipe deleted successfully.",
-        "errors": {
-          "notFound": "Recipe not found.",
-          "generic": "Failed to delete recipe. Please try again later."
-        }
-      },
-      "resetServings": "Reset",
-      "a11y": {
-        "decreaseServings": "Decrease servings",
-        "increaseServings": "Increase servings"
-      },
-      "errors": {
-        "generic": "Failed to load recipe. Please try again later."
-      }
+    "unitToggle": {
+      "label": "Unit system",
+      "metric": "Metric",
+      "imperial": "Imperial"
     }
   },
   "dashboard": {
@@ -102,9 +61,15 @@
       "recipeTitle": "Title",
       "description": "Description",
       "servings": "Servings",
-      "prepTime": "Prep Time (min)",
-      "cookTime": "Cook Time (min)",
+      "prepTime": "Prep Time",
+      "cookTime": "Cook Time",
       "difficulty": "Difficulty",
+      "difficultyPlaceholder": "Select difficulty",
+      "difficultyOption": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
       "ingredients": "Ingredients",
       "ingredientName": "Ingredient",
       "amount": "Amount",
@@ -120,10 +85,52 @@
         "titleMaxLength": "Title must not exceed 200 characters.",
         "ingredientNameRequired": "Ingredient name is required.",
         "stepDescriptionRequired": "Step description is required."
-      }
+      },
+      "clearUnit": "Clear unit"
     },
     "save": {
       "saving": "Saving..."
+    }
+  },
+  "units": {
+    "group": {
+      "volume": "Volume",
+      "weight": "Weight",
+      "count": "Count & Misc"
+    },
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "tsp": "tsp",
+    "tbsp": "tbsp",
+    "cup": "cup",
+    "flOz": "fl oz",
+    "g": "g",
+    "kg": "kg",
+    "oz": "oz",
+    "lb": "lb",
+    "piece": "piece",
+    "slice": "slice",
+    "pinch": "pinch",
+    "bunch": "bunch",
+    "clove": "clove",
+    "can": "can",
+    "pack": "pack",
+    "handful": "handful",
+    "dash": "dash",
+    "drop": "drop",
+    "sprig": "sprig",
+    "stalk": "stalk",
+    "sheet": "sheet"
+  },
+  "common": {
+    "toast": {
+      "dismiss": "Dismiss"
+    },
+    "errors": {
+      "networkUnavailable": "We can't reach the server. Check your connection and try again.",
+      "serviceUnavailable": "The service is temporarily unavailable. Please try again in a moment."
     }
   }
 }

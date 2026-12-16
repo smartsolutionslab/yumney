@@ -1,38 +1,71 @@
 .form-field {
-  margin-bottom: 1rem;
+  margin-bottom: var(--yn-space-5);
 
   label {
     display: block;
-    margin-bottom: 0.25rem;
-    font-size: 0.875rem;
-    font-weight: 500;
+    margin-bottom: var(--yn-space-2);
+    font-size: var(--yn-text-sm);
+    font-weight: var(--yn-font-semibold);
+    color: var(--yn-text-muted);
+    letter-spacing: 0.01em;
   }
 
   input,
   textarea,
   select {
     width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--yn-border);
-    border-radius: 6px;
-    font-size: 0.875rem;
+    min-height: 2.75rem;
+    padding: var(--yn-input-padding-y) var(--yn-input-padding-x);
+    border: 1.5px solid var(--yn-border);
+    border-radius: var(--yn-radius-input);
+    font-size: var(--yn-text-lg);
+    font-family: inherit;
+    color: var(--yn-text);
+    background: var(--yn-glass-bg);
+    backdrop-filter: blur(var(--yn-glass-blur));
+    -webkit-backdrop-filter: blur(var(--yn-glass-blur));
     outline: none;
     box-sizing: border-box;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+    -webkit-appearance: none;
+
+    &::placeholder {
+      color: var(--yn-text-placeholder);
+    }
 
     &:focus {
       border-color: var(--yn-primary);
-      box-shadow: 0 0 0 3px rgb(249 115 22 / 15%);
+      box-shadow: var(--yn-ring-primary);
+      background: var(--yn-glass-bg-elevated);
     }
 
     &.ng-invalid.ng-touched {
       border-color: var(--yn-danger);
+      box-shadow: var(--yn-ring-danger);
     }
+  }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%234a6b4a' d='M6 8.825a.5.5 0 0 1-.354-.146l-4-4a.5.5 0 0 1 .708-.708L6 7.617l3.646-3.646a.5.5 0 0 1 .708.708l-4 4A.5.5 0 0 1 6 8.825z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--yn-input-padding-y) center;
+    background-size: 12px;
+    padding-right: 2.25rem;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 5rem;
   }
 }
 
 .field-error {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: var(--yn-space-2);
   color: var(--yn-danger);
-  font-size: 0.75rem;
+  font-size: var(--yn-text-sm);
+  font-weight: var(--yn-font-medium);
 }

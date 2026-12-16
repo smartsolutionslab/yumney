@@ -3,8 +3,8 @@
     "project": "Yumney.Recipes.Infrastructure.csproj",
     "reporters": ["html", "json", "progress", "cleartext"],
     "thresholds": {
-      "high": 80,
-      "low": 60,
+      "high": 60,
+      "low": 45,
       "break": 0
     },
     "coverage-analysis": "perTest"

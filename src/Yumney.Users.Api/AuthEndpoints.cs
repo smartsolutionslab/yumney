@@ -1,12 +1,6 @@
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
 using SmartSolutionsLab.Yumney.Shared.Web;
-using SmartSolutionsLab.Yumney.Shared.Web.Validation;
-using SmartSolutionsLab.Yumney.Users.Api.Requests;
 using SmartSolutionsLab.Yumney.Users.Application.Commands;
 using SmartSolutionsLab.Yumney.Users.Application.DTOs;
 using SmartSolutionsLab.Yumney.Users.Domain.AppUserProfile;
@@ -15,67 +9,76 @@ namespace SmartSolutionsLab.Yumney.Users.Api;
 
 public static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/auth");
+	public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
+	{
+		var group = app.MapGroup("/auth");
 
-        group.MapPost("/register", RegisterAsync)
-            .AllowAnonymous()
-            .WithName("RegisterUser")
-            .WithTags("Auth")
-            .Produces<RegisterUserResultDto>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+		group.MapPost("/register", Register)
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.AnonymousAuth)
+			.WithName("RegisterUser")
+			.WithTags("Auth")
+			.WithValidation<Requests.RegisterUser>()
+			.Produces<RegisterUserResultDto>(StatusCodes.Status201Created)
+			.ProducesValidationProblem()
+			.ProducesProblem(StatusCodes.Status409Conflict)
+			.ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        group.MapPost("/resend-verification-email", ResendVerificationEmailAsync)
-            .AllowAnonymous()
-            .WithName("ResendVerificationEmail")
-            .WithTags("Auth")
-            .Produces<ResendVerificationEmailResultDto>()
-            .ProducesValidationProblem();
+		static async Task<IResult> Register(
+			Requests.RegisterUser request,
+			ICommandHandler<RegisterUserCommand, Result<RegisterUserResultDto>> handler,
+			CancellationToken cancellationToken)
+		{
+			var (email, password, displayName) = request.ToValueObjects();
+			var command = new RegisterUserCommand(email, password, displayName);
+			var result = await handler.HandleAsync(command, cancellationToken);
+			return result.ToCreated("/api/v1/users/me");
+		}
 
-        return app;
-    }
+		group.MapPost("/resend-verification-email", ResendVerificationEmail)
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.AnonymousAuth)
+			.WithName("ResendVerificationEmail")
+			.WithTags("Auth")
+			.WithValidation<Requests.ResendVerificationEmail>()
+			.Produces<ResendVerificationEmailResultDto>()
+			.ProducesValidationProblem()
+			.ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-    private static async Task<IResult> RegisterAsync(
-        RegisterUserRequest request,
-        IValidator<RegisterUserRequest> validator,
-        ICommandHandler<RegisterUserCommand, Result<RegisterUserResultDto>> handler,
-        CancellationToken cancellationToken)
-    {
-        var problem = await validator.ValidateAndProblemAsync(request, cancellationToken);
-        if (problem is not null)
-        {
-            return problem;
-        }
+		static async Task<IResult> ResendVerificationEmail(
+			Requests.ResendVerificationEmail request,
+			ICommandHandler<ResendVerificationEmailCommand, Result> handler,
+			ILoggerFactory loggerFactory,
+			CancellationToken cancellationToken)
+		{
+			var command = new ResendVerificationEmailCommand(Email.From(request.Email));
 
-        var (email, password, displayName) = request;
-        var command = new RegisterUserCommand(new Email(email), new Password(password), new DisplayName(displayName));
-        var result = await handler.HandleAsync(command, cancellationToken);
-        return result.ToCreated("/api/v1/users/me");
-    }
+			// The endpoint is intentionally indistinguishable for "user found",
+			// "user not found", and most failures so an attacker can't probe
+			// which emails are registered. Only an explicit
+			// IdentityProviderUnavailable signal (Keycloak unreachable) leaks
+			// out as 503 — anything else collapses to a 200 success body, even
+			// unhandled exceptions. Without this catch, a flaky downstream
+			// (Redis, Keycloak SMTP) bubbled up as 500, which the SPA mapped
+			// to "An unexpected error occurred." instead of "Email sent".
+			try
+			{
+				var result = await handler.HandleAsync(command, cancellationToken);
 
-    private static async Task<IResult> ResendVerificationEmailAsync(
-        ResendVerificationEmailRequest request,
-        IValidator<ResendVerificationEmailRequest> validator,
-        ICommandHandler<ResendVerificationEmailCommand, Result> handler,
-        CancellationToken cancellationToken)
-    {
-        var problem = await validator.ValidateAndProblemAsync(request, cancellationToken);
-        if (problem is not null)
-        {
-            return problem;
-        }
+				if (result is ApiError error && error == VerificationErrors.IdentityProviderUnavailable)
+				{
+					return Results.Problem(error);
+				}
+			}
+			catch (Exception ex)
+			{
+				loggerFactory.CreateLogger("ResendVerificationEmail")
+					.LogWarning(ex, "Resend verification flow failed unexpectedly; returning generic success");
+			}
 
-        var command = new ResendVerificationEmailCommand(new Email(request.Email));
-        var result = await handler.HandleAsync(command, cancellationToken);
+			return Results.Ok(new ResendVerificationEmailResultDto("If this email is registered, a verification email has been sent."));
+		}
 
-        // Always return 200 to prevent email enumeration
-        if (result.IsFailure && result.Error == VerificationErrors.IdentityProviderUnavailable)
-        {
-            return Results.Problem(result.Error.Message, statusCode: result.Error.HttpStatusCode);
-        }
-
-        return Results.Ok(new ResendVerificationEmailResultDto("If this email is registered, a verification email has been sent."));
-    }
+		return app;
+	}
 }

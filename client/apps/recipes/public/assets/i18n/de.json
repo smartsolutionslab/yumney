@@ -4,10 +4,20 @@
       "greeting": "Hallo, {{name}}",
       "logout": "Abmelden",
       "login": "Anmelden",
+      "recipes": "Rezepte",
       "myRecipes": "Meine Rezepte",
+      "cookable": "Was kann ich kochen?",
       "shoppingLists": "Einkaufslisten",
+      "pantry": "Vorratskammer",
+      "mealPlanner": "Essensplaner",
       "navigation": "Hauptnavigation",
-      "switchLanguage": "Sprache wechseln"
+      "settings": "Einstellungen",
+      "switchLanguage": "Sprache wechseln",
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Rezept-Chat öffnen",
+      "switchToDark": "Zu dunklem Modus wechseln",
+      "switchToLight": "Zu hellem Modus wechseln"
     }
   },
   "shared": {
@@ -15,85 +25,34 @@
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "remove": "Entfernen"
-    }
-  },
-  "recipes": {
-    "list": {
-      "title": "Meine Rezepte",
-      "sortLabel": "Rezepte sortieren",
-      "sort": {
-        "dateDesc": "Neueste zuerst",
-        "dateAsc": "Älteste zuerst",
-        "nameAsc": "Name A-Z",
-        "nameDesc": "Name Z-A"
+    },
+    "activity": {
+      "empty": "Noch keine Aktivität — leg los!",
+      "deletedRecipe": "Gelöschtes Rezept",
+      "type": {
+        "recipe_imported": "Importiert",
+        "recipe_viewed": "Angesehen",
+        "recipe_cooked": "Gekocht",
+        "recipe_edited": "Bearbeitet",
+        "recipe_deleted": "Gelöscht",
+        "shopping_list_created": "Einkaufsliste erstellt"
       },
-      "servings": "{{count}} Portionen",
-      "prepTime": "Vorbereitung {{minutes}} Min.",
-      "cookTime": "Kochen {{minutes}} Min.",
-      "loading": "Rezepte werden geladen...",
-      "empty": {
-        "title": "Noch keine Rezepte",
-        "message": "Importiere dein erstes Rezept von einer beliebigen Website oder erstelle eines von Grund auf.",
-        "cta": "Rezept importieren"
-      },
-      "search": {
-        "placeholder": "Rezepte suchen...",
-        "label": "Rezepte suchen",
-        "noResults": "Keine Rezepte gefunden",
-        "noResultsMessage": "Keine Rezepte für \"{{query}}\" gefunden. Versuche einen anderen Suchbegriff.",
-        "clear": "Suche löschen"
-      },
-      "errors": {
-        "generic": "Rezepte konnten nicht geladen werden. Bitte versuche es später erneut."
+      "relative": {
+        "justNow": "Gerade eben",
+        "minutes": "Vor {{value}} Min.",
+        "hours": "Vor {{value}} Std.",
+        "days": "Vor {{value}} Tag(en)",
+        "weeks": "Vor {{value}} Woche(n)"
       }
     },
-    "edit": {
-      "title": "Rezept bearbeiten",
-      "back": "Zurück zum Rezept",
-      "loading": "Rezept wird geladen...",
-      "success": "Rezept \"{{title}}\" erfolgreich aktualisiert!",
-      "errors": {
-        "notFound": "Rezept nicht gefunden.",
-        "generic": "Rezept konnte nicht aktualisiert werden. Bitte versuche es später erneut."
-      }
+    "rating": {
+      "label": "Bewertung",
+      "value": "Mit {{value}} von 5 bewerten"
     },
-    "detail": {
-      "back": "Zurück zu Rezepten",
-      "servings": "{{count}} Portionen",
-      "prepTime": "Vorbereitung",
-      "cookTime": "Kochen",
-      "totalTime": "Gesamt",
-      "minutes": "{{minutes}} Min.",
-      "difficulty": "Schwierigkeit",
-      "ingredients": "Zutaten",
-      "steps": "Schritte",
-      "sourceUrl": "Originalrezept",
-      "actions": {
-        "edit": "Bearbeiten",
-        "delete": "Löschen",
-        "shoppingList": "Einkaufsliste"
-      },
-      "loading": "Rezept wird geladen...",
-      "notFound": "Rezept nicht gefunden.",
-      "delete": {
-        "confirm": "Möchtest du \"{{title}}\" wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
-        "confirmButton": "Löschen",
-        "cancelButton": "Abbrechen",
-        "deleting": "Wird gelöscht...",
-        "success": "Rezept erfolgreich gelöscht.",
-        "errors": {
-          "notFound": "Rezept nicht gefunden.",
-          "generic": "Rezept konnte nicht gelöscht werden. Bitte versuche es später erneut."
-        }
-      },
-      "resetServings": "Zurücksetzen",
-      "a11y": {
-        "decreaseServings": "Portionen verringern",
-        "increaseServings": "Portionen erhöhen"
-      },
-      "errors": {
-        "generic": "Rezept konnte nicht geladen werden. Bitte versuche es später erneut."
-      }
+    "unitToggle": {
+      "label": "Einheitensystem",
+      "metric": "Metrisch",
+      "imperial": "Imperial"
     }
   },
   "dashboard": {
@@ -102,9 +61,15 @@
       "recipeTitle": "Titel",
       "description": "Beschreibung",
       "servings": "Portionen",
-      "prepTime": "Vorbereitungszeit (Min.)",
-      "cookTime": "Kochzeit (Min.)",
+      "prepTime": "Vorbereitungszeit",
+      "cookTime": "Kochzeit",
       "difficulty": "Schwierigkeit",
+      "difficultyPlaceholder": "Schwierigkeit wählen",
+      "difficultyOption": {
+        "easy": "Einfach",
+        "medium": "Mittel",
+        "hard": "Schwer"
+      },
       "ingredients": "Zutaten",
       "ingredientName": "Zutat",
       "amount": "Menge",
@@ -120,10 +85,52 @@
         "titleMaxLength": "Titel darf maximal 200 Zeichen lang sein.",
         "ingredientNameRequired": "Zutatname ist erforderlich.",
         "stepDescriptionRequired": "Schrittbeschreibung ist erforderlich."
-      }
+      },
+      "clearUnit": "Einheit l�schen"
     },
     "save": {
       "saving": "Wird gespeichert..."
+    }
+  },
+  "units": {
+    "group": {
+      "volume": "Volumen",
+      "weight": "Gewicht",
+      "count": "St�ck & Sonstiges"
+    },
+    "ml": "ml",
+    "cl": "cl",
+    "dl": "dl",
+    "l": "l",
+    "tsp": "TL",
+    "tbsp": "EL",
+    "cup": "Tasse",
+    "flOz": "fl oz",
+    "g": "g",
+    "kg": "kg",
+    "oz": "oz",
+    "lb": "lb",
+    "piece": "St�ck",
+    "slice": "Scheibe",
+    "pinch": "Prise",
+    "bunch": "Bund",
+    "clove": "Zehe",
+    "can": "Dose",
+    "pack": "Packung",
+    "handful": "Handvoll",
+    "dash": "Spritzer",
+    "drop": "Tropfen",
+    "sprig": "Zweig",
+    "stalk": "Stange",
+    "sheet": "Blatt"
+  },
+  "common": {
+    "toast": {
+      "dismiss": "Schließen"
+    },
+    "errors": {
+      "networkUnavailable": "Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.",
+      "serviceUnavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich erneut."
     }
   }
 }

@@ -1,55 +1,63 @@
+@use 'buttons';
+@use 'breakpoints' as bp;
+
 .editable-list-item {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
+  gap: var(--yn-space-3);
+  padding: var(--yn-space-4);
+  border-radius: var(--yn-radius-card);
+  background: var(--yn-glass-bg);
+  border: 1px solid var(--yn-glass-border-subtle);
+  backdrop-filter: blur(var(--yn-glass-blur-soft));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
+  margin-bottom: var(--yn-space-3);
+  transition:
+    background var(--yn-duration-fast) var(--yn-ease-glass),
+    border-color var(--yn-duration-fast) var(--yn-ease-glass);
+  animation: yn-slide-in-up var(--yn-duration-fast) var(--yn-ease-glass) both;
+
+  &:hover {
+    background: var(--yn-glass-bg-elevated);
+    border-color: var(--yn-glass-border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    animation: none;
+  }
 }
 
 .item-content {
   flex: 1;
   display: flex;
-  gap: 0.5rem;
+  gap: var(--yn-space-3);
   align-items: flex-start;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .item-actions {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--yn-space-2);
   flex-shrink: 0;
-  padding-top: 0.25rem;
+  padding-top: var(--yn-space-2);
 }
 
-.action-btn {
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 1px solid var(--yn-border);
-  border-radius: 4px;
-  background: var(--yn-surface);
-  color: var(--yn-text-body);
-  font-size: 0.75rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:hover:not(:disabled) {
-    background: var(--yn-background-hover);
+@include bp.respond-below('sm') {
+  .editable-list-item {
+    flex-wrap: wrap;
   }
 
-  &:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
+  .item-content {
+    flex-basis: 100%;
+    order: 2;
   }
-}
 
-.remove-btn {
-  color: var(--yn-danger);
-  font-size: 1rem;
-
-  &:hover:not(:disabled) {
-    background: var(--yn-danger-light);
-    border-color: var(--yn-danger-border);
+  .item-actions {
+    order: 1;
+    margin-left: auto;
+    padding-top: 0;
+    margin-bottom: var(--yn-space-1);
   }
 }

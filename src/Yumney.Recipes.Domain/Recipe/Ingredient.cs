@@ -1,27 +1,24 @@
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed class Ingredient : Entity<Guid>
+public sealed class Ingredient : Entity<IngredientIdentifier>
 {
-    public IngredientName Name { get; private set; } = default!;
+	public IngredientName Name { get; private set; } = default!;
 
-    public Amount? Amount { get; private set; }
+	public Quantity? Quantity { get; private set; }
 
-    public Unit? Unit { get; private set; }
+	private Ingredient()
+	{
+	}
 
-    private Ingredient()
-    {
-    }
-
-    public static Ingredient Create(IngredientName name, Amount? amount, Unit? unit)
-    {
-        return new Ingredient
-        {
-            Id = Guid.NewGuid(),
-            Name = name,
-            Amount = amount,
-            Unit = unit,
-        };
-    }
+	public static Ingredient Create(IngredientName name, Quantity? quantity)
+	{
+		return new Ingredient
+		{
+			Id = IngredientIdentifier.New(),
+			Name = name,
+			Quantity = quantity,
+		};
+	}
 }

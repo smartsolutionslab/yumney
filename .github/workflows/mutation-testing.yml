@@ -1,8 +1,14 @@
 name: Mutation Testing
 
+# Mutation testing is the most expensive workflow (one job per test project),
+# so pull requests run it only when they carry the `mutation` label. The
+# weekly schedule keeps the scores visible on the default branch.
 on:
   pull_request:
     branches: [main, develop]
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '0 4 * * 0'
   workflow_dispatch:
     inputs:
       backend_only:
@@ -14,15 +20,19 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: mutation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  DOTNET_VERSION: '10.0.x'
+  DOTNET_VERSION: '11.0.x'
   NODE_VERSION: '22'
 
 jobs:
   backend:
     name: 'Backend: ${{ matrix.project }}'
     runs-on: ubuntu-latest
-    if: ${{ !inputs.frontend_only }}
+    if: ${{ !inputs.frontend_only && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mutation')) }}
 
     strategy:
       fail-fast: false
@@ -30,6 +40,16 @@ jobs:
         include:
           - project: Yumney.Shared.Tests
             display: Shared
+          - project: Yumney.Shared.Guards.Tests
+            display: Shared.Guards
+          - project: Yumney.Shared.Events.Contracts.Tests
+            display: Shared.Events.Contracts
+          # Yumney.Shared.Events.Tests excluded: the test project references
+          # *.Events.InProcess and *.Events.Wolverine but never *.Events
+          # itself, so Stryker's "find a mutable assembly from project
+          # references" heuristic finds nothing and exits with
+          # "Failed to analyze project builds". Splitting into separate
+          # matrix entries per impl is a follow-up.
           - project: Yumney.Recipes.Api.Tests
             display: Recipes.Api
           - project: Yumney.Recipes.Domain.Tests
@@ -40,14 +60,22 @@ jobs:
             display: Recipes.Infrastructure
           - project: Yumney.Shopping.Api.Tests
             display: Shopping.Api
+          - project: Yumney.Shopping.Domain.Tests
+            display: Shopping.Domain
           - project: Yumney.Shopping.Application.Tests
             display: Shopping.Application
+          - project: Yumney.MealPlan.Domain.Tests
+            display: MealPlan.Domain
+          - project: Yumney.MealPlan.Application.Tests
+            display: MealPlan.Application
           - project: Yumney.Users.Api.Tests
             display: Users.Api
           - project: Yumney.Users.Domain.Tests
             display: Users.Domain
           - project: Yumney.Users.Application.Tests
             display: Users.Application
+          - project: Yumney.Users.Infrastructure.Tests
+            display: Users.Infrastructure
 
     steps:
       - uses: actions/checkout@v6
@@ -69,7 +97,12 @@ jobs:
       - name: Run Stryker
         id: stryker
         working-directory: tests/${{ matrix.project }}
-        run: dotnet stryker || echo "STRYKER_FAILED=true" >> "$GITHUB_ENV"
+        # Stryker exits non-zero when the mutation score drops below the
+        # `break` threshold declared in stryker-config.json. Let that exit
+        # code propagate so the matrix cell — and therefore the workflow —
+        # fails. Add this workflow as a required check on develop to
+        # actually block merges.
+        run: dotnet stryker
 
       - name: Upload HTML report
         if: always()
@@ -90,7 +123,7 @@ jobs:
   frontend:
     name: 'Frontend: Shell'
     runs-on: ubuntu-latest
-    if: ${{ !inputs.backend_only }}
+    if: ${{ !inputs.backend_only && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mutation')) }}
 
     defaults:
       run:
@@ -111,7 +144,15 @@ jobs:
         run: yarn install --immutable
 
       - name: Run StrykerJS
-        run: npx stryker run || echo "STRYKER_FAILED=true" >> "$GITHUB_ENV"
+        # StrykerJS + Vitest currently throws "Cannot destructure property
+        # 'moduleGraph' of 'project.server' as it is undefined" during the
+        # initial dry run on this project — known interop issue between
+        # @stryker-mutator/vitest-runner and recent Vitest versions, not
+        # a real threshold breach. Run advisory until the upstream
+        # incompatibility is resolved (or we pin a working pair). Backend
+        # gating is unaffected.
+        continue-on-error: true
+        run: npx stryker run
 
       - name: Upload HTML report
         if: always()
@@ -132,7 +173,7 @@ jobs:
   summary:
     name: Summary
     runs-on: ubuntu-latest
-    if: always() && github.event_name == 'pull_request'
+    if: always() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'mutation')
     needs: [backend, frontend]
 
     steps:
@@ -144,7 +185,7 @@ jobs:
           merge-multiple: false
 
       - name: Generate summary
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
@@ -223,7 +264,7 @@ jobs:
             }
 
             body += '\n> **Thresholds:** 🟢 ≥ 80% | 🟡 ≥ 60% | 🔴 < 60%\n';
-            body += '> This is an advisory check — it does not block merging.\n';
+            body += '> Per-project `break` thresholds in `stryker-config.json` gate the matrix cells; once branch protection lists `Mutation Testing` as required, low scores will block merge.\n';
 
             // Find existing comment to update
             const { data: comments } = await github.rest.issues.listComments({

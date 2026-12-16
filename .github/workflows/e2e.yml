@@ -1,0 +1,378 @@
+name: E2E Tests
+
+# Runs on the pull request only: develop is protected and only receives
+# rebased PRs that already passed this suite.
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_VERSION: '11.0.x'
+  NODE_VERSION: '22'
+
+jobs:
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Opt the AppHost into E2E mode — skips persistent volumes, pgAdmin,
+      # mailpit, and the LLM provider setup, so fewer containers need to come up.
+      E2ETests: 'true'
+      # Aspire parameters. Aspire reads Parameters__<Name> as the param value
+      # (the "__" is the configuration section separator). Values are local to
+      # this ephemeral runner — no production secrets involved.
+      Parameters__PostgresUser: yumney
+      Parameters__PostgresPassword: yumney-e2e
+      Parameters__KeycloakPassword: keycloak-e2e
+      Parameters__MessagingPassword: messaging-e2e
+      Parameters__RedisPassword: redis-e2e
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Aspire workload
+        run: dotnet workload install aspire
+
+      - name: Install Aspire CLI
+        run: |
+          curl -sSL https://aspire.dev/install.sh | bash
+          echo "$HOME/.aspire/bin" >> $GITHUB_PATH
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Install Yarn
+        # See ci.yml for context — Corepack's first-run download banner can
+        # race with `yarn config get cacheFolder` and yield an empty path.
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        working-directory: client
+        run: |
+          corepack enable
+          corepack prepare --activate
+          yarn --version
+
+      - name: Cache Yarn
+        uses: actions/cache@v6
+        with:
+          path: client/.yarn/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
+          restore-keys: |
+            yarn-${{ runner.os }}-
+
+      - name: Install frontend dependencies
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        working-directory: client
+        run: yarn install --immutable
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('client/yarn.lock') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install Playwright browsers
+        working-directory: client
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install chromium --with-deps
+          fi
+
+      - name: Restore .NET packages
+        run: dotnet restore Yumney.slnx
+
+      - name: Build solution (including AppHost)
+        run: dotnet build Yumney.slnx --no-restore
+
+      - name: Build frontend bundle for E2E
+        # Pre-build all MFEs and merge them into dist/apps/shell/browser so
+        # the AppHost can serve a single static bundle in E2E mode (see
+        # serve:shell:dist). Production-mode build also enables Angular's
+        # provideServiceWorker — required by the PWA tests.
+        working-directory: client
+        run: yarn build:all
+
+      - name: Start Aspire AppHost
+        run: |
+          aspire start --apphost src/Yumney.AppHost/Yumney.AppHost.csproj 2>&1 | tee /tmp/aspire.log
+
+      - name: Wait for services to be ready (instrumented)
+        run: |
+          set +e
+          mkdir -p /tmp/diag
+          START_TS=$(date +%s)
+          stamp() { echo "[+$(($(date +%s) - START_TS))s] $*"; }
+
+          stamp "=== initial aspire describe ==="
+          aspire describe 2>&1 | tee /tmp/diag/aspire-describe-initial.log
+
+          stamp "=== docker ps (initial) ==="
+          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>&1 | tee /tmp/diag/docker-ps-initial.log
+
+          poll() {
+            local name="$1" url="$2" timeout="$3"
+            local deadline=$(( $(date +%s) + timeout ))
+            local t0=$(date +%s)
+            stamp "poll-start $name $url (timeout ${timeout}s)"
+            while [ "$(date +%s)" -lt "$deadline" ]; do
+              local code
+              code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 3 "$url" 2>/dev/null || echo 000)
+              # Treat the status as 3-digit; use base-10 arithmetic to avoid
+              # bash's leading-zero-octal interpretation. 000 = not ready.
+              if [ "${#code}" -eq 3 ] && [ "$((10#$code))" -ge 200 ] && [ "$((10#$code))" -lt 500 ]; then
+                stamp "poll-ready $name after $(( $(date +%s) - t0 ))s (http $code)"
+                return 0
+              fi
+              sleep 2
+            done
+            stamp "poll-TIMEOUT $name after ${timeout}s"
+            return 1
+          }
+
+          # Resolve Keycloak's dynamically-mapped host port; under Aspire
+          # 13.3.3+ it lives behind 8443/tcp (HTTPS, self-signed) — 8080 is
+          # no longer published, so polling there hangs the full timeout.
+          kc_cid=$(docker ps -q -f name=keycloak | head -1)
+          if [ -n "$kc_cid" ]; then
+            kc_host_port=$(docker port "$kc_cid" 8443/tcp 2>/dev/null | head -1 | sed -E 's/.*:([0-9]+)$/\1/')
+            kc_url="https://localhost:${kc_host_port}/realms/master"
+          else
+            kc_url="https://localhost:8443/realms/master"
+          fi
+          stamp "keycloak probe url: $kc_url"
+
+          # Probe the real endpoints in the background so they run in parallel.
+          poll gateway  http://localhost:5100/   540 > /tmp/diag/poll-gateway.log 2>&1 &
+          poll shell    http://localhost:4200/   540 > /tmp/diag/poll-shell.log 2>&1 &
+          poll keycloak "$kc_url"                540 > /tmp/diag/poll-keycloak.log 2>&1 &
+          wait
+
+          for f in /tmp/diag/poll-*.log; do
+            echo "--- $f ---"
+            cat "$f"
+          done
+
+          stamp "=== aspire describe (after polling) ==="
+          aspire describe 2>&1 | tee /tmp/diag/aspire-describe-final.log
+
+          stamp "=== docker ps (final) ==="
+          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>&1 | tee /tmp/diag/docker-ps-final.log
+
+          stamp "=== docker logs (last 200 lines per container) ==="
+          for c in $(docker ps -q); do
+            name=$(docker inspect --format '{{.Name}}' "$c" | sed 's#^/##')
+            docker logs --tail 200 "$c" > "/tmp/diag/docker-${name}.log" 2>&1 || true
+          done
+
+          stamp "=== Aspire CLI + resource logs copy ==="
+          if [ -d "$HOME/.aspire/logs" ]; then
+            cp -r "$HOME/.aspire/logs" /tmp/diag/aspire-cli-logs || true
+          fi
+
+          # Keep legacy aspire wait calls too for comparison, short timeout
+          stamp "=== legacy aspire wait (short timeout for comparison) ==="
+          aspire wait yumney-gateway --timeout 30 2>&1 || true
+          aspire wait shell --timeout 30 2>&1 || true
+
+          stamp "diagnostic step complete"
+
+      - name: Fetch Keycloak token for E2E (direct container port)
+        # Bypass Aspire's DCP localhost proxy — every in-process HTTP client
+        # we've tried has failed against it. Docker maps Keycloak's HTTPS
+        # endpoint (8443) to a random host port (shown in docker ps); hit
+        # that directly with -k since the cert is self-signed.
+        # Aspire 13.3.3+ no longer publishes the 8080 HTTP port at all, so
+        # the previous HTTP-only path stopped resolving.
+        run: |
+          set -e
+          kc=$(docker ps -q -f name=keycloak | head -1)
+          test -n "$kc" || { echo "keycloak container not found"; exit 1; }
+          # Prefer 8443/tcp (HTTPS) since that's what Aspire 13.3.3 publishes.
+          # Fall back to 8080/tcp for resilience against older Aspire setups
+          # locally.
+          kc_port=$(docker port "$kc" 8443/tcp 2>/dev/null | head -1 | sed -E 's/.*:([0-9]+)$/\1/')
+          scheme=https
+          if [ -z "$kc_port" ]; then
+            kc_port=$(docker port "$kc" 8080/tcp 2>/dev/null | head -1 | sed -E 's/.*:([0-9]+)$/\1/')
+            scheme=http
+          fi
+          test -n "$kc_port" || { echo "could not resolve keycloak host port"; exit 1; }
+          echo "keycloak mapped to host port ${kc_port} (${scheme})"
+
+          # Warm-up: first Keycloak request after startup takes 60-70s (JIT +
+          # realm metadata). Hit /realms/master first so the token endpoint
+          # afterwards is fast.
+          curl -skS --max-time 180 -o /dev/null \
+            "${scheme}://127.0.0.1:${kc_port}/realms/master" || true
+
+          for i in 1 2 3; do
+            echo "token attempt $i..."
+            response=$(curl -skS --max-time 180 \
+              -X POST "${scheme}://127.0.0.1:${kc_port}/realms/yumney/protocol/openid-connect/token" \
+              -H "Content-Type: application/x-www-form-urlencoded" \
+              -d "grant_type=password" \
+              -d "client_id=yumney-web" \
+              -d "username=testuser" \
+              -d "password=Test1234" \
+              -d "scope=openid profile email roles" \
+              -w "\n__HTTP_CODE__%{http_code}") || true
+            http_code=$(echo "$response" | sed -n 's/^__HTTP_CODE__//p')
+            body=$(echo "$response" | sed '/^__HTTP_CODE__/d')
+            if [ "$http_code" = "200" ]; then
+              echo "$body" > /tmp/e2e-tokens.json
+              echo "token fetch succeeded on attempt $i"
+              break
+            fi
+            echo "http=$http_code, body preview: $(echo "$body" | head -c 200)"
+            sleep 5
+          done
+          test -s /tmp/e2e-tokens.json
+
+      - name: Rewrite app-config.json with dynamic Keycloak URL
+        # The shell's `assets/config/app-config.json` hard-codes
+        # `http://localhost:8080` for keycloakUrl. Aspire 13.3.3 only
+        # publishes Keycloak on a random host port for the 8443/tcp HTTPS
+        # endpoint, so any in-browser OIDC redirect (login.spec, account
+        # deletion) lands at an unbound port and Chromium reports
+        # ERR_EMPTY_RESPONSE. Resolve the actual mapped HTTPS port and
+        # patch the config before Playwright opens the app — the Angular
+        # config service fetches this file at bootstrap, so the rewrite
+        # is picked up on every fresh page navigation.
+        run: |
+          set -e
+          kc=$(docker ps -q -f name=keycloak | head -1)
+          test -n "$kc" || { echo "keycloak container not found"; exit 1; }
+          kc_port=$(docker port "$kc" 8443/tcp 2>/dev/null | head -1 | sed -E 's/.*:([0-9]+)$/\1/')
+          scheme=https
+          if [ -z "$kc_port" ]; then
+            kc_port=$(docker port "$kc" 8080/tcp 2>/dev/null | head -1 | sed -E 's/.*:([0-9]+)$/\1/')
+            scheme=http
+          fi
+          test -n "$kc_port" || { echo "could not resolve keycloak host port"; exit 1; }
+          target="${scheme}://localhost:${kc_port}"
+          echo "patching app-config.json keycloakUrl -> ${target}"
+
+          for config in \
+            client/dist/apps/shell/browser/assets/config/app-config.json \
+            client/apps/shell/src/assets/config/app-config.json; do
+            if [ -f "$config" ]; then
+              python3 -c 'import json,sys; path=sys.argv[1]; cfg=json.load(open(path)); cfg["keycloakUrl"]=sys.argv[2]; json.dump(cfg, open(path,"w"), indent=2)' "$config" "$target"
+              echo "  patched $config"
+            fi
+          done
+
+      - name: Warm up API endpoints
+        # First call to each *.Api after Aspire startup pays a 5-15s JIT +
+        # EF-model-build cost. Playwright toBeVisible timeouts are 10s, so
+        # the first profile-settings test would fire before the response
+        # lands. Prewarm each API via the gateway with the test token.
+        run: |
+          set +e
+          token=$(python3 -c 'import json; print(json.load(open("/tmp/e2e-tokens.json"))["access_token"])')
+          for endpoint in \
+            "http://localhost:5100/api/v1/users/me/profile" \
+            "http://localhost:5100/api/v1/recipes?page=1&pageSize=1" \
+            "http://localhost:5100/api/v1/shopping-lists?page=1&pageSize=1" \
+            "http://localhost:5100/api/v1/meal-plans/current"; do
+            echo "warmup: $endpoint"
+            time curl -sk -o /dev/null -w "  status=%{http_code} time=%{time_total}s\n" \
+              --max-time 60 \
+              -H "Authorization: Bearer $token" \
+              "$endpoint"
+          done
+
+      # Backend integration tests are exercised by the dedicated CI workflow
+      # (Backend Build + Test). Skipping here to keep the E2E run focused on
+      # browser-level coverage and reduce wall time.
+
+      - name: Verify BASE_URL guard rejects remote targets
+        # Smoke-check the safety guard from helpers/env-guard.ts: pointing
+        # BASE_URL at a non-local host MUST fail before any worker spins up.
+        # We use --grep with a sentinel that matches no test so globalSetup
+        # runs (--list skips it) but no actual tests do. The step succeeds
+        # only if Playwright exits non-zero AND the error contains our
+        # [e2e-guard] tag (distinguishes guard failure from "no tests found").
+        working-directory: client/apps/shell-e2e
+        run: |
+          set +e
+          output=$(BASE_URL=https://example.com GATEWAY_URL=http://localhost:5100 \
+            npx playwright test --grep "__never_match_e2e_guard__" 2>&1)
+          rc=$?
+          echo "$output"
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::BASE_URL guard did not fire — exit code was 0"
+            exit 1
+          fi
+          if ! echo "$output" | grep -q "e2e-guard"; then
+            echo "::error::Playwright failed but not due to the e2e-guard"
+            exit 1
+          fi
+          echo "guard fired as expected"
+
+      - name: Run Playwright e2e tests
+        working-directory: client
+        run: npx nx e2e shell-e2e
+        env:
+          BASE_URL: http://localhost:4200
+          GATEWAY_URL: http://localhost:5100
+          E2E_TOKENS_FILE: /tmp/e2e-tokens.json
+          CI: true
+
+      - name: Stop Aspire
+        if: always()
+        run: |
+          aspire stop 2>/dev/null || true
+          pkill -f "Yumney.AppHost" 2>/dev/null || true
+          pkill -f "aspire" 2>/dev/null || true
+          docker stop $(docker ps -q) 2>/dev/null || true
+
+      - name: Upload Aspire logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aspire-logs
+          path: |
+            /tmp/aspire.log
+            /tmp/diag/
+          retention-days: 7
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            client/test-results/
+            client/apps/shell-e2e/playwright-report/
+            client/dist/.playwright/
+          # The Nx playwright executor writes attachments under .playwright,
+          # which upload-artifact treats as a hidden dir and skips by default.
+          include-hidden-files: true
+          retention-days: 14

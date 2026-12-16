@@ -1,0 +1,126 @@
+<div class="meal-planner" *transloco="let t">
+  <div class="planner-header">
+    <button
+      class="nav-btn"
+      data-testid="meal-planner-nav-prev"
+      (click)="onPreviousWeek()"
+      [attr.aria-label]="t('mealPlanner.previousWeek')"
+    >
+      <yn-icon name="chevron-left" [size]="20" />
+    </button>
+    <h1>{{ weekLabel() }}</h1>
+    @if (isPastWeek()) {
+      <span class="past-badge" data-testid="meal-planner-past-badge">
+        <yn-icon name="history" [size]="14" />
+        {{ t('mealPlanner.history.pastWeek') }}
+      </span>
+    }
+    <button class="nav-btn" data-testid="meal-planner-nav-next" (click)="onNextWeek()" [attr.aria-label]="t('mealPlanner.nextWeek')">
+      <yn-icon name="chevron-right" [size]="20" />
+    </button>
+    <button
+      class="nav-btn"
+      data-testid="meal-planner-open-history"
+      (click)="onOpenHistory()"
+      [attr.aria-label]="t('mealPlanner.history.open')"
+    >
+      <yn-icon name="search" [size]="20" />
+    </button>
+    <button
+      class="nav-btn"
+      data-testid="meal-planner-open-analytics"
+      (click)="onOpenAnalytics()"
+      [attr.aria-label]="t('mealPlanner.analytics.open')"
+    >
+      <yn-icon name="bar-chart-3" [size]="20" />
+    </button>
+  </div>
+
+  <yn-async-state
+    [loading]="loading()"
+    [error]="error()"
+    loadingKey="mealPlanner.loading"
+    retryKey="mealPlanner.retry"
+    (retry)="onRetry()"
+  />
+
+  @if (canSuggest()) {
+    <yn-meal-suggestion-panel [year]="year()" [week]="weekNumber()" (planAccepted)="onSuggestionAccepted()" />
+  }
+
+  @if (hasRecipeSlots() && !isPastWeek()) {
+    <div class="planner-actions">
+      <button class="generate-btn" [disabled]="generatingList()" (click)="onGenerateShoppingList()">
+        <yn-icon name="shopping-cart" [size]="16" />
+        {{ generatingList() ? t('mealPlanner.generatingList') : t('mealPlanner.generateShoppingList') }}
+      </button>
+      @if (shoppingResult(); as result) {
+        <span class="shopping-result">
+          {{ t('mealPlanner.itemsAdded', { count: result.itemsAdded }) }}
+          @if (result.staplesSkipped > 0) {
+            ({{ t('mealPlanner.staplesSkipped', { count: result.staplesSkipped }) }})
+          }
+        </span>
+      }
+    </div>
+  }
+
+  @if (isPastWeek() && hasRecipeSlots()) {
+    <div class="planner-actions">
+      <button class="copy-btn" data-testid="meal-planner-copy-to-current" [disabled]="copyingToCurrent()" (click)="onCopyToCurrentWeek()">
+        <yn-icon name="copy" [size]="16" />
+        {{ copyingToCurrent() ? t('mealPlanner.history.copying') : t('mealPlanner.history.copyToCurrent') }}
+      </button>
+    </div>
+  }
+
+  <div class="week-grid">
+    @for (entry of dinnerSlots(); track entry.day) {
+      <div class="day-card" [class.today]="isToday(entry.day)" [class.has-meal]="entry.slot && !entry.slot.isEmpty">
+        <div class="day-header">{{ entry.day }}</div>
+
+        @if (entry.slot && !entry.slot.isEmpty) {
+          <div class="meal-content">
+            @switch (entry.slot.contentType) {
+              @case ('Recipe') {
+                <div class="meal-title">{{ entry.slot.recipeTitle }}</div>
+                <div class="meal-servings">{{ entry.slot.servings }} {{ t('mealPlanner.servings') }}</div>
+              }
+              @case ('Freetext') {
+                <div class="meal-freetext">{{ entry.slot.freetextLabel }}</div>
+              }
+              @case ('Leftover') {
+                <div class="meal-leftover">{{ entry.slot.recipeTitle }}</div>
+              }
+            }
+
+            @if (entry.slot.state !== 'Planned') {
+              <div class="meal-state" [class]="'state-' + entry.slot.state.toLowerCase()">
+                {{ entry.slot.state }}
+              </div>
+            }
+
+            @if (!isPastWeek()) {
+              <button class="clear-btn" (click)="onClearSlot(entry.day)" [attr.aria-label]="t('mealPlanner.clearSlot')">
+                <yn-icon name="x" [size]="14" />
+              </button>
+            }
+          </div>
+        } @else if (isPastWeek()) {
+          <div class="empty-slot empty-slot--readonly" aria-hidden="true">
+            <yn-icon name="minus" [size]="20" />
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="empty-slot"
+            [attr.aria-label]="t('mealPlanner.addMeal', { day: entry.day })"
+            (click)="onSelectSlot(entry.day)"
+          >
+            <yn-icon name="plus" [size]="24" />
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

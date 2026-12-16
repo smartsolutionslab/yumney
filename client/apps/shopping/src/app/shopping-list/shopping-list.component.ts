@@ -1,41 +1,29 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  OnInit,
-  DestroyRef,
-  signal,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { TranslocoModule } from '@jsverse/transloco';
-import { ShoppingApiService, ShoppingListSummary } from '@yumney/shared/api-client';
-import { createAsyncState, HttpErrorMap } from '@yumney/shared/models';
+import { ShoppingApiService, ShoppingListSummary } from '../api';
+import { createAsyncState, ERROR_MAPS, ROUTES } from '@yumney/shared/models';
+import { BackLinkComponent, EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-shopping-list',
-  imports: [TranslocoModule, RouterLink, DatePipe],
+  imports: [TranslocoModule, RouterLink, DatePipe, BackLinkComponent, EmptyStateComponent, LoadingSpinnerComponent, MessageBannerComponent],
   templateUrl: './shopping-list.component.html',
   styleUrl: './shopping-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShoppingListComponent implements OnInit {
-  private static readonly errorMap: HttpErrorMap = {
-    default: 'shopping.list.errors.generic',
-  };
+  protected readonly ROUTES = ROUTES;
 
   private shoppingApi = inject(ShoppingApiService);
-  private asyncState = createAsyncState(inject(DestroyRef));
+  private asyncState = createAsyncState();
 
   lists = signal<ShoppingListSummary[]>([]);
   isLoading = this.asyncState.isLoading;
   serverError = this.asyncState.serverError;
 
   ngOnInit(): void {
-    this.asyncState.execute(
-      this.shoppingApi.getShoppingLists(),
-      ShoppingListComponent.errorMap,
-      (lists) => this.lists.set(lists),
-    );
+    this.asyncState.execute(this.shoppingApi.getShoppingLists(), ERROR_MAPS.shopping.list, (lists) => this.lists.set(lists));
   }
 }

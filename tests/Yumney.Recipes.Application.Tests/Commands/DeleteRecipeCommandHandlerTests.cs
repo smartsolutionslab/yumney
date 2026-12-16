@@ -1,148 +1,146 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands;
 using SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.Events;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Events;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Tests.Commands;
 
 public class DeleteRecipeCommandHandlerTests
 {
-    private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
-    private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
-    private readonly ILogger<DeleteRecipeCommandHandler> logger = Substitute.For<ILogger<DeleteRecipeCommandHandler>>();
-    private readonly DeleteRecipeCommandHandler handler;
+	private readonly IRecipeRepository recipes = Substitute.For<IRecipeRepository>();
+	private readonly IRecipesUnitOfWork unitOfWork = Substitute.For<IRecipesUnitOfWork>();
+	private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
+	private readonly IEventBus eventBus = Substitute.For<IEventBus>();
+	private readonly DeleteRecipeCommandHandler handler;
 
-    public DeleteRecipeCommandHandlerTests()
-    {
-        currentUser.UserId.Returns("user-123");
-        handler = new DeleteRecipeCommandHandler(recipes, currentUser, logger);
-    }
+	public DeleteRecipeCommandHandlerTests()
+	{
+		currentUser.UserId.Returns("user-123");
+		unitOfWork.Recipes.Returns(recipes);
+		handler = new DeleteRecipeCommandHandler(unitOfWork, currentUser, eventBus);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ExistingRecipe_ReturnsSuccess()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_ExistingRecipe_ReturnsSuccess()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.IsSuccess.Should().BeTrue();
-    }
+		result.ShouldSucceed();
+	}
 
-    [Fact]
-    public async Task HandleAsync_RecipeNotFound_ReturnsFailure()
-    {
-        var recipeId = new RecipeIdentifier(Guid.NewGuid());
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns((Recipe?)null);
+	[Fact]
+	public async Task HandleAsync_RecipeNotFound_ThrowsEntityNotFoundException()
+	{
+		var recipeId = RecipeIdentifier.New();
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>())
+			.Returns<Recipe>(_ => throw new EntityNotFoundException(nameof(Recipe), recipeId.Value));
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        var result = await handler.HandleAsync(command);
+		var act = () => handler.HandleAsync(command);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DeleteRecipeErrors.NotFound);
-    }
+		await act.Should().ThrowAsync<EntityNotFoundException>();
+	}
 
-    [Fact]
-    public async Task HandleAsync_WrongOwner_ReturnsAccessDenied()
-    {
-        var recipe = CreateTestRecipe("other-user");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_WrongOwner_ReturnsAccessDenied()
+	{
+		var recipe = RecipeTestData.CreateRecipe("other-user");
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        var result = await handler.HandleAsync(command);
+		var result = await handler.HandleAsync(command);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DeleteRecipeErrors.AccessDenied);
-    }
+		result.ShouldFail().Should().Be(DeleteRecipeErrors.AccessDenied);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ExistingRecipe_CallsMarkAsDeleted()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_ExistingRecipe_CallsMarkAsDeleted()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        recipe.DomainEvents.Should().ContainSingle(e => e is RecipeDeletedEvent);
-    }
+		recipe.DomainEvents.Should().ContainSingle(e => e is RecipeDeletedEvent);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ExistingRecipe_CallsDeleteAsync()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_ExistingRecipe_CallsDeleteAsync()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        await recipes.Received(1).DeleteAsync(recipe, Arg.Any<CancellationToken>());
-    }
+		recipes.Received(1).Remove(recipe);
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_RecipeNotFound_DoesNotCallDeleteAsync()
-    {
-        var recipeId = new RecipeIdentifier(Guid.NewGuid());
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns((Recipe?)null);
+	[Fact]
+	public async Task HandleAsync_RecipeNotFound_DoesNotCallDeleteAsync()
+	{
+		var recipeId = RecipeIdentifier.New();
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>())
+			.Returns<Recipe>(_ => throw new EntityNotFoundException(nameof(Recipe), recipeId.Value));
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		try { await handler.HandleAsync(command); } catch (EntityNotFoundException) { }
 
-        await recipes.DidNotReceive().DeleteAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		recipes.DidNotReceive().Remove(Arg.Any<Recipe>());
+		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_WrongOwner_DoesNotCallDeleteAsync()
-    {
-        var recipe = CreateTestRecipe("other-user");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+	[Fact]
+	public async Task HandleAsync_WrongOwner_DoesNotCallDeleteAsync()
+	{
+		var recipe = RecipeTestData.CreateRecipe("other-user");
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        await handler.HandleAsync(command);
+		await handler.HandleAsync(command);
 
-        await recipes.DidNotReceive().DeleteAsync(Arg.Any<Recipe>(), Arg.Any<CancellationToken>());
-    }
+		recipes.DidNotReceive().Remove(Arg.Any<Recipe>());
+		await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+	}
 
-    [Fact]
-    public async Task HandleAsync_ForwardsCancellationToken()
-    {
-        var recipe = CreateTestRecipe("user-123");
-        var recipeId = recipe.Id;
-        recipes.GetByIdAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
-        var cts = new CancellationTokenSource();
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationToken()
+	{
+		var recipe = RecipeTestData.CreateRecipe();
+		var recipeId = recipe.Id;
+		recipes.GetByIdForUpdateAsync(recipeId, Arg.Any<CancellationToken>()).Returns(recipe);
+		var cts = new CancellationTokenSource();
 
-        var command = new DeleteRecipeCommand(recipeId);
+		var command = new DeleteRecipeCommand(recipeId);
 
-        await handler.HandleAsync(command, cts.Token);
+		await handler.HandleAsync(command, cts.Token);
 
-        await recipes.Received(1).GetByIdAsync(recipeId, cts.Token);
-        await recipes.Received(1).DeleteAsync(recipe, cts.Token);
-    }
-
-    private static Recipe CreateTestRecipe(string ownerId)
-    {
-        return Recipe.Create(
-            new RecipeTitle("Test Recipe"),
-            OwnerIdentifier.From(ownerId),
-            [Ingredient.Create(new IngredientName("Flour"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Mix"))]);
-    }
+		await recipes.Received(1).GetByIdForUpdateAsync(recipeId, cts.Token);
+		recipes.Received(1).Remove(recipe);
+		await unitOfWork.Received(1).SaveChangesAsync(cts.Token);
+	}
 }

@@ -1,7 +1,9 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Application.Queries;
 using SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
@@ -11,67 +13,65 @@ namespace SmartSolutionsLab.Yumney.Shopping.Application.Tests.Queries;
 
 public class GetShoppingListByIdQueryHandlerTests
 {
-    private readonly IShoppingListRepository shoppingLists = Substitute.For<IShoppingListRepository>();
-    private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
-    private readonly ILogger<GetShoppingListByIdQueryHandler> logger = Substitute.For<ILogger<GetShoppingListByIdQueryHandler>>();
-    private readonly GetShoppingListByIdQueryHandler handler;
+	private readonly IShoppingListProjectionRepository projection = Substitute.For<IShoppingListProjectionRepository>();
+	private readonly ICurrentUser currentUser = Substitute.For<ICurrentUser>();
+	private readonly GetShoppingListByIdQueryHandler handler;
 
-    public GetShoppingListByIdQueryHandlerTests()
-    {
-        currentUser.UserId.Returns("user-123");
-        handler = new GetShoppingListByIdQueryHandler(shoppingLists, currentUser, logger);
-    }
+	public GetShoppingListByIdQueryHandlerTests()
+	{
+		currentUser.UserId.Returns("user-123");
+		handler = new GetShoppingListByIdQueryHandler(projection, currentUser);
+	}
 
-    [Fact]
-    public async Task HandleAsync_ExistingList_ReturnsSuccess()
-    {
-        var shoppingList = CreateShoppingList();
-        shoppingLists.GetByIdAsync(Arg.Any<ShoppingListIdentifier>(), Arg.Any<CancellationToken>())
-            .Returns(shoppingList);
+	[Fact]
+	public async Task HandleAsync_ExistingList_ReturnsSuccess()
+	{
+		var listId = ShoppingListIdentifier.New();
+		var dto = new ShoppingListDetailDto(listId.Value, "Test List", RecipeReference: null, DateTime.UtcNow, Items: []);
+		projection.GetByIdAsync(listId, Arg.Any<CancellationToken>())
+			.Returns(new ShoppingListProjectedDetail("user-123", dto));
 
-        var query = new GetShoppingListByIdQuery(shoppingList.Id);
+		var result = await handler.HandleAsync(new GetShoppingListByIdQuery(listId));
 
-        var result = await handler.HandleAsync(query);
+		result.ShouldSucceed().Title.Should().Be("Test List");
+	}
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Title.Should().Be("Test List");
-    }
+	[Fact]
+	public async Task HandleAsync_NotFound_ThrowsEntityNotFoundException()
+	{
+		var listId = ShoppingListIdentifier.New();
+		projection.GetByIdAsync(listId, Arg.Any<CancellationToken>())
+			.Returns<ShoppingListProjectedDetail>(_ => throw new EntityNotFoundException(nameof(ShoppingList), listId.Value));
 
-    [Fact]
-    public async Task HandleAsync_NotFound_ReturnsFailure()
-    {
-        shoppingLists.GetByIdAsync(Arg.Any<ShoppingListIdentifier>(), Arg.Any<CancellationToken>())
-            .Returns((ShoppingList?)null);
+		var act = () => handler.HandleAsync(new GetShoppingListByIdQuery(listId));
 
-        var query = new GetShoppingListByIdQuery(new ShoppingListIdentifier(Guid.NewGuid()));
+		await act.Should().ThrowAsync<EntityNotFoundException>();
+	}
 
-        var result = await handler.HandleAsync(query);
+	[Fact]
+	public async Task HandleAsync_DifferentOwner_ReturnsAccessDenied()
+	{
+		var listId = ShoppingListIdentifier.New();
+		var dto = new ShoppingListDetailDto(listId.Value, "T", null, DateTime.UtcNow, []);
+		projection.GetByIdAsync(listId, Arg.Any<CancellationToken>())
+			.Returns(new ShoppingListProjectedDetail("other-user", dto));
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(GetShoppingListByIdErrors.NotFound);
-    }
+		var result = await handler.HandleAsync(new GetShoppingListByIdQuery(listId));
 
-    [Fact]
-    public async Task HandleAsync_DifferentOwner_ReturnsAccessDenied()
-    {
-        currentUser.UserId.Returns("different-user");
-        var shoppingList = CreateShoppingList();
-        shoppingLists.GetByIdAsync(Arg.Any<ShoppingListIdentifier>(), Arg.Any<CancellationToken>())
-            .Returns(shoppingList);
+		result.ShouldFail().Should().Be(GetShoppingListByIdErrors.AccessDenied);
+	}
 
-        var query = new GetShoppingListByIdQuery(shoppingList.Id);
+	[Fact]
+	public async Task HandleAsync_ForwardsCancellationToken()
+	{
+		var listId = ShoppingListIdentifier.New();
+		var dto = new ShoppingListDetailDto(listId.Value, "T", null, DateTime.UtcNow, []);
+		projection.GetByIdAsync(listId, Arg.Any<CancellationToken>())
+			.Returns(new ShoppingListProjectedDetail("user-123", dto));
+		var cts = new CancellationTokenSource();
 
-        var result = await handler.HandleAsync(query);
+		await handler.HandleAsync(new GetShoppingListByIdQuery(listId), cts.Token);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(GetShoppingListByIdErrors.AccessDenied);
-    }
-
-    private static ShoppingList CreateShoppingList()
-    {
-        return ShoppingList.Create(
-            new ShoppingListTitle("Test List"),
-            OwnerIdentifier.From("user-123"),
-            [ShoppingListItem.Create(new ItemName("Flour"), new Amount(500), new Unit("g"))]);
-    }
+		await projection.Received(1).GetByIdAsync(listId, cts.Token);
+	}
 }

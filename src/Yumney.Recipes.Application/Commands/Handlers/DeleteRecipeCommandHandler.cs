@@ -1,56 +1,35 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Events;
+using SmartSolutionsLab.Yumney.Shared.Events.Contracts;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
 
-#pragma warning disable SA1601 // Partial elements should be documented (LoggerMessage generates partial methods)
-public sealed partial class DeleteRecipeCommandHandler(
-    IRecipeRepository recipes,
-    ICurrentUser currentUser,
-    ILogger<DeleteRecipeCommandHandler> logger)
-    : ICommandHandler<DeleteRecipeCommand, Result>
+public sealed class DeleteRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, ICurrentUser currentUser, IEventBus eventBus)
+	: ICommandHandler<DeleteRecipeCommand, Result>
 {
-    public async Task<Result> HandleAsync(DeleteRecipeCommand command, CancellationToken cancellationToken = default)
-    {
-        var identifier = command.Identifier;
-        var owner = OwnerIdentifier.From(currentUser.UserId);
+	public async Task<Result> HandleAsync(DeleteRecipeCommand command, CancellationToken cancellationToken = default)
+	{
+		var identifier = command.Identifier;
+		var owner = currentUser.AsOwner();
 
-        LogDeleteRecipe(identifier, owner.Value);
+		var recipe = await unitOfWork.Recipes.GetByIdForUpdateAsync(identifier, cancellationToken);
 
-        var recipe = await recipes.GetByIdAsync(identifier, cancellationToken);
+		if (recipe.Owner != owner) return Result.Failure(DeleteRecipeErrors.AccessDenied);
 
-        if (recipe is null)
-        {
-            LogRecipeNotFound(identifier);
-            return Result.Failure(DeleteRecipeErrors.NotFound);
-        }
+		recipe.MarkAsDeleted();
 
-        if (recipe.Owner != owner)
-        {
-            LogRecipeAccessDenied(identifier, owner.Value);
-            return Result.Failure(DeleteRecipeErrors.AccessDenied);
-        }
+		unitOfWork.Recipes.Remove(recipe);
 
-        recipe.MarkAsDeleted();
+		// Publish-before-save so the outbox row commits in the same Postgres
+		// transaction as the row removal. Subscribers (Shopping clears
+		// recipe references; Users records the deletion) won't observe a
+		// "recipe is gone but no event arrived" half-state.
+		await eventBus.PublishAsync(new RecipeDeletedIntegrationEvent(owner.Value, identifier.Value), cancellationToken);
+		await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await recipes.DeleteAsync(recipe, cancellationToken);
-
-        LogRecipeDeleted(recipe.Id.Value, recipe.Title.Value);
-
-        return Result.Success();
-    }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Deleting recipe {RecipeIdentifier} for owner {OwnerId}")]
-    private partial void LogDeleteRecipe(RecipeIdentifier recipeIdentifier, string ownerId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Recipe {RecipeIdentifier} not found for deletion")]
-    private partial void LogRecipeNotFound(RecipeIdentifier recipeIdentifier);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Access denied to delete recipe {RecipeIdentifier} for owner {OwnerId}")]
-    private partial void LogRecipeAccessDenied(RecipeIdentifier recipeIdentifier, string ownerId);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeIdentifier} '{Title}' deleted successfully")]
-    private partial void LogRecipeDeleted(Guid recipeIdentifier, string title);
+		return Result.Success();
+	}
 }

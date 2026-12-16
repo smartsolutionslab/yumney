@@ -1,0 +1,50 @@
+@use 'glass';
+
+.shopping-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-3);
+  margin-bottom: var(--yn-space-5);
+}
+
+.mode-status {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+  font-size: var(--yn-text-sm);
+  font-weight: var(--yn-font-bold);
+  color: var(--yn-text);
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+  padding: var(--yn-space-2) var(--yn-space-4);
+  border-radius: var(--yn-radius-circle);
+  cursor: pointer;
+  font-weight: var(--yn-font-bold);
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.mode-btn.start {
+  background: var(--yn-primary);
+  color: var(--yn-text-inverse);
+  border: none;
+}
+
+.mode-btn.end {
+  @include glass.glass-surface(1);
+  border: 1px solid var(--yn-primary);
+  color: var(--yn-text);
+}
+
+.mode-error {
+  width: 100%;
+}

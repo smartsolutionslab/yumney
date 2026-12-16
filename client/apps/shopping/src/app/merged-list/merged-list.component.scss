@@ -1,0 +1,315 @@
+@use 'glass';
+
+.merged-list {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--yn-space-5);
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--yn-space-5);
+
+  h1 {
+    margin: 0;
+    font-size: var(--yn-text-2xl);
+    font-weight: var(--yn-font-bold);
+    color: var(--yn-text);
+  }
+}
+
+.export-btn,
+.history-btn {
+  @include glass.glass-surface(1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--yn-radius-circle);
+  border: 1px solid var(--yn-glass-border);
+  cursor: pointer;
+  color: var(--yn-text);
+}
+
+.history-btn.active {
+  border-color: var(--yn-primary);
+  color: var(--yn-primary);
+}
+
+.list-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+
+// Body text colour, not --yn-primary: orange at text-sm misses WCAG AA contrast (axe smoke test).
+.lists-link {
+  margin-right: var(--yn-space-2);
+  font-size: var(--yn-text-sm);
+  color: var(--yn-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.bought-checkbox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  align-self: center;
+  margin-left: var(--yn-space-3);
+  accent-color: var(--yn-primary);
+  cursor: pointer;
+}
+
+.progress-bar {
+  font-size: var(--yn-text-sm);
+  color: var(--yn-text-muted);
+  margin-bottom: var(--yn-space-5);
+}
+
+.add-item {
+  display: flex;
+  gap: var(--yn-space-3);
+  margin-bottom: var(--yn-space-7);
+}
+
+.add-input {
+  flex: 1;
+  padding: var(--yn-space-3) var(--yn-space-4);
+  border: 1px solid var(--yn-glass-border);
+  border-radius: var(--yn-radius-input);
+  background: var(--yn-glass-bg);
+  font-size: var(--yn-text-base);
+  color: var(--yn-text);
+
+  &:focus {
+    outline: none;
+    border-color: var(--yn-primary);
+  }
+
+  &::placeholder {
+    color: var(--yn-text-placeholder);
+  }
+}
+
+.add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--yn-radius-circle);
+  background: var(--yn-primary);
+  color: var(--yn-text-inverse);
+  border: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.item-card {
+  margin-bottom: var(--yn-space-2);
+}
+
+.item-row-container {
+  @include glass.glass-surface(0);
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border-radius: var(--yn-radius-card);
+  overflow: hidden;
+
+  &.bought {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  &.expanded {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+
+    .chevron {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  padding: var(--yn-space-3) var(--yn-space-4);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--yn-text);
+  font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--yn-primary);
+    outline-offset: -2px;
+  }
+}
+
+.item-info {
+  display: flex;
+  gap: var(--yn-space-3);
+}
+
+.item-quantity {
+  font-weight: var(--yn-font-semibold);
+  color: var(--yn-primary);
+  min-width: 50px;
+}
+
+.item-name {
+  color: var(--yn-text);
+}
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-3);
+}
+
+.source-count {
+  font-size: var(--yn-text-xs);
+  color: var(--yn-text-muted);
+  min-width: 16px;
+  text-align: right;
+}
+
+.chevron {
+  color: var(--yn-text-muted);
+  transition: transform var(--yn-duration-fast) var(--yn-ease-glass);
+}
+
+.remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0 var(--yn-space-3);
+  background: none;
+  border: none;
+  color: var(--yn-text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--yn-duration-fast);
+
+  .item-row-container:hover &,
+  .item-row-container:focus-within & {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--yn-primary);
+    outline-offset: -2px;
+  }
+}
+
+.sources-panel {
+  @include glass.glass-surface(0);
+  margin: 0;
+  padding: var(--yn-space-3) var(--yn-space-4);
+  border-top: 1px solid var(--yn-glass-border-subtle);
+  border-bottom-left-radius: var(--yn-radius-card);
+  border-bottom-right-radius: var(--yn-radius-card);
+  border-left: 3px solid var(--yn-primary);
+  animation: yn-fade-in var(--yn-duration-fast) var(--yn-ease-glass) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.sources-header {
+  font-size: var(--yn-text-xs);
+  font-weight: var(--yn-font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--yn-text-muted);
+  margin-bottom: var(--yn-space-2);
+}
+
+.sources-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--yn-space-1);
+}
+
+.source-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--yn-space-3);
+  align-items: baseline;
+  font-size: var(--yn-text-sm);
+}
+
+.source-quantity {
+  color: var(--yn-primary);
+  font-weight: var(--yn-font-medium);
+}
+
+.source-name {
+  color: var(--yn-text);
+}
+
+.source-date {
+  color: var(--yn-text-muted);
+  font-size: var(--yn-text-xs);
+}
+
+.sources-empty {
+  margin: 0;
+  font-size: var(--yn-text-sm);
+  color: var(--yn-text-muted);
+  font-style: italic;
+}
+
+.loading {
+  text-align: center;
+  color: var(--yn-text-muted);
+  padding: var(--yn-space-7);
+}
+
+.error {
+  text-align: center;
+  color: var(--yn-danger);
+  padding: var(--yn-space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--yn-space-3);
+}
+
+.retry-btn {
+  padding: var(--yn-space-2) var(--yn-space-4);
+  border: 1px solid var(--yn-danger);
+  border-radius: var(--yn-radius-button);
+  background: none;
+  color: var(--yn-danger);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remove-btn,
+  .chevron {
+    transition: none;
+  }
+}

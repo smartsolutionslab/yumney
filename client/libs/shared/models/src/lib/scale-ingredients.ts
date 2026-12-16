@@ -16,12 +16,12 @@ export function scaleIngredients(
   originalServings: number,
   desiredServings: number,
 ): ScalableIngredient[] {
-  if (originalServings === desiredServings) {
+  if (originalServings <= 0 || originalServings === desiredServings) {
     return ingredients;
   }
   const ratio = desiredServings / originalServings;
-  return ingredients.map((i) => ({
-    ...i,
-    amount: i.amount !== null ? roundAmount(i.amount * ratio, i.amount) : null,
+  return ingredients.map((ingredient) => ({
+    ...ingredient,
+    amount: ingredient.amount !== null ? roundAmount(ingredient.amount * ratio, ingredient.amount) : null,
   }));
 }

@@ -28,12 +28,18 @@ jobs:
       env_name: ${{ steps.sanitize.outputs.env_name }}
       resource_group: ${{ steps.sanitize.outputs.resource_group }}
       keyvault_name: ${{ steps.sanitize.outputs.keyvault_name }}
+      action: ${{ steps.resolve.outputs.action }}
     steps:
+      - name: Resolve action
+        id: resolve
+        run: echo "action=${{ inputs.action }}" >> "$GITHUB_OUTPUT"
+
       - name: Sanitize environment name
         id: sanitize
         run: |
-          RAW_NAME="${{ inputs.env_name }}"
-          if [[ -z "${RAW_NAME}" ]]; then
+          if [[ -n "${{ inputs.env_name }}" ]]; then
+            RAW_NAME="${{ inputs.env_name }}"
+          else
             RAW_NAME="${GITHUB_REF_NAME}"
           fi
 
@@ -51,18 +57,19 @@ jobs:
             exit 1
           fi
 
+          ACTION="${{ steps.resolve.outputs.action }}"
           echo "env_name=${SANITIZED}" >> "$GITHUB_OUTPUT"
           echo "resource_group=rg-yumney-${SANITIZED}" >> "$GITHUB_OUTPUT"
           echo "keyvault_name=kv-yumney-${SANITIZED}" >> "$GITHUB_OUTPUT"
 
           echo "### Dynamic Environment" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Action:** ${{ inputs.action }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Action:** ${ACTION}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Name:** ${SANITIZED}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Resource Group:** rg-yumney-${SANITIZED}" >> "$GITHUB_STEP_SUMMARY"
 
   create:
     name: Create Environment
-    if: inputs.action == 'create'
+    if: needs.prepare.outputs.action == 'create'
     needs: prepare
     runs-on: ubuntu-latest
     environment: dynamic
@@ -77,12 +84,12 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
-      - name: Install Aspire workload & CLI
+      - name: Install Aspire CLI
         run: |
-          dotnet workload install aspire
-          dotnet tool install -g aspire
+          curl -sSL https://aspire.dev/install.sh | bash
+          echo "$HOME/.aspire/bin" >> $GITHUB_PATH
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -90,7 +97,7 @@ jobs:
           node-version: '22'
 
       - name: Azure login
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -98,10 +105,11 @@ jobs:
 
       - name: Create resource group
         run: |
+          CREATED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           az group create \
             --name "${{ needs.prepare.outputs.resource_group }}" \
             --location "${{ vars.AZURE_LOCATION }}" \
-            --tags environment=dynamic branch="${GITHUB_REF_NAME}" created-by=github-actions \
+            --tags environment=dynamic branch="${GITHUB_REF_NAME}" created-by=github-actions "created-at=${CREATED_AT}" \
             --output none
           echo "Resource group created: ${{ needs.prepare.outputs.resource_group }}"
 
@@ -167,16 +175,27 @@ jobs:
           Parameters__PostgresPassword: ${{ steps.secrets.outputs.postgres_password }}
           Parameters__KeycloakPassword: ${{ steps.secrets.outputs.keycloak_password }}
 
+      - name: Get environment URL
+        id: env_url
+        run: |
+          ENV_FQDN=$(az containerapp show \
+            --name yumney-gateway \
+            --resource-group "${{ needs.prepare.outputs.resource_group }}" \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv 2>/dev/null || echo "pending")
+          echo "url=https://${ENV_FQDN}" >> "$GITHUB_OUTPUT"
+
       - name: Print summary
         run: |
           echo "### Environment Created" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Resource Group:** ${{ needs.prepare.outputs.resource_group }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Key Vault:** ${{ needs.prepare.outputs.keyvault_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** ${{ steps.env_url.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Branch:** ${GITHUB_REF_NAME}" >> "$GITHUB_STEP_SUMMARY"
 
   update:
     name: Update Environment
-    if: inputs.action == 'update'
+    if: needs.prepare.outputs.action == 'update'
     needs: prepare
     runs-on: ubuntu-latest
     environment: dynamic
@@ -191,12 +210,12 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
-      - name: Install Aspire workload & CLI
+      - name: Install Aspire CLI
         run: |
-          dotnet workload install aspire
-          dotnet tool install -g aspire
+          curl -sSL https://aspire.dev/install.sh | bash
+          echo "$HOME/.aspire/bin" >> $GITHUB_PATH
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -204,7 +223,7 @@ jobs:
           node-version: '22'
 
       - name: Azure login
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -273,7 +292,7 @@ jobs:
 
   destroy:
     name: Destroy Environment
-    if: inputs.action == 'destroy'
+    if: needs.prepare.outputs.action == 'destroy'
     needs: prepare
     runs-on: ubuntu-latest
     environment: dynamic
@@ -284,7 +303,7 @@ jobs:
 
     steps:
       - name: Azure login
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -332,3 +351,4 @@ jobs:
             echo "### Nothing to Destroy" >> "$GITHUB_STEP_SUMMARY"
             echo "- Resource group ${{ needs.prepare.outputs.resource_group }} did not exist." >> "$GITHUB_STEP_SUMMARY"
           fi
+

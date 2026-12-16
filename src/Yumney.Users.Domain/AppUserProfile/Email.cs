@@ -1,22 +1,25 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Users.Domain.AppUserProfile;
 
-public sealed record Email
+public sealed record Email : IValueObject
 {
-    public const int MaxLength = 254;
+	public const int MaxLength = 254;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    public Email(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .IsValidEmail()
-            .AndReturn();
-        Value = validated.Trim().ToLowerInvariant();
-    }
+	private Email(string value)
+	{
+		string validated = Ensure.That(value)
+			.IsNotNullOrWhiteSpace()
+			.HasMaxLength(MaxLength)
+			.IsValidEmail()
+			.AndReturn();
+		Value = validated.Trim().ToLowerInvariant();
+	}
 
-    public override string ToString() => Value;
+	public static Email From(string value) => new(value);
+
+	public static implicit operator string(Email obj) => obj.Value;
 }

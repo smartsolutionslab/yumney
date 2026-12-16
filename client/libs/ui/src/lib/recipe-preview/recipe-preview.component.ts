@@ -1,34 +1,24 @@
 import { Component, ChangeDetectionStrategy, input, output, OnInit, inject } from '@angular/core';
-import {
-  ReactiveFormsModule,
-  FormBuilder,
-  FormArray,
-  FormGroup,
-  FormControl,
-  Validators,
-} from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
-import {
-  ImportRecipeResponse,
-  ExtractedIngredient,
-  ExtractedStep,
-} from '@yumney/shared/api-client';
-import { hasControlError, hasArrayItemError, VALIDATION } from '@yumney/shared/models';
+import { ImportRecipeResponse } from '@yumney/shared/api-recipes';
+import { getGroupedUnits, ensureFormValid, type UnitGroupInfo } from '@yumney/shared/models';
 import { EditableListItemComponent } from '../editable-list-item/editable-list-item.component';
-
-interface IngredientFormGroup {
-  name: FormControl<string>;
-  amount: FormControl<number | null>;
-  unit: FormControl<string | null>;
-}
-
-interface StepFormGroup {
-  description: FormControl<string>;
-}
+import { FormFieldComponent } from '../form-field/form-field.component';
+import { SubmitButtonComponent } from '../submit-button/submit-button.component';
+import { UnitSelectComponent } from '../unit-select/unit-select.component';
+import { RecipeFormController } from './recipe-form';
 
 @Component({
   selector: 'yn-recipe-preview',
-  imports: [ReactiveFormsModule, TranslocoModule, EditableListItemComponent],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoModule,
+    EditableListItemComponent,
+    FormFieldComponent,
+    SubmitButtonComponent,
+    UnitSelectComponent,
+  ],
   templateUrl: './recipe-preview.component.html',
   styleUrl: './recipe-preview.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,146 +31,57 @@ export class RecipePreviewComponent implements OnInit {
   save = output<ImportRecipeResponse>();
   discard = output<void>();
 
-  private fb = inject(FormBuilder);
+  private formBuilder = inject(FormBuilder);
+  private controller!: RecipeFormController;
 
-  form = this.fb.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(VALIDATION.TITLE_MAX_LENGTH)]],
-    description: [''],
-    servings: [null as number | null],
-    prepTimeMinutes: [null as number | null],
-    cookTimeMinutes: [null as number | null],
-    difficulty: [''],
-    ingredients: this.fb.array<FormGroup<IngredientFormGroup>>([]),
-    steps: this.fb.array<FormGroup<StepFormGroup>>([]),
-  });
+  readonly unitGroups: UnitGroupInfo[] = getGroupedUnits();
 
-  get ingredients(): FormArray<FormGroup<IngredientFormGroup>> {
-    return this.form.controls.ingredients;
+  get form() {
+    return this.controller.form;
   }
-
-  get steps(): FormArray<FormGroup<StepFormGroup>> {
-    return this.form.controls.steps;
+  get ingredients() {
+    return this.controller.ingredients;
+  }
+  get steps() {
+    return this.controller.steps;
   }
 
   ngOnInit(): void {
-    const recipe = this.recipe();
-    this.form.patchValue({
-      title: recipe.title,
-      description: recipe.description ?? '',
-      servings: recipe.servings,
-      prepTimeMinutes: recipe.prepTimeMinutes,
-      cookTimeMinutes: recipe.cookTimeMinutes,
-      difficulty: recipe.difficulty ?? '',
-    });
-
-    for (const ingredient of recipe.ingredients) {
-      this.ingredients.push(this.createIngredientGroup(ingredient));
-    }
-
-    for (const step of recipe.steps) {
-      this.steps.push(this.createStepGroup(step));
-    }
+    this.controller = new RecipeFormController(this.formBuilder, this.recipe());
   }
 
   addIngredient(): void {
-    this.ingredients.push(this.createIngredientGroup({ name: '', amount: null, unit: null }));
+    this.controller.addIngredient();
   }
-
   removeIngredient(index: number): void {
-    this.ingredients.removeAt(index);
+    this.controller.removeIngredient(index);
   }
-
   moveIngredientUp(index: number): void {
-    this.swapControls(this.ingredients, index, index - 1);
+    this.controller.moveIngredient(index, index - 1);
   }
-
   moveIngredientDown(index: number): void {
-    this.swapControls(this.ingredients, index, index + 1);
+    this.controller.moveIngredient(index, index + 1);
   }
 
   addStep(): void {
-    this.steps.push(this.createStepGroup({ number: this.steps.length + 1, description: '' }));
+    this.controller.addStep();
   }
-
   removeStep(index: number): void {
-    this.steps.removeAt(index);
+    this.controller.removeStep(index);
   }
-
   moveStepUp(index: number): void {
-    this.swapControls(this.steps, index, index - 1);
+    this.controller.moveStep(index, index - 1);
   }
-
   moveStepDown(index: number): void {
-    this.swapControls(this.steps, index, index + 1);
+    this.controller.moveStep(index, index + 1);
   }
 
   onSave(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const {
-      title,
-      description,
-      servings,
-      prepTimeMinutes,
-      cookTimeMinutes,
-      difficulty,
-      ingredients,
-      steps,
-    } = this.form.getRawValue();
-    const result: ImportRecipeResponse = {
-      title,
-      description: description || null,
-      servings,
-      prepTimeMinutes,
-      cookTimeMinutes,
-      difficulty: difficulty || null,
-      imageUrl: this.recipe().imageUrl,
-      ingredients: ingredients.map(({ name, amount, unit }) => ({ name, amount, unit })),
-      steps: steps.map(({ description }, index) => ({ number: index + 1, description })),
-    };
-
-    this.save.emit(result);
+    if (!ensureFormValid(this.form)) return;
+    this.save.emit(this.controller.toResponse());
   }
 
   onDiscard(): void {
     this.discard.emit();
-  }
-
-  hasFieldError(field: string, error: string): boolean {
-    return hasControlError(this.form, field, error);
-  }
-
-  hasIngredientError(index: number, field: string, error: string): boolean {
-    return hasArrayItemError(this.ingredients, index, field, error);
-  }
-
-  hasStepError(index: number, field: string, error: string): boolean {
-    return hasArrayItemError(this.steps, index, field, error);
-  }
-
-  private createIngredientGroup(ingredient: ExtractedIngredient): FormGroup<IngredientFormGroup> {
-    return this.fb.group({
-      name: this.fb.nonNullable.control(ingredient.name, [Validators.required]),
-      amount: this.fb.control(ingredient.amount),
-      unit: this.fb.control(ingredient.unit),
-    }) as FormGroup<IngredientFormGroup>;
-  }
-
-  private createStepGroup(step: ExtractedStep): FormGroup<StepFormGroup> {
-    return this.fb.group({
-      description: this.fb.nonNullable.control(step.description, [Validators.required]),
-    }) as FormGroup<StepFormGroup>;
-  }
-
-  private swapControls<T extends FormGroup>(array: FormArray<T>, from: number, to: number): void {
-    const current = array.at(from);
-    const target = array.at(to);
-    const currentValue = current.getRawValue();
-    const targetValue = target.getRawValue();
-    current.patchValue(targetValue);
-    target.patchValue(currentValue);
   }
 }

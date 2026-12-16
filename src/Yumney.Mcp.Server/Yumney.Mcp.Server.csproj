@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Yumney.Mcp.Server.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yumney.ServiceDefaults\Yumney.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Yumney.Shared.Capabilities\Yumney.Shared.Capabilities.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Keycloak.Authentication" />
+    <PackageReference Include="Aspire.StackExchange.Redis" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <!-- ModelContextProtocol is centrally pinned to 1.x for Aspire and transitive pinning
+         applies that pin here too. The MCP server runs on 2.x (see Directory.Packages.props). -->
+    <PackageReference Include="ModelContextProtocol" VersionOverride="2.4.1" />
+    <PackageReference Include="RedisRateLimiting" />
+  </ItemGroup>
+
+</Project>

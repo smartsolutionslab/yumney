@@ -1,0 +1,12 @@
+{
+  "stryker-config": {
+    "project": "Yumney.MealPlan.Application.csproj",
+    "reporters": ["html", "json", "progress", "cleartext"],
+    "thresholds": {
+      "high": 75,
+      "low": 60,
+      "break": 55
+    },
+    "coverage-analysis": "perTest"
+  }
+}

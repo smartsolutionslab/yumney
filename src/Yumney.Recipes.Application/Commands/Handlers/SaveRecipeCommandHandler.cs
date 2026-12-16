@@ -1,58 +1,59 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Recipes.Application.DTOs;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Events;
+using SmartSolutionsLab.Yumney.Shared.Events.Contracts;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
 
-#pragma warning disable SA1601 // Partial elements should be documented (LoggerMessage generates partial methods)
-public sealed partial class SaveRecipeCommandHandler(
-    IRecipeRepository recipes,
-    ICurrentUser currentUser,
-    ILogger<SaveRecipeCommandHandler> logger)
-    : ICommandHandler<SaveRecipeCommand, Result<SavedRecipeDto>>
+public sealed class SaveRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, ICurrentUser currentUser, IEventBus eventBus)
+	: ICommandHandler<SaveRecipeCommand, Result<SavedRecipeDto>>
 {
-    public async Task<Result<SavedRecipeDto>> HandleAsync(SaveRecipeCommand command, CancellationToken cancellationToken = default)
-    {
-        var (title, ingredientCommands, stepCommands, description, servings, preparationTime, cookingTime, difficulty,
-            imageUrl, language, sourceUrl, tags) = command;
+	public async Task<Result<SavedRecipeDto>> HandleAsync(SaveRecipeCommand command, CancellationToken cancellationToken = default)
+	{
+		var (title, ingredientCommands, stepCommands, description, servings, timing, difficulty,
+			imageUrl, language, sourceUrl, tags) = command;
 
-        var owner = OwnerIdentifier.From(currentUser.UserId);
+		var owner = currentUser.AsOwner();
 
-        if (sourceUrl is not null && await recipes.ExistsBySourceUrlAsync(sourceUrl, owner, cancellationToken))
-        {
-            LogDuplicateImport(sourceUrl.Value, owner.Value);
-            return Result<SavedRecipeDto>.Failure(SaveRecipeErrors.AlreadyImported);
-        }
+		if (sourceUrl is not null && await unitOfWork.Recipes.ExistsBySourceUrlAsync(sourceUrl, owner, cancellationToken))
+		{
+			return SaveRecipeErrors.AlreadyImported;
+		}
 
-        var ingredients = ingredientCommands.Select(i => i.ToDomain()).ToList();
-        var steps = stepCommands.Select(s => s.ToDomain()).ToList();
+		var ingredients = ingredientCommands
+			.Select(ingredient => ingredient.ToDomain())
+			.ToList();
+		var steps = stepCommands
+			.Select(step => step.ToDomain())
+			.ToList();
 
-        var recipe = Recipe.Create(
-            title,
-            owner,
-            ingredients,
-            steps,
-            description,
-            servings,
-            preparationTime,
-            cookingTime,
-            difficulty,
-            imageUrl,
-            language,
-            sourceUrl,
-            tags);
+		var recipe = Recipe.Create(
+			title,
+			owner,
+			ingredients,
+			steps,
+			description,
+			servings,
+			timing,
+			difficulty,
+			imageUrl,
+			language,
+			sourceUrl,
+			tags);
 
-        await recipes.AddAsync(recipe, cancellationToken);
+		await unitOfWork.Recipes.AddAsync(recipe, cancellationToken);
 
-        LogRecipeSaved(recipe.Id.Value, title.Value);
-        return Result<SavedRecipeDto>.Success(recipe.ToSavedDto());
-    }
+		// Publish-before-save so the outbox row commits in the same Postgres
+		// transaction as the Recipe row. With the outbox-backed IEventBus
+		// registered for this module, PublishAsync stages the message and
+		// SaveChangesAsync persists both rows atomically.
+		await eventBus.PublishAsync(new RecipeImportedIntegrationEvent(owner.Value, recipe.Id.Value, recipe.Title.Value), cancellationToken);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Duplicate import attempt for URL {SourceUrl} by owner {Owner}")]
-    private partial void LogDuplicateImport(string sourceUrl, string owner);
+		await unitOfWork.SaveChangesAsync(cancellationToken);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeIdentifier} '{Title}' saved successfully")]
-    private partial void LogRecipeSaved(Guid recipeIdentifier, string title);
+		return recipe.ToSavedDto();
+	}
 }

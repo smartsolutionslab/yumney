@@ -1,0 +1,12 @@
+{
+  "stryker-config": {
+    "project": "Yumney.Recipes.Api.csproj",
+    "reporters": ["html", "json", "progress", "cleartext"],
+    "thresholds": {
+      "high": 65,
+      "low": 50,
+      "break": 45
+    },
+    "coverage-analysis": "perTest"
+  }
+}

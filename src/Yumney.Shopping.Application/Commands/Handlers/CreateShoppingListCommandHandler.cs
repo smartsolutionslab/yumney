@@ -1,36 +1,38 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.Shared.Quantities;
 using SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Application.Commands.Handlers;
 
-#pragma warning disable SA1601
-public sealed partial class CreateShoppingListCommandHandler(
-    IShoppingListRepository shoppingLists,
-    ICurrentUser currentUser,
-    ILogger<CreateShoppingListCommandHandler> logger)
-    : ICommandHandler<CreateShoppingListCommand, Result<ShoppingListDetailDto>>
+public sealed class CreateShoppingListCommandHandler(
+	IShoppingListEventStore eventStore,
+	IShoppingItemCategorizer categorizer,
+	ICurrentUser currentUser)
+	: ICommandHandler<CreateShoppingListCommand, Result<ShoppingListDetailDto>>
 {
-    public async Task<Result<ShoppingListDetailDto>> HandleAsync(CreateShoppingListCommand command, CancellationToken cancellationToken = default)
-    {
-        var (title, itemCommands, recipeReference) = command;
+	public async Task<Result<ShoppingListDetailDto>> HandleAsync(CreateShoppingListCommand command, CancellationToken cancellationToken = default)
+	{
+		var (title, itemCommands, recipeReference) = command;
 
-        var owner = OwnerIdentifier.From(currentUser.UserId);
+		var owner = currentUser.AsOwner();
 
-        var items = itemCommands
-            .Select(i => Domain.ShoppingList.ShoppingListItem.Create(i.Name, i.Amount, i.Unit))
-            .ToList();
-        var shoppingList = ShoppingList.Create(title, owner, items, recipeReference);
+		var names = itemCommands.Select(item => item.Name).ToList();
+		var categories = await categorizer.CategorizeManyAsync(names, cancellationToken);
 
-        await shoppingLists.AddAsync(shoppingList, cancellationToken);
+		var items = itemCommands
+			.Select(item => Domain.ShoppingList.ShoppingListItem.Create(
+				item.Name,
+				item.Quantity,
+				categories.TryGetValue(item.Name, out var category) ? category : IngredientCategory.Other))
+			.ToList();
+		var shoppingList = ShoppingList.Create(title, owner, items, recipeReference);
 
-        LogShoppingListCreated(shoppingList.Id.Value, title.Value);
+		await eventStore.SaveAsync(shoppingList, cancellationToken);
 
-        return Result<ShoppingListDetailDto>.Success(shoppingList.ToDetailDto());
-    }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Shopping list {ShoppingListId} created: {Title}")]
-    private partial void LogShoppingListCreated(Guid shoppingListId, string title);
+		return shoppingList.ToDetailDto();
+	}
 }

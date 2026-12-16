@@ -4,16 +4,29 @@
       "greeting": "Hallo, {{name}}",
       "logout": "Abmelden",
       "login": "Anmelden",
+      "recipes": "Rezepte",
       "myRecipes": "Meine Rezepte",
+      "cookable": "Was kann ich kochen?",
       "shoppingLists": "Einkaufslisten",
+      "pantry": "Vorratskammer",
+      "mealPlanner": "Essensplaner",
       "navigation": "Hauptnavigation",
-      "switchLanguage": "Sprache wechseln"
+      "settings": "Einstellungen",
+      "switchLanguage": "Sprache wechseln",
+      "languageDe": "Deutsch",
+      "languageEn": "English",
+      "openChat": "Rezept-Chat öffnen",
+      "switchToDark": "Zu dunklem Modus wechseln",
+      "switchToLight": "Zu hellem Modus wechseln"
     }
   },
-  "account": {
-    "placeholder": {
-      "title": "Kontoeinstellungen",
-      "message": "Kontoverwaltungsfunktionen folgen in Kürze."
+  "common": {
+    "toast": {
+      "dismiss": "Schließen"
+    },
+    "errors": {
+      "networkUnavailable": "Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.",
+      "serviceUnavailable": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es gleich erneut."
     }
   }
 }

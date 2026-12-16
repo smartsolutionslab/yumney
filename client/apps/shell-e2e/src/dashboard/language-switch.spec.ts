@@ -1,41 +1,47 @@
 import { test, expect } from '../fixtures/auth.fixture';
 import { DashboardPage } from '../pages/dashboard.page';
+import { HeaderPage } from '../pages/header.page';
 
 test.describe('Language Switching (US-060)', () => {
   let dashboard: DashboardPage;
+  let header: HeaderPage;
 
   test.beforeEach(async ({ authenticatedPage }) => {
     dashboard = new DashboardPage(authenticatedPage);
+    header = new HeaderPage(authenticatedPage);
     await dashboard.goto();
   });
 
-  test('should display language toggle button', async ({ authenticatedPage }) => {
-    const langToggle = authenticatedPage.locator('.lang-toggle');
-    await expect(langToggle).toBeVisible();
+  test('should display language switch in user menu', async () => {
+    await header.openMenu();
+    await expect(header.langSwitch).toBeVisible();
   });
 
-  test('should switch from EN to DE', async ({ authenticatedPage }) => {
-    const langToggle = authenticatedPage.locator('.lang-toggle');
-    await expect(langToggle).toContainText('DE');
+  test('should switch from EN to DE', async () => {
+    await header.openMenu();
+    await expect(header.langSwitch).toHaveAttribute('data-current-lang', 'en');
 
-    await langToggle.click();
-    await expect(langToggle).toContainText('EN');
+    await header.switchLanguage();
+    await header.openMenu();
+    await expect(header.langSwitch).toHaveAttribute('data-current-lang', 'de');
   });
 
-  test('should translate UI after switching language', async ({ authenticatedPage }) => {
-    const langToggle = authenticatedPage.locator('.lang-toggle');
-    await langToggle.click();
+  test('should translate UI after switching language', async () => {
+    await header.switchLanguage();
 
-    // German text should appear — check a known element
-    await expect(authenticatedPage.locator('.logout-button')).toContainText('Abmelden');
+    // Logout label is one of the items that re-renders on lang change.
+    await header.openMenu();
+    await expect(header.logoutButton).toContainText('Abmelden');
   });
 
   test('should persist language after page reload', async ({ authenticatedPage }) => {
-    const langToggle = authenticatedPage.locator('.lang-toggle');
-    await langToggle.click();
-    await expect(langToggle).toContainText('EN');
+    await header.switchLanguage();
+    await header.openMenu();
+    await expect(header.langSwitch).toHaveAttribute('data-current-lang', 'de');
 
     await authenticatedPage.reload();
-    await expect(authenticatedPage.locator('.lang-toggle')).toContainText('EN');
+
+    await header.openMenu();
+    await expect(header.langSwitch).toHaveAttribute('data-current-lang', 'de');
   });
 });

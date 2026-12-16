@@ -1,0 +1,205 @@
+{
+  "list": {
+    "title": "Meine Rezepte",
+    "assignTitle": "Rezept auswählen",
+    "back": "Zurück",
+    "assign": "Zum Essensplan hinzufügen",
+    "import": "Rezept importieren",
+    "sortLabel": "Rezepte sortieren",
+    "sort": {
+      "dateDesc": "Neueste zuerst",
+      "dateAsc": "Älteste zuerst",
+      "nameAsc": "Name A-Z",
+      "nameDesc": "Name Z-A",
+      "ratingDesc": "Höchste Bewertung",
+      "ratingAsc": "Niedrigste Bewertung"
+    },
+    "ratingAria": "Mit {{value}} von 5 Sternen bewertet",
+    "servings": "{{count}} Portionen",
+    "prepTime": "Vorbereitung {{minutes}} Min.",
+    "cookTime": "Kochen {{minutes}} Min.",
+    "loading": "Rezepte werden geladen...",
+    "empty": {
+      "title": "Noch keine Rezepte",
+      "message": "Importiere dein erstes Rezept von einer beliebigen Website oder erstelle eines von Grund auf.",
+      "cta": "Rezept importieren"
+    },
+    "search": {
+      "placeholder": "Rezepte suchen oder Frage stellen...",
+      "label": "Rezepte suchen",
+      "noResults": "Keine Rezepte gefunden",
+      "noResultsMessage": "Keine Rezepte für \"{{query}}\" gefunden. Versuche einen anderen Suchbegriff.",
+      "clear": "Suche löschen",
+      "aiBadge": "KI",
+      "aiHint": "KI-Vorschläge für deine Frage werden angezeigt"
+    },
+    "filter": {
+      "toggle": "Filter",
+      "title": "Rezepte filtern",
+      "clear": "Alle löschen",
+      "tags": "Tags",
+      "favorites": "Favoriten",
+      "favoritesOnly": "Nur Favoriten anzeigen",
+      "difficulty": "Schwierigkeit",
+      "difficultyOption": {
+        "easy": "Einfach",
+        "medium": "Mittel",
+        "hard": "Schwer"
+      },
+      "maxPrepTime": "Max. Vorbereitung",
+      "maxCookTime": "Max. Kochzeit",
+      "minutesPlaceholder": "Min."
+    },
+    "errors": {
+      "generic": "Rezepte konnten nicht geladen werden. Bitte versuche es später erneut."
+    },
+    "multiSelect": {
+      "enter": "Mehrere auswählen",
+      "exit": "Auswahl beenden",
+      "fab": "Einkaufsliste erstellen ({{count}} Rezepte)",
+      "creating": "Wird erstellt...",
+      "autoTitle": "Meal Prep ({{count}} Rezepte)",
+      "selectAriaLabel": "Rezept auswählen",
+      "deselectAriaLabel": "Auswahl entfernen",
+      "preview": {
+        "title": "Einkaufsliste prüfen",
+        "subtitle": "{{count}} Rezepte ausgewählt",
+        "loading": "Rezeptdetails werden geladen...",
+        "fallbackTitle": "Rezept",
+        "recipesHeading": "Rezepte & Portionen",
+        "mergedHeading": "{{count}} zusammengeführte Zutaten",
+        "servings": "{{count}} Portionen",
+        "decreaseAriaLabel": "Portionen für {{title}} verringern",
+        "increaseAriaLabel": "Portionen für {{title}} erhöhen",
+        "confirm": "Liste erstellen",
+        "creating": "Wird erstellt...",
+        "cancel": "Abbrechen"
+      }
+    }
+  },
+  "edit": {
+    "title": "Rezept bearbeiten",
+    "back": "Zurück zum Rezept",
+    "loading": "Rezept wird geladen...",
+    "success": "Rezept \"{{title}}\" erfolgreich aktualisiert!",
+    "discardConfirm": "Du hast ungespeicherte Änderungen. Verwerfen?",
+    "discardConfirmButton": "Verwerfen",
+    "discardCancelButton": "Weiter bearbeiten",
+    "errors": {
+      "notFound": "Rezept nicht gefunden.",
+      "generic": "Rezept konnte nicht aktualisiert werden. Bitte versuche es später erneut."
+    }
+  },
+  "detail": {
+    "back": "Zurück zu Rezepten",
+    "servings": "{{count}} Portionen",
+    "prepTime": "Vorbereitung",
+    "cookTime": "Kochen",
+    "totalTime": "Gesamt",
+    "minutes": "{{minutes}} Min.",
+    "difficulty": "Schwierigkeit",
+    "ingredients": "Zutaten",
+    "steps": "Schritte",
+    "sourceUrl": "Originalrezept",
+    "actions": {
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "shoppingList": "Einkaufsliste",
+      "startCooking": "Kochmodus starten"
+    },
+    "loading": "Rezept wird geladen...",
+    "notFound": "Rezept nicht gefunden.",
+    "stats": {
+      "cookCount": "{{count}}× gekocht",
+      "lastCookedToday": "Heute zuletzt gekocht",
+      "lastCookedYesterday": "Gestern zuletzt gekocht",
+      "lastCookedDays": "Vor {{value}} Tagen zuletzt gekocht",
+      "lastCookedWeeks": "Vor {{value}} Wochen zuletzt gekocht"
+    },
+    "rating": {
+      "label": "Deine Bewertung"
+    },
+    "notes": {
+      "label": "Kochnotizen",
+      "placeholder": "Wie ist es geworden? Anpassungen für nächstes Mal?",
+      "saved": "Gespeichert"
+    },
+    "delete": {
+      "confirm": "Möchtest du \"{{title}}\" wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
+      "confirmButton": "Löschen",
+      "cancelButton": "Abbrechen",
+      "deleting": "Wird gelöscht...",
+      "success": "Rezept erfolgreich gelöscht.",
+      "errors": {
+        "notFound": "Rezept nicht gefunden.",
+        "generic": "Rezept konnte nicht gelöscht werden. Bitte versuche es später erneut."
+      }
+    },
+    "createShoppingList": {
+      "title": "Einkaufsliste erstellen",
+      "preview": "{{count}} Zutaten für {{servings}} Portionen",
+      "previewNoServings": "{{count}} Zutaten",
+      "confirm": "Liste erstellen",
+      "creating": "Wird erstellt...",
+      "cancel": "Abbrechen",
+      "errors": {
+        "generic": "Einkaufsliste konnte nicht erstellt werden. Bitte versuche es später erneut."
+      }
+    },
+    "resetServings": "Zurücksetzen",
+    "a11y": {
+      "decreaseServings": "Portionen verringern",
+      "increaseServings": "Portionen erhöhen"
+    },
+    "errors": {
+      "generic": "Rezept konnte nicht geladen werden. Bitte versuche es später erneut."
+    }
+  },
+  "favorite": {
+    "addAriaLabel": "Zu Favoriten hinzufügen",
+    "removeAriaLabel": "Aus Favoriten entfernen"
+  },
+  "cookable": {
+    "title": "Was kann ich kochen?",
+    "subtitle": "Rezepte, für die du die Zutaten hast — Frisches zuerst.",
+    "filter": {
+      "fullMatchOnly": "Nur sofort kochbar"
+    },
+    "tier": {
+      "full": "Sofort kochbar",
+      "near": "Fast bereit"
+    },
+    "missing": "Fehlt: {{items}}",
+    "empty": {
+      "title": "Keine passenden Rezepte",
+      "message": "Füge Zutaten zur Vorratskammer hinzu oder importiere mehr Rezepte, um Treffer zu sehen.",
+      "cta": "Rezept importieren"
+    },
+    "errors": {
+      "generic": "Passende Rezepte konnten nicht geladen werden. Bitte versuche es später erneut."
+    }
+  },
+  "cook": {
+    "loading": "Rezept wird geladen...",
+    "exit": "Beenden",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "repeat": "Wiederholen",
+    "ingredients": "Zutaten",
+    "closePanel": "Zutaten-Panel schließen",
+    "mute": "Stumm",
+    "unmute": "Ton an",
+    "voiceToggle": "Sprachsteuerung umschalten",
+    "voiceListening": "Höre zu...",
+    "voiceTapToTalk": "Zum Sprechen tippen",
+    "stepProgress": "Schritt {{current}} von {{total}}",
+    "timer": {
+      "defaultName": "Timer",
+      "cancel": "Abbrechen",
+      "done": "Timer fertig"
+    },
+    "errors": {
+      "notFound": "Rezept nicht gefunden."
+    }
+  }
+}

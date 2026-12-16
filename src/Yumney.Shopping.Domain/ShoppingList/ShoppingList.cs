@@ -1,78 +1,169 @@
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
+using SmartSolutionsLab.Yumney.Shared.Quantities;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList.Events;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
-public sealed class ShoppingList : AggregateRoot<ShoppingListIdentifier>
+public sealed class ShoppingList : EventSourcedAggregate<ShoppingListIdentifier>
 {
-    private readonly List<ShoppingListItem> items = [];
+	private readonly List<ShoppingListItem> items = [];
 
-    public ShoppingListTitle Title { get; private set; } = default!;
+	public ShoppingListTitle Title { get; private set; } = default!;
 
-    public OwnerIdentifier Owner { get; private set; } = default!;
+	public OwnerIdentifier Owner { get; private set; } = default!;
 
-    public RecipeReference? RecipeReference { get; private set; }
+	public RecipeReference? RecipeReference { get; private set; }
 
-    public DateTime CreatedAt { get; private set; }
+	public DateTime CreatedAt { get; private set; }
 
-    public IReadOnlyList<ShoppingListItem> Items => items.AsReadOnly();
+	public IReadOnlyList<ShoppingListItem> Items => items.AsReadOnly();
 
-    private ShoppingList()
-    {
-    }
+	private ShoppingList()
+	{
+		On<ShoppingListCreated>(OnCreated);
+		On<ListItemAdded>(OnListItemAdded);
+		On<ListItemChecked>(OnListItemChecked);
+		On<ListItemUnchecked>(OnListItemUnchecked);
+		On<ListItemCategoryChanged>(OnListItemCategoryChanged);
+		On<AllItemsChecked>(_ => OnAllItemsChecked());
+		On<AllItemsUnchecked>(_ => OnAllItemsUnchecked());
+		On<RecipeReferenceCleared>(_ => OnRecipeReferenceCleared());
+	}
 
-    public static ShoppingList Create(
-        ShoppingListTitle title,
-        OwnerIdentifier owner,
-        IReadOnlyList<ShoppingListItem> items,
-        RecipeReference? recipeReference = null)
-    {
-        Ensure.That(items).IsNotEmpty();
+	public static ShoppingList Create(
+		ShoppingListTitle title,
+		OwnerIdentifier owner,
+		IReadOnlyList<ShoppingListItem> items,
+		RecipeReference? recipeReference = null)
+	{
+		Ensure.That(items).IsNotEmpty();
 
-        var shoppingList = new ShoppingList
-        {
-            Id = ShoppingListIdentifier.New(),
-            Title = title,
-            Owner = owner,
-            RecipeReference = recipeReference,
-            CreatedAt = DateTime.UtcNow,
-        };
+		var list = new ShoppingList();
+		list.RaiseEvent(new ShoppingListCreated(
+			ShoppingListIdentifier.New(),
+			title,
+			owner,
+			recipeReference,
+			DateTime.UtcNow));
 
-        shoppingList.items.AddRange(items);
+		foreach (var (item, name, quantity, category) in items)
+		{
+			list.RaiseEvent(new ListItemAdded(item, name, quantity, category));
+		}
 
-        shoppingList.AddDomainEvent(new ShoppingListCreatedEvent(shoppingList.Id, title));
+		return list;
+	}
 
-        return shoppingList;
-    }
+	public static ShoppingList FromEvents(
+		ShoppingListIdentifier identifier,
+		IEnumerable<IDomainEvent> events,
+		AggregateVersion? startVersion = null)
+	{
+		var list = new ShoppingList { Identifier = identifier };
+		list.LoadFromHistory(events, startVersion);
+		return list;
+	}
 
-    public void CheckOffItem(Guid itemId)
-    {
-        var item = items.FirstOrDefault(i => i.Id == itemId)
-            ?? throw new GuardException(nameof(itemId), $"Item {itemId} not found in shopping list.");
-        item.Check();
-    }
+	public ShoppingList CheckOffItem(ShoppingListItemIdentifier item)
+	{
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemChecked(item));
+		return this;
+	}
 
-    public void UncheckItem(Guid itemId)
-    {
-        var item = items.FirstOrDefault(i => i.Id == itemId)
-            ?? throw new GuardException(nameof(itemId), $"Item {itemId} not found in shopping list.");
-        item.Uncheck();
-    }
+	public ShoppingList UncheckItem(ShoppingListItemIdentifier item)
+	{
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemUnchecked(item));
+		return this;
+	}
 
-    public void CheckAllItems()
-    {
-        foreach (var item in items)
-        {
-            item.Check();
-        }
-    }
+	public ShoppingList CheckAllItems()
+	{
+		RaiseEvent(new AllItemsChecked());
+		return this;
+	}
 
-    public void UncheckAllItems()
-    {
-        foreach (var item in items)
-        {
-            item.Uncheck();
-        }
-    }
+	public ShoppingList UncheckAllItems()
+	{
+		RaiseEvent(new AllItemsUnchecked());
+		return this;
+	}
+
+	public ShoppingList ChangeItemCategory(ShoppingListItemIdentifier item, IngredientCategory category)
+	{
+		EnsureItemExists(item);
+		RaiseEvent(new ListItemCategoryChanged(item, category));
+		return this;
+	}
+
+	public ShoppingList ClearRecipeReference()
+	{
+		RaiseEvent(new RecipeReferenceCleared());
+		return this;
+	}
+
+	private void OnCreated(ShoppingListCreated e)
+	{
+		Identifier = e.Identifier;
+		Title = e.Title;
+		Owner = e.Owner;
+		RecipeReference = e.RecipeReference;
+		CreatedAt = e.CreatedAt;
+	}
+
+	private void OnListItemAdded(ListItemAdded e)
+	{
+		items.Add(ShoppingListItem.Hydrate(e.ItemId, e.Name, e.Quantity, e.Category));
+	}
+
+	private void OnListItemCategoryChanged(ListItemCategoryChanged e)
+	{
+		FindItem(e.ItemId).ChangeCategoryTo(e.Category);
+	}
+
+	private void OnListItemChecked(ListItemChecked e)
+	{
+		FindItem(e.ItemId).MarkChecked();
+	}
+
+	private void OnListItemUnchecked(ListItemUnchecked e)
+	{
+		FindItem(e.ItemId).MarkUnchecked();
+	}
+
+	private void OnAllItemsChecked()
+	{
+		foreach (var item in items)
+		{
+			item.MarkChecked();
+		}
+	}
+
+	private void OnAllItemsUnchecked()
+	{
+		foreach (var item in items)
+		{
+			item.MarkUnchecked();
+		}
+	}
+
+	private void OnRecipeReferenceCleared()
+	{
+		RecipeReference = null;
+	}
+
+	private void EnsureItemExists(ShoppingListItemIdentifier itemRef)
+	{
+		var item = items.FirstOrDefault(candidate => candidate.Id == itemRef);
+		Ensure.That(item!).IsNotNull();
+	}
+
+	private ShoppingListItem FindItem(ShoppingListItemIdentifier itemRef)
+	{
+		var item = items.FirstOrDefault(candidate => candidate.Id == itemRef);
+		Ensure.That(item!).IsNotNull();
+		return item!;
+	}
 }

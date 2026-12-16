@@ -6,64 +6,50 @@ namespace SmartSolutionsLab.Yumney.Shopping.Domain.Tests.ShoppingList;
 
 public class ShoppingListItemTests
 {
-    [Fact]
-    public void Create_WithAllFields_SetsProperties()
-    {
-        var name = new ItemName("Flour");
-        var amount = new Amount(500);
-        var unit = new Unit("g");
+	[Fact]
+	public void Create_WithAllFields_SetsProperties()
+	{
+		var name = ItemName.From("Flour");
+		var amount = Amount.From(500);
+		var unit = Unit.Gram;
 
-        var item = ShoppingListItem.Create(name, amount, unit);
+		var item = ShoppingListItem.Create(name, Quantity.Of(amount, unit));
 
-        item.Id.Should().NotBeEmpty();
-        item.Name.Should().Be(name);
-        item.Amount.Should().Be(amount);
-        item.Unit.Should().Be(unit);
-    }
+		item.Id.Should().NotBeNull();
+		item.Name.Should().Be(name);
+		item.Quantity.Should().NotBeNull();
+		item.Quantity!.Amount.Should().Be(amount);
+		item.Quantity.Unit.Should().Be(unit);
+	}
 
-    [Fact]
-    public void Create_WithoutAmount_AmountIsNull()
-    {
-        var item = ShoppingListItem.Create(new ItemName("Salt"), null, null);
+	[Fact]
+	public void Create_WithoutAmount_AmountIsNull()
+	{
+		var item = ShoppingListItem.Create(ItemName.From("Salt"), null);
 
-        item.Amount.Should().BeNull();
-    }
+		item.Quantity.Should().BeNull();
+	}
 
-    [Fact]
-    public void Create_WithoutUnit_UnitIsNull()
-    {
-        var item = ShoppingListItem.Create(new ItemName("Eggs"), new Amount(3), null);
+	[Fact]
+	public void Create_WithoutUnit_UnitIsNull()
+	{
+		var amount = Amount.From(3);
 
-        item.Unit.Should().BeNull();
-        item.Amount!.Value.Should().Be(3);
-    }
+		var item = ShoppingListItem.Create(ItemName.From("Eggs"), Quantity.Of(amount, null));
 
-    [Fact]
-    public void Create_SetsIsCheckedToFalse()
-    {
-        var item = ShoppingListItem.Create(new ItemName("Flour"), new Amount(500), new Unit("g"));
+		item.Quantity.Should().NotBeNull();
+		item.Quantity!.Unit.Should().BeNull();
+		item.Quantity.Amount.Should().Be(amount);
+	}
 
-        item.IsChecked.Should().BeFalse();
-    }
+	[Fact]
+	public void Create_SetsIsCheckedToFalse()
+	{
+		var item = CreateFlourItem();
 
-    [Fact]
-    public void Check_SetsIsCheckedToTrue()
-    {
-        var item = ShoppingListItem.Create(new ItemName("Flour"), new Amount(500), new Unit("g"));
+		item.IsChecked.Should().BeFalse();
+	}
 
-        item.Check();
-
-        item.IsChecked.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Uncheck_SetsIsCheckedToFalse()
-    {
-        var item = ShoppingListItem.Create(new ItemName("Flour"), new Amount(500), new Unit("g"));
-        item.Check();
-
-        item.Uncheck();
-
-        item.IsChecked.Should().BeFalse();
-    }
+	private static ShoppingListItem CreateFlourItem() =>
+		ShoppingListItem.Create(ItemName.From("Flour"), Quantity.Of(Amount.From(500), Unit.Gram));
 }

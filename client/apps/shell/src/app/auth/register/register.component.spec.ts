@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, Subject, throwError } from 'rxjs';
 import { RegisterComponent } from './register.component';
-import { AuthApiService } from '@yumney/shared/api-client';
+import { AuthApiService } from '@yumney/shared/api-auth';
+import { setupTranslocoTesting } from '@yumney/shared/models';
 
 const en = {
   auth: {
@@ -52,16 +52,7 @@ describe('RegisterComponent', () => {
     authApiMock = { register: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [
-        RegisterComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: {
-            availableLangs: ['en'],
-            defaultLang: 'en',
-          },
-        }),
-      ],
+      imports: [RegisterComponent, setupTranslocoTesting(en)],
       providers: [provideRouter([]), { provide: AuthApiService, useValue: authApiMock }],
     }).compileComponents();
 
@@ -140,19 +131,6 @@ describe('RegisterComponent', () => {
     });
   });
 
-  describe('hasError helper', () => {
-    it('should return false when control is not touched', () => {
-      component.form.controls.email.setValue('');
-      expect(component.hasError('email', 'required')).toBe(false);
-    });
-
-    it('should return true when control is touched and has error', () => {
-      component.form.controls.email.setValue('');
-      component.form.controls.email.markAsTouched();
-      expect(component.hasError('email', 'required')).toBe(true);
-    });
-  });
-
   describe('submission flow', () => {
     function fillValidForm(): void {
       component.form.controls.email.setValue('test@example.com');
@@ -208,9 +186,7 @@ describe('RegisterComponent', () => {
 
     it('should clear serverError on new submission', fakeAsync(() => {
       fillValidForm();
-      authApiMock.register.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 500 })),
-      );
+      authApiMock.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
       component.onSubmit();
       tick();
@@ -223,9 +199,7 @@ describe('RegisterComponent', () => {
 
     it('should set serverError for 409 conflict', fakeAsync(() => {
       fillValidForm();
-      authApiMock.register.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 409 })),
-      );
+      authApiMock.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
       component.onSubmit();
       tick();
@@ -235,9 +209,7 @@ describe('RegisterComponent', () => {
 
     it('should set serverError for 422 validation error', fakeAsync(() => {
       fillValidForm();
-      authApiMock.register.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 422 })),
-      );
+      authApiMock.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 422 })));
 
       component.onSubmit();
       tick();
@@ -247,9 +219,7 @@ describe('RegisterComponent', () => {
 
     it('should set generic serverError for 500', fakeAsync(() => {
       fillValidForm();
-      authApiMock.register.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 500 })),
-      );
+      authApiMock.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
       component.onSubmit();
       tick();

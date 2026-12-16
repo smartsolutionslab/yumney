@@ -1,54 +1,76 @@
 <div class="shopping-detail-container" *transloco="let t">
-  <a routerLink="/shopping" class="back-link"> &larr; {{ t('shopping.detail.back') }} </a>
+  <yn-back-link route="/shopping" label="shopping.detail.back" />
 
   @if (isLoading()) {
-    <div class="loading">
-      <span class="spinner"></span>
-      <span>{{ t('shopping.detail.loading') }}</span>
-    </div>
+    <yn-loading-spinner label="shopping.detail.loading" />
   }
 
   @if (serverError(); as error) {
-    <div class="error-banner" role="alert">{{ t(error) }}</div>
+    <yn-message-banner tone="error" [message]="error" />
   }
 
   @if (shoppingList(); as list) {
     <h1>{{ list.title }}</h1>
 
-    <div class="actions">
-      <span class="progress">{{ checkedCount() }} / {{ totalItemCount() }}</span>
-      <button class="btn-secondary" (click)="onCheckAll()">
-        {{ t('shopping.detail.checkAll') }}
-      </button>
-      <button class="btn-secondary" (click)="onReset()">
-        {{ t('shopping.detail.reset') }}
-      </button>
+    <div class="progress-bar-container">
+      <div class="progress-text">{{ checkedCount() }} / {{ totalItemCount() }}</div>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="totalItemCount() > 0 ? (checkedCount() / totalItemCount()) * 100 : 0"></div>
+      </div>
     </div>
 
-    <ul class="items-list">
-      @for (item of list.items; track item.identifier) {
-        <li [class.checked]="item.isChecked" (click)="onToggleItem(item)">
-          <input
-            type="checkbox"
-            [checked]="item.isChecked"
-            [attr.aria-label]="item.name"
-            (click)="$event.stopPropagation()"
-            (change)="onToggleItem(item)"
-          />
-          @if (item.amount) {
-            <span class="item-amount">{{ item.amount }}</span>
+    <div class="actions">
+      <yn-button variant="secondary" (click)="onCheckAll()">
+        {{ t('shopping.detail.checkAll') }}
+      </yn-button>
+      <yn-button variant="secondary" (click)="onReset()">
+        {{ t('shopping.detail.reset') }}
+      </yn-button>
+      <yn-button variant="secondary" testId="send-to-bring-btn" [disabled]="uncheckedItems().length === 0" (click)="onSendToBring()">
+        {{ t('shopping.detail.bring.sendButton') }}
+      </yn-button>
+    </div>
+
+    @if (checkedCount() === totalItemCount() && totalItemCount() > 0) {
+      <div class="all-done">
+        <h2>{{ t('shopping.detail.allDone') }}</h2>
+        <p>{{ t('shopping.detail.allDoneMessage') }}</p>
+      </div>
+    }
+
+    @for (group of groupedItems(); track group.category) {
+      <yn-category-section [category]="group.category" [itemCount]="group.items.length">
+        <ul class="items-list">
+          @for (item of group.items; track item.identifier) {
+            <li [class.checked]="item.isChecked">
+              <input type="checkbox" [checked]="item.isChecked" [attr.aria-label]="item.name" (change)="onToggleItem(item)" />
+              @if (item.amount) {
+                <span class="item-amount">{{ item.amount }}</span>
+              }
+              @if (item.unit) {
+                <span class="item-unit">{{ item.unit }}</span>
+              }
+              <span class="item-name" (click)="onToggleItem(item)">{{ item.name }}</span>
+              <select
+                class="category-picker"
+                [value]="group.category"
+                [attr.aria-label]="t('shopping.detail.changeCategory')"
+                (change)="onChangeCategory(item, $any($event.target).value)"
+                (click)="$event.stopPropagation()"
+              >
+                @for (option of availableCategories; track option) {
+                  <option [value]="option">{{ t('shopping.category.' + option) }}</option>
+                }
+              </select>
+            </li>
           }
-          @if (item.unit) {
-            <span class="item-unit">{{ item.unit }}</span>
-          }
-          <span class="item-name">{{ item.name }}</span>
-        </li>
-      }
-    </ul>
+        </ul>
+      </yn-category-section>
+    }
 
     @if (list.recipeIdentifier) {
       <div class="source-link">
-        <a [routerLink]="['/recipes', list.recipeIdentifier]">
+        <a [routerLink]="ROUTES.recipes.detail(list.recipeIdentifier)">
           {{ t('shopping.detail.viewRecipe') }}
         </a>
       </div>

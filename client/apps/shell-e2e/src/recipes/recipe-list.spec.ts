@@ -1,8 +1,13 @@
 import { test, expect } from '../fixtures/auth.fixture';
 import { RecipeListPage } from '../pages/recipe-list.page';
+import { setupSharedRecipe } from '../helpers/shared-recipe';
+import { TIMEOUTS } from '../helpers/timeouts';
 
 test.describe('Recipe List (US-030, US-034)', () => {
   let recipeList: RecipeListPage;
+  // Seed a known recipe so the "navigate on click" test isn't gated on
+  // ambient DB state (previously skipped silently when DB was empty).
+  const recipe = setupSharedRecipe(test, 'E2E List Test');
 
   test.beforeEach(async ({ authenticatedPage }) => {
     recipeList = new RecipeListPage(authenticatedPage);
@@ -13,9 +18,9 @@ test.describe('Recipe List (US-030, US-034)', () => {
     await expect(recipeList.heading).toBeVisible();
   });
 
-  test('should display search input and sort select', async () => {
+  test('should display search input and sort toggle', async () => {
     await expect(recipeList.searchInput).toBeVisible();
-    await expect(recipeList.sortSelect).toBeVisible();
+    await expect(recipeList.sortToggle).toBeVisible();
   });
 
   test('should show empty state or recipe cards', async () => {
@@ -23,42 +28,39 @@ test.describe('Recipe List (US-030, US-034)', () => {
     const cards = recipeList.recipeCards;
     const empty = recipeList.emptyState;
 
-    await expect(cards.or(empty).first()).toBeVisible({ timeout: 10_000 });
+    await expect(cards.or(empty).first()).toBeVisible({ timeout: TIMEOUTS.default });
   });
 
-  test('should show no results for gibberish search', async ({ authenticatedPage }) => {
+  test('should show no results for gibberish search', async () => {
     await recipeList.searchInput.fill('xyznonexistent12345');
-    await authenticatedPage.waitForTimeout(500); // debounce
-
-    await expect(recipeList.emptyState).toBeVisible({ timeout: 10_000 });
+    // Search input is debounced; the polling assertion below covers the wait.
+    await expect(recipeList.emptyState).toBeVisible({ timeout: TIMEOUTS.default });
   });
 
-  test('should clear search and restore results', async ({ authenticatedPage }) => {
+  test('should clear search and restore results', async () => {
     await recipeList.searchInput.fill('xyznonexistent12345');
-    await authenticatedPage.waitForTimeout(500);
-    await expect(recipeList.emptyState).toBeVisible({ timeout: 10_000 });
+    await expect(recipeList.emptyState).toBeVisible({ timeout: TIMEOUTS.default });
 
     await recipeList.searchClearButton.click();
 
     // Either cards or original empty state should reappear
     const cards = recipeList.recipeCards;
     const empty = recipeList.emptyState;
-    await expect(cards.or(empty).first()).toBeVisible({ timeout: 10_000 });
+    await expect(cards.or(empty).first()).toBeVisible({ timeout: TIMEOUTS.default });
   });
 
   test('should navigate to recipe detail on card click', async ({ authenticatedPage }) => {
-    // Skip if no recipes exist
-    const cards = recipeList.recipeCards;
-    const count = await cards.count();
-    test.skip(count === 0, 'No recipes in database — cannot test navigation');
+    const card = recipeList.recipeCard(recipe().title).first();
+    await expect(card).toBeVisible({ timeout: TIMEOUTS.default });
 
-    await cards.first().click();
-    await expect(authenticatedPage).toHaveURL(/\/recipes\/.+/);
+    await card.click();
+    await expect(authenticatedPage).toHaveURL(new RegExp(`/recipes/${recipe().identifier}`));
   });
 
   test('should change sort order', async () => {
-    await recipeList.sortSelect.selectOption('name-asc');
-    // Just verify the select changed — results depend on data
-    await expect(recipeList.sortSelect).toHaveValue('name-asc');
+    await recipeList.chooseSortOption('name-asc');
+    // The custom dropdown exposes the current value via data-current-value
+    // on the toggle. Poll for the attribute change rather than reading once.
+    await expect(recipeList.sortToggle).toHaveAttribute('data-current-value', 'name-asc');
   });
 });

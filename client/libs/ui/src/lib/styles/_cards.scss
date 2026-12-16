@@ -1,21 +1,37 @@
+@use 'glass';
+
 .auth-card {
+  @include glass.glass-surface(2);
   width: 100%;
   max-width: 420px;
-  padding: 2rem;
-  background: var(--yn-surface);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  padding: var(--yn-space-8);
+  border-radius: var(--yn-radius-card);
+  transition:
+    box-shadow var(--yn-duration-normal) var(--yn-ease-glass),
+    transform var(--yn-duration-normal) var(--yn-ease-spring);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   h1 {
-    margin: 0 0 0.25rem;
-    font-size: 1.5rem;
-    font-weight: 600;
+    margin: 0 0 var(--yn-space-1);
+    font-size: var(--yn-text-4xl);
+    font-weight: var(--yn-font-semibold);
   }
 
   .subtitle {
-    margin: 0 0 1.5rem;
+    margin: 0 0 var(--yn-space-7);
     color: var(--yn-text-muted);
-    font-size: 0.875rem;
+    font-size: var(--yn-text-base);
+  }
+}
+
+.auth-card {
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
@@ -24,6 +40,10 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: 1rem;
-  background-color: var(--yn-background);
+  padding: var(--yn-space-5);
+  position: relative;
+  background:
+    radial-gradient(ellipse 500px 500px at 15% 25%, var(--yn-ambient-orb-1), transparent),
+    radial-gradient(ellipse 400px 400px at 80% 65%, var(--yn-ambient-orb-2), transparent),
+    radial-gradient(ellipse 350px 350px at 50% 85%, var(--yn-ambient-orb-3), transparent), var(--yn-background);
 }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!--
+    Coverlet runsettings, applied via dotnet test settings coverlet.runsettings.
+    Excludes compiler generated code that inflates the coverable lines
+    denominator and pushes real coverage far below threshold: EF migrations,
+    source generated regex / LoggerMessage / record auto members, and types
+    we marked ExcludeFromCodeCoverage by hand.
+
+    GeneratedCodeAttribute is intentionally NOT in ExcludeByAttribute:
+    coverlet's partial-class instrumentation has a quirk where excluding
+    a [GeneratedCode] member (e.g. a [LoggerMessage] partial) drops the
+    *entire owning assembly* from coverage. CQRS uses [LoggerMessage] in
+    its decorators, so listing GeneratedCodeAttribute would silently zero
+    out all of Yumney.Shared.CQRS.
+
+    ExcludeByFile **/*.g.cs DOES stay in — the file-pattern filter is a
+    different mechanism that filters source files at the cobertura emit
+    stage and does not trigger the assembly-drop quirk. This keeps the
+    source-generated [LoggerMessage] partial bodies and other *.g.cs
+    scaffolding out of the denominator while CQRS coverage stays visible.
+  -->
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <ExcludeByAttribute>CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <ExcludeByFile>**/Migrations/**/*.cs,**/*.g.cs,**/*.Designer.cs</ExcludeByFile>
+          <!--
+            Drop source-generator-emitted types (Microsoft.AspNetCore.OpenApi's
+            XML-comment generator produces nested types named
+            <OpenApiXmlCommentSupport_generated><hash>__Helper etc.).
+            We can't use ExcludeByAttribute=GeneratedCodeAttribute (see comment
+            above), so match by class-name pattern instead.
+          -->
+          <Exclude>[*]*_generated*</Exclude>
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

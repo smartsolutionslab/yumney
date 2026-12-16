@@ -1,24 +1,28 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record Difficulty
+public sealed record Difficulty : IValueObject<string>
 {
-    public const int MaxLength = 50;
+	public const int MaxLength = 50;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    public Difficulty(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .AndReturn();
-        Value = validated.Trim();
-    }
+	private Difficulty(string value)
+	{
+		string validated = Ensure.That(value)
+			.IsNotNullOrWhiteSpace()
+			.HasMaxLength(MaxLength)
+			.AndReturn();
+		Value = validated.Trim();
+	}
 
-    public static Difficulty? FromNullable(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : new Difficulty(value);
+	public static Difficulty From(string value) => new(value);
 
-    public override string ToString() => Value;
+	public static Difficulty? FromNullable(string? value) =>
+		value.HasValue() ? new Difficulty(value!) : null;
+
+	public static implicit operator string(Difficulty obj) => obj.Value;
 }

@@ -19,6 +19,12 @@ export default defineConfig(() => ({
     coverage: {
       reportsDirectory: '../../../coverage/libs/shared/models',
       provider: 'v8' as const,
+      thresholds: {
+        statements: 78,
+        branches: 65,
+        functions: 75,
+        lines: 78,
+      },
     },
   },
 }));

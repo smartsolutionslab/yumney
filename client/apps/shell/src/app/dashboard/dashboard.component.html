@@ -1,107 +1,50 @@
 <div class="dashboard-container" *transloco="let t">
+  @if (shareToast(); as sharedUrl) {
+    <yn-share-toast [url]="sharedUrl" (dismissed)="dismissShareToast()" />
+  }
+
   <h1>{{ t('dashboard.title') }}</h1>
   <p>{{ t('dashboard.welcome') }}</p>
 
-  <section class="url-import">
-    <h2>{{ t('dashboard.import.title') }}</h2>
-    <p class="subtitle">{{ t('dashboard.import.subtitle') }}</p>
+  <a class="cookable-shortcut" data-testid="dashboard-cookable-shortcut" [routerLink]="ROUTES.recipes.cookable">
+    <yn-icon name="chef-hat" [size]="24" class="cookable-shortcut-icon" />
+    <span class="cookable-shortcut-body">
+      <span class="cookable-shortcut-title">{{ t('dashboard.cookable.title') }}</span>
+      <span class="cookable-shortcut-subtitle">{{ t('dashboard.cookable.subtitle') }}</span>
+    </span>
+    <yn-icon name="chevron-right" [size]="20" class="cookable-shortcut-chevron" />
+  </a>
 
-    <form [formGroup]="form" (ngSubmit)="onImport()">
-      @if (serverError(); as error) {
-        <div class="error-banner" role="alert">{{ t(error) }}</div>
-      }
-
-      <div class="import-row">
-        <div class="form-field">
-          <input
-            id="url"
-            type="url"
-            formControlName="url"
-            [placeholder]="t('dashboard.import.placeholder')"
-            [attr.aria-label]="t('dashboard.import.urlLabel')"
-          />
-          @if (hasError('url', 'required')) {
-            <span class="field-error">{{ t('dashboard.import.errors.urlRequired') }}</span>
-          }
-          @if (hasError('url', 'maxlength')) {
-            <span class="field-error">{{ t('dashboard.import.errors.urlTooLong') }}</span>
-          }
-          @if (hasError('url', 'invalidUrl')) {
-            <span class="field-error">{{ t('dashboard.import.errors.urlInvalid') }}</span>
-          }
-        </div>
-
-        <button type="submit" [disabled]="isLoading() || isSaving()">
-          @if (isLoading()) {
-            <span class="btn-spinner"></span>
-            <span>{{ t('dashboard.import.submitting') }}</span>
-          } @else {
-            <span>{{ t('dashboard.import.submit') }}</span>
-          }
-        </button>
-      </div>
-    </form>
-
-    @if (streamingStatus()) {
-      <div class="streaming-status">
-        <span class="btn-spinner"></span>
-        <span>{{ streamingStatus() }}</span>
-      </div>
-    }
-
-    @if (streamingChunks()) {
-      <pre class="streaming-preview">{{ streamingChunks() }}</pre>
-    }
-  </section>
-
-  <section class="photo-import">
-    <h2>{{ t('dashboard.photoImport.title') }}</h2>
-    <p class="subtitle">{{ t('dashboard.photoImport.subtitle') }}</p>
-    <label class="photo-upload-btn" [class.disabled]="isLoading() || isSaving()">
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        capture="environment"
-        [disabled]="isLoading() || isSaving()"
-        (change)="onImportFromPhotos($event)"
-        hidden
-      />
-      @if (isLoading()) {
-        <span class="btn-spinner"></span>
-        <span>{{ t('dashboard.photoImport.extracting') }}</span>
-      } @else {
-        <span>{{ t('dashboard.photoImport.submit') }}</span>
-      }
-    </label>
-    <p class="hint">{{ t('dashboard.photoImport.hint') }}</p>
-  </section>
-
-  <section class="manual-create">
-    <h2>{{ t('dashboard.create.title') }}</h2>
-    <p class="subtitle">{{ t('dashboard.create.subtitle') }}</p>
-    <button
-      type="button"
-      class="create-btn"
-      [disabled]="isLoading() || isSaving() || extractedRecipe()"
-      (click)="onCreateManually()"
-    >
-      {{ t('dashboard.create.submit') }}
-    </button>
-  </section>
-
-  @if (saveSuccess()) {
-    <div class="success-banner" role="status">
-      {{ t('dashboard.save.success', { title: saveSuccess() }) }}
-    </div>
+  @if (quickActions().length > 0) {
+    <yn-quick-actions [actions]="quickActions()" (actionClicked)="onQuickAction($event)" />
   }
-  @if (extractedRecipe()) {
-    <yn-recipe-preview
-      [recipe]="extractedRecipe()!"
-      [isSaving]="isSaving()"
-      [previewTitle]="isManualEntry() ? t('dashboard.create.previewTitle') : undefined"
-      (save)="onSaveRecipe($event)"
-      (discard)="onDiscardRecipe()"
-    />
+
+  @if (suggestionsLoading()) {
+    <div class="suggestions-skeleton">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  } @else if (suggestions()?.suggestions?.length) {
+    <section class="suggestions-section">
+      <h2>{{ t('dashboard.suggestions.title') }}</h2>
+      <div class="suggestions-scroll">
+        @for (s of suggestions()!.suggestions; track s.recipeIdentifier) {
+          <yn-suggestion-card
+            [identifier]="s.recipeIdentifier"
+            [title]="s.title"
+            [imageUrl]="s.imageUrl"
+            [prepTimeMinutes]="s.prepTimeMinutes"
+            [reason]="s.reason"
+          />
+        }
+      </div>
+    </section>
+  }
+
+  <yn-import-panel [sharedUrl]="sharedUrl()" (recipeSaved)="onRecipeSaved($event)" />
+
+  @if (recentActivity().length > 0) {
+    <yn-recent-activity [activities]="recentActivity()" />
   }
 </div>

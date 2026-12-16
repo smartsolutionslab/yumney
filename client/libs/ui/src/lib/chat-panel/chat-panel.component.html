@@ -1,0 +1,138 @@
+@if (state.isOpen()) {
+  <div class="chat-backdrop" data-testid="chat-backdrop" (click)="onBackdropClick()"></div>
+  <div class="chat-panel" data-testid="chat-panel" *transloco="let t" role="dialog" aria-modal="true" [attr.aria-label]="t('chat.title')">
+    <div class="chat-header">
+      <h2>{{ t('chat.title') }}</h2>
+      <div class="chat-header-actions">
+        @if (state.messages().length > 0) {
+          <button class="chat-clear" data-testid="chat-clear" (click)="onClear()" [attr.aria-label]="t('chat.clearHistory')">
+            {{ t('chat.clear') }}
+          </button>
+        }
+        <button class="chat-close" data-testid="chat-close" (click)="onClose()" [attr.aria-label]="t('chat.close')">
+          <lucide-icon name="x" [size]="18" />
+        </button>
+      </div>
+    </div>
+
+    <div #messages class="chat-messages">
+      @if (state.messages().length === 0) {
+        <div class="chat-welcome" data-testid="chat-welcome">
+          <p>{{ t('chat.welcome') }}</p>
+          <ul class="chat-examples">
+            <li>{{ t('chat.examples.1') }}</li>
+            <li>{{ t('chat.examples.2') }}</li>
+            <li>{{ t('chat.examples.3') }}</li>
+          </ul>
+        </div>
+      }
+
+      @for (msg of state.messages(); track msg.role + ':' + msg.content) {
+        <div class="chat-message" [class]="'role-' + msg.role">
+          <div class="chat-bubble">{{ msg.content }}</div>
+        </div>
+      }
+
+      @if (state.isThinking()) {
+        <div class="chat-message role-assistant">
+          <div class="chat-bubble chat-thinking">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      }
+
+      @if (lastSuggestions().length > 0) {
+        <div class="chat-suggestions">
+          @for (s of lastSuggestions(); track s.title) {
+            @if (s.recipeIdentifier) {
+              <a class="chat-suggestion-card" [routerLink]="ROUTES.recipes.detail(s.recipeIdentifier)" (click)="onSuggestionClick()">
+                <strong>{{ s.title }}</strong>
+                @if (s.reason) {
+                  <span>{{ s.reason }}</span>
+                }
+              </a>
+            }
+          }
+        </div>
+      }
+
+      @if (lastActions().length > 0) {
+        <div class="chat-actions" data-testid="chat-actions">
+          @for (action of lastActions(); track action.type + ':' + (action.route ?? action.recipeIdentifier ?? '')) {
+            <button type="button" class="chat-action" data-testid="chat-action" (click)="onActionClick(action)">
+              <lucide-icon name="play" [size]="14" />
+              {{ t(actionLabelKey(action)) }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (error(); as err) {
+        <div class="chat-error" role="alert">{{ t(err) }}</div>
+      }
+    </div>
+
+    <div class="sr-only" role="status" aria-live="polite">
+      {{ lastAssistantMessage() }}
+    </div>
+
+    <form class="chat-input" (submit)="$event.preventDefault(); onSend()">
+      <textarea
+        data-testid="chat-input"
+        [ngModel]="input()"
+        (ngModelChange)="onInputChange($event)"
+        (keydown)="onKeydown($event)"
+        [placeholder]="t(hints.hintKey())"
+        [attr.aria-label]="t('chat.inputLabel')"
+        rows="2"
+        name="chat-input"
+      ></textarea>
+      @if (voice.sttSupported()) {
+        <button
+          type="button"
+          class="chat-mic"
+          data-testid="chat-mic"
+          [class.listening]="voice.isListening()"
+          [attr.aria-pressed]="voice.isListening()"
+          [attr.aria-label]="voice.isListening() ? t('chat.mic.stop') : t('chat.mic.start')"
+          (click)="onToggleMic()"
+        >
+          <lucide-icon name="mic" [size]="18" />
+        </button>
+        <span class="sr-only" role="status" aria-live="polite">
+          {{ voice.isListening() ? t('chat.mic.listening') : '' }}
+        </span>
+      }
+      @if (voice.ttsSupported()) {
+        <button
+          type="button"
+          class="chat-mute"
+          data-testid="chat-mute"
+          [class.muted]="voice.muted()"
+          [attr.aria-pressed]="voice.muted()"
+          [attr.aria-label]="voice.muted() ? t('chat.tts.unmute') : t('chat.tts.mute')"
+          (click)="onToggleMute()"
+        >
+          <lucide-icon [name]="voice.muted() ? 'volume-x' : 'volume-2'" [size]="18" />
+        </button>
+        @if (lastAssistantMessage()) {
+          <button
+            type="button"
+            class="chat-replay"
+            data-testid="chat-replay"
+            [disabled]="voice.muted() || voice.isSpeaking()"
+            [attr.aria-label]="t('chat.tts.replay')"
+            (click)="onReplayLast()"
+          >
+            <lucide-icon name="play" [size]="18" />
+          </button>
+        }
+      }
+      <button type="submit" class="chat-send btn-primary" data-testid="chat-send" [disabled]="!input().trim() || state.isThinking()">
+        {{ t('chat.send') }}
+      </button>
+    </form>
+  </div>
+}

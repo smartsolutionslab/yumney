@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../../dist/out-tsc",
+    "moduleResolution": "bundler",
+    "module": "preserve",
+    "target": "es2022",
+    "lib": ["dom", "es2022"],
+    "types": ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"]
+  },
+  "include": ["vite.config.mts", "src/**/*.ts", "src/**/*.spec.ts"],
+  "files": ["src/test-setup.ts"]
+}

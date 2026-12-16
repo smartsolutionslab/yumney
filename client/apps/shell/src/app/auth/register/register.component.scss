@@ -2,55 +2,37 @@
 @use 'forms';
 @use 'buttons';
 @use 'cards';
+@use 'glass';
 
 .register-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 1rem;
-  background-color: var(--yn-background);
-}
-
-.register-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 2rem;
-  background: var(--yn-surface);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-size: 1.5rem;
-    font-weight: 600;
-  }
-
-  .subtitle {
-    margin: 0 0 1.5rem;
-    color: var(--yn-text-muted);
-    font-size: 0.875rem;
-  }
+  @extend .auth-container;
 }
 
 .success-message {
+  @include glass.glass-surface(1);
   text-align: center;
-  padding: 1rem 0;
+  padding: var(--yn-space-6);
+  border-radius: var(--yn-radius-card);
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
 
   h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.25rem;
+    margin: 0 0 var(--yn-space-3);
+    font-size: var(--yn-text-2xl);
     color: var(--yn-success);
   }
 
   p {
     color: var(--yn-text-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
+    font-size: var(--yn-text-base);
+    line-height: var(--yn-leading-normal);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
 button[type='submit'] {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: var(--yn-space-3);
 }

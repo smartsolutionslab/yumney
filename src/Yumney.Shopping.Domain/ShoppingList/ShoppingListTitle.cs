@@ -1,21 +1,24 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
-public sealed record ShoppingListTitle
+public sealed record ShoppingListTitle : IValueObject<string>
 {
-    public const int MaxLength = 200;
+	public const int MaxLength = 200;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    public ShoppingListTitle(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .AndReturn();
-        Value = validated.Trim();
-    }
+	private ShoppingListTitle(string value)
+	{
+		string validated = Ensure.That(value)
+			.IsNotNullOrWhiteSpace()
+			.HasMaxLength(MaxLength)
+			.AndReturn();
+		Value = validated.Trim();
+	}
 
-    public override string ToString() => Value;
+	public static ShoppingListTitle From(string value) => new(value);
+
+	public static implicit operator string(ShoppingListTitle obj) => obj.Value;
 }

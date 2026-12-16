@@ -1,19 +1,24 @@
 using System.Globalization;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record CookingTime
+public sealed record CookingTime : IValueObject<int>
 {
-    public int Value { get; }
+	public int Value { get; }
 
-    public CookingTime(int value)
-    {
-        Value = Ensure.That(value).IsNotNegative().AndReturn();
-    }
+	private CookingTime(int value)
+	{
+		Value = Ensure.That(value).IsNotNegative().AndReturn();
+	}
 
-    public static CookingTime? FromNullable(int? value) =>
-        value.HasValue ? new CookingTime(value.Value) : null;
+	public static CookingTime From(int value) => new(value);
 
-    public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
+	public static CookingTime? FromNullable(int? value) =>
+		value.HasValue ? new CookingTime(value.Value) : null;
+
+	public static implicit operator int(CookingTime obj) => obj.Value;
+
+	public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
 }

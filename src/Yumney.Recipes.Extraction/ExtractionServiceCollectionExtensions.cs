@@ -1,69 +1,56 @@
-using System.Net;
-using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http.Resilience;
-using Microsoft.SemanticKernel;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 using SmartSolutionsLab.Yumney.Recipes.Extraction.Services;
+using SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
+using SmartSolutionsLab.Yumney.Recipes.Extraction.TestStubs;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Extraction;
 
 public static class ExtractionServiceCollectionExtensions
 {
-    public static IServiceCollection AddRecipeExtraction(this IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddHttpClient<IWebScraper, WebScraper>(client =>
-            {
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+	public static IServiceCollection AddRecipeExtraction(this IServiceCollection services, IConfiguration configuration)
+	{
+		services.TryAddSingleton<IExtractionResultCache, DistributedExtractionResultCache>();
 
-                client.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-                client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9,de;q=0.8");
-                client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate, br");
+		if (configuration.GetValue<bool>("E2ETests"))
+		{
+			services.AddSingleton<IWebScraper, StubWebScraper>();
+			services.AddSingleton<IRecipeExtractionService, StubRecipeExtractionService>();
+			services.AddSingleton<IRecipeSuggestionService, StubRecipeSuggestionService>();
+			services.AddSingleton<IIngredientRecognitionService, StubIngredientRecognitionService>();
+			services.AddSingleton<IChatService, StubChatService>();
+			services.AddSingleton<IIntentParserService, StubIntentParserService>();
+			services.AddSingleton<IIngredientCategoryService, StubIngredientCategoryService>();
+			return services;
+		}
 
-                client.DefaultRequestHeaders.Add("Sec-Fetch-Mode", "navigate");
-                client.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
-                client.DefaultRequestHeaders.Add("Sec-Fetch-Dest", "document");
-                client.DefaultRequestHeaders.Add("Sec-Fetch-User", "?1");
-                client.DefaultRequestHeaders.Add("Upgrade-Insecure-Requests", "1");
-                client.DefaultRequestHeaders.Referrer = new Uri("https://www.google.com/");
+		services.AddHttpClient<IWebScraper, WebScraper>(BrowserHttpClientDefaults.ConfigureHttpClient)
+			.ConfigurePrimaryHttpMessageHandler(BrowserHttpClientDefaults.CreateHandler)
+			.AddStandardResilienceHandler();
+		services.AddScoped<IRecipeExtractionService, LlmRecipeExtractionService>();
+		services.AddScoped<IRecipeSuggestionService, LlmRecipeSuggestionService>();
+		services.AddScoped<IIngredientRecognitionService, LlmIngredientRecognitionService>();
+		services.AddScoped<IChatService, LlmChatService>();
+		services.AddScoped<IIntentParserService, LlmIntentParserService>();
+		services.AddScoped<IIngredientCategoryService, LlmIngredientCategoryService>();
 
-                client.Timeout = TimeSpan.FromSeconds(30);
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-            {
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
-                UseCookies = true,
-                AllowAutoRedirect = true,
-                MaxAutomaticRedirections = 5,
-            })
-            .AddStandardResilienceHandler();
-        services.AddScoped<IRecipeExtractionService, SemanticKernelRecipeExtractionService>();
+		services.AddScoped<ChatToolContext>();
+		services.AddScoped<IChatTool, SearchRecipesTool>();
+		services.AddScoped<IChatTool, GetRecipeTool>();
+		services.AddScoped<IChatTool, GetCookableRecipesTool>();
+		services.AddScoped<IChatTool, RateRecipeTool>();
+		services.AddScoped<IChatTool, GetWeeklyPlanTool>();
+		services.AddScoped<IChatTool, AssignMealTool>();
+		services.AddScoped<IChatTool, ConfirmMealTool>();
+		services.AddScoped<IChatTool, GetMergedShoppingListTool>();
+		services.AddScoped<IChatTool, CreateShoppingListTool>();
+		services.AddScoped<IChatTool, AddShoppingItemTool>();
+		services.AddScoped<IChatTool, RemoveShoppingItemTool>();
+		services.AddScoped<IChatTool, SwapMealSlotsTool>();
+		services.AddScoped<IChatTool, ClearMealSlotTool>();
 
-        var skOptions = configuration
-            .GetSection(SemanticKernelOptions.SectionName)
-            .Get<SemanticKernelOptions>() ?? new SemanticKernelOptions();
-
-        var kernelBuilder = services.AddKernel();
-
-        switch (skOptions.Provider)
-        {
-            case SemanticKernelOptions.ProviderAzureOpenAI:
-                kernelBuilder.AddAzureOpenAIChatCompletion(skOptions.ModelId, skOptions.Endpoint, skOptions.ApiKey);
-                break;
-            case SemanticKernelOptions.ProviderOllama:
-                var ollamaEndpoint = !string.IsNullOrEmpty(skOptions.Endpoint)
-                    ? skOptions.Endpoint
-                    : configuration.GetConnectionString("ollama")
-                      ?? throw new InvalidOperationException("Ollama endpoint not configured. Provide SemanticKernel:Endpoint or ConnectionStrings:ollama.");
-                kernelBuilder.AddOpenAIChatCompletion(skOptions.ModelId, new Uri(ollamaEndpoint), apiKey: null);
-                break;
-            default:
-                kernelBuilder.AddOpenAIChatCompletion(skOptions.ModelId, skOptions.ApiKey);
-                break;
-        }
-
-        return services;
-    }
+		return services;
+	}
 }

@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { DashboardPage } from '../pages/dashboard.page';
+import { KeycloakLoginPage } from '../pages/keycloak-login.page';
 import { LoginPage } from '../pages/login.page';
 import { TEST_USER } from '../helpers/test-data.helper';
+
+// Pre-authentication flow — override the default storageState (set by
+// auth.setup) so the auth guard doesn't redirect this test away from
+// /auth/login.
+test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Login Page (US-002)', () => {
   let loginPage: LoginPage;
@@ -55,12 +62,12 @@ test.describe('Login Page (US-002)', () => {
     await loginPage.signInButton.click();
 
     // Keycloak login page
-    await page.locator('#username').fill(TEST_USER.username);
-    await page.locator('#password').fill(TEST_USER.password);
-    await page.locator('#kc-login').click();
+    const keycloak = new KeycloakLoginPage(page);
+    await keycloak.signIn(TEST_USER.username, TEST_USER.password);
 
     // Should arrive at dashboard
+    const dashboard = new DashboardPage(page);
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(dashboard.heading).toBeVisible();
   });
 });

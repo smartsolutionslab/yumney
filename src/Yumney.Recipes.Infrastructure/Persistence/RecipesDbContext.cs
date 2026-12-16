@@ -1,99 +1,23 @@
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
-using SmartSolutionsLab.Yumney.Shared.Persistence;
+using SmartSolutionsLab.Yumney.Recipes.Domain.RecipeFavorite;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Infrastructure.Persistence;
 
 public sealed class RecipesDbContext(DbContextOptions<RecipesDbContext> options) : DbContext(options)
 {
-    public DbSet<Recipe> Recipes => Set<Recipe>();
+	public DbSet<Recipe> Recipes => Set<Recipe>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<Recipe>(entity =>
-        {
-            entity.ToTable("Recipes");
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.Id)
-                .HasConversion(v => v.Value, v => new RecipeIdentifier(v));
+	public DbSet<RecipeFavorite> RecipeFavorites => Set<RecipeFavorite>();
 
-            entity.Property(e => e.Title)
-                .ConfigureRequiredStringValueObject(v => v.Value, v => new RecipeTitle(v), RecipeTitle.MaxLength);
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		modelBuilder.ApplyConfigurationsFromAssembly(typeof(RecipesDbContext).Assembly);
 
-            entity.Property(e => e.Description)
-                .ConfigureNullableStringValueObject(v => v.Value, RecipeDescription.FromNullable, RecipeDescription.MaxLength);
-
-            entity.Property(e => e.Servings)
-                .ConfigureNullableIntValueObject(v => v.Value, Servings.FromNullable);
-
-            entity.Property(e => e.PreparationTime)
-                .ConfigureNullableIntValueObject(v => v.Value, PreparationTime.FromNullable)
-                .HasColumnName("PreparationTimeMinutes");
-
-            entity.Property(e => e.CookingTime)
-                .ConfigureNullableIntValueObject(v => v.Value, CookingTime.FromNullable)
-                .HasColumnName("CookingTimeMinutes");
-
-            entity.Property(e => e.Difficulty)
-                .ConfigureNullableStringValueObject(v => v.Value, Difficulty.FromNullable, Difficulty.MaxLength);
-
-            entity.Property(e => e.ImageUrl)
-                .ConfigureNullableStringValueObject(v => v.Value, ImageUrl.FromNullable, ImageUrl.MaxLength);
-
-            entity.Property(e => e.Language)
-                .ConfigureNullableStringValueObject(v => v.Value, RecipeLanguage.FromNullable, RecipeLanguage.MaxLength);
-
-            entity.Property(e => e.SourceUrl)
-                .ConfigureNullableStringValueObject(v => v.Value, RecipeUrl.FromNullable, RecipeUrl.MaxLength);
-
-            entity.Property(e => e.Owner)
-                .ConfigureRequiredStringValueObject(v => v.Value, OwnerIdentifier.From, OwnerIdentifier.MaxLength);
-
-            entity.Property(e => e.CreatedAt).IsRequired();
-
-            entity.OwnsMany(e => e.Ingredients, ingredient =>
-            {
-                ingredient.ToTable("RecipeIngredients");
-                ingredient.WithOwner().HasForeignKey("RecipeId");
-                ingredient.HasKey(nameof(Ingredient.Id));
-
-                ingredient.Property(i => i.Name)
-                    .ConfigureRequiredStringValueObject(v => v.Value, v => new IngredientName(v), IngredientName.MaxLength);
-
-                ingredient.Property(i => i.Amount)
-                    .ConfigureNullableDecimalValueObject(v => v.Value, Amount.FromNullable);
-
-                ingredient.Property(i => i.Unit)
-                    .ConfigureNullableStringValueObject(v => v.Value, Unit.FromNullable, Unit.MaxLength);
-            });
-
-            entity.OwnsMany(e => e.Steps, step =>
-            {
-                step.ToTable("RecipeSteps");
-                step.WithOwner().HasForeignKey("RecipeId");
-                step.HasKey(nameof(Step.Id));
-
-                step.Property(s => s.Number)
-                    .ConfigureRequiredIntValueObject(v => v.Value, v => new StepNumber(v));
-
-                step.Property(s => s.Description)
-                    .ConfigureRequiredStringValueObject(v => v.Value, v => new StepDescription(v), StepDescription.MaxLength);
-            });
-
-            entity.OwnsMany(e => e.Tags, tag =>
-            {
-                tag.ToTable("RecipeTags");
-                tag.WithOwner().HasForeignKey("RecipeId");
-                tag.Property(t => t.Value)
-                    .HasColumnName("Tag")
-                    .HasMaxLength(RecipeTag.MaxLength);
-            });
-
-            entity.HasIndex(e => e.Owner);
-            entity.HasIndex(e => new { e.SourceUrl, e.Owner })
-                .IsUnique()
-                .HasFilter("\"SourceUrl\" IS NOT NULL");
-            entity.Ignore(e => e.DomainEvents);
-        });
-    }
+		// Wolverine's envelope tables (under the wolverine_recipes schema) are
+		// provisioned at API host startup by AutoBuildMessageStorageOnStartup —
+		// not via EF migrations. State-based command handlers in this module
+		// still use the legacy save-then-publish pattern; a follow-up will
+		// convert them to publish-then-save without further schema changes.
+	}
 }

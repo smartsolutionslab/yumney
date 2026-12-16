@@ -1,41 +1,26 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  OnInit,
-  DestroyRef,
-  signal,
-  computed,
-} from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { RecipeApiService, RecipeDetail } from '@yumney/shared/api-client';
-import { ShoppingApiService, CreateShoppingListItem } from '@yumney/shared/api-client';
-import { createAsyncState, HttpErrorMap, ROUTES } from '@yumney/shared/models';
+import { CreateShoppingListItem, RecipeApiService, RecipeDetail, ShoppingApiService } from '../api';
+import { createAsyncState, ERROR_MAPS, ROUTES, VALIDATION } from '@yumney/shared/models';
+import { BackLinkComponent, LoadingSpinnerComponent, MessageBannerComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-shopping-create',
-  imports: [TranslocoModule, RouterLink],
+  imports: [TranslocoModule, BackLinkComponent, LoadingSpinnerComponent, MessageBannerComponent],
   templateUrl: './shopping-create.component.html',
   styleUrl: './shopping-create.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShoppingCreateComponent implements OnInit {
-  private static readonly loadErrorMap: HttpErrorMap = {
-    404: 'shopping.create.errors.recipeNotFound',
-    default: 'shopping.create.errors.generic',
-  };
-
-  private static readonly createErrorMap: HttpErrorMap = {
-    default: 'shopping.create.errors.createFailed',
-  };
+  protected readonly VALIDATION = VALIDATION;
 
   private recipeApi = inject(RecipeApiService);
   private shoppingApi = inject(ShoppingApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private loadState = createAsyncState(inject(DestroyRef));
-  private createState = createAsyncState(inject(DestroyRef));
+  private loadState = createAsyncState();
+  private createState = createAsyncState();
 
   recipe = signal<RecipeDetail | null>(null);
   isLoading = this.loadState.isLoading;
@@ -53,7 +38,7 @@ export class ShoppingCreateComponent implements OnInit {
 
     this.loadState.execute(
       this.recipeApi.getRecipeById(recipeIdentifier),
-      ShoppingCreateComponent.loadErrorMap,
+      ERROR_MAPS.shopping.createLoad,
       (recipe) => {
         this.recipe.set(recipe);
         this.title.set(recipe.title);
@@ -81,7 +66,7 @@ export class ShoppingCreateComponent implements OnInit {
     this.ingredientSelections.set(this.ingredientSelections().map(() => false));
   }
 
-  hasSelectedIngredients = computed(() => this.ingredientSelections().some((s) => s));
+  hasSelectedIngredients = computed(() => this.ingredientSelections().some((selected) => selected));
 
   onCreateShoppingList(): void {
     const recipe = this.recipe();
@@ -106,8 +91,8 @@ export class ShoppingCreateComponent implements OnInit {
         items: selectedItems,
         recipeIdentifier: recipe.identifier,
       }),
-      ShoppingCreateComponent.createErrorMap,
-      (result) => this.router.navigate([ROUTES.shopping.list, result.identifier]),
+      ERROR_MAPS.shopping.create,
+      (result) => this.router.navigateByUrl(ROUTES.shopping.detail(result.identifier)),
       (error) => this.serverError.set(error),
     );
   }

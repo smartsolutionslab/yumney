@@ -1,27 +1,37 @@
 <div class="recipe-detail-container" *transloco="let t">
-  <a routerLink="/recipes" class="back-link"> &larr; {{ t('recipes.detail.back') }} </a>
+  <yn-back-link route="/recipes" label="recipes.detail.back" />
 
   @if (isLoading()) {
-    <div class="loading">
-      <span class="spinner"></span>
-      <span>{{ t('recipes.detail.loading') }}</span>
-    </div>
+    <yn-loading-spinner label="recipes.detail.loading" />
   }
 
   @if (serverError(); as error) {
-    <div class="error-banner" role="alert">{{ t(error) }}</div>
+    <yn-message-banner tone="error" [message]="error" />
   }
 
   @if (recipe(); as recipe) {
     <div class="recipe-hero">
       @if (recipe.imageUrl) {
-        <img [src]="recipe.imageUrl" [alt]="recipe.title" class="hero-image" />
+        <img
+          [src]="recipe.imageUrl"
+          [alt]="recipe.title"
+          class="hero-image"
+          loading="eager"
+          fetchpriority="high"
+          width="800"
+          height="450"
+        />
+        <div class="hero-overlay">
+          <h1 class="hero-title">{{ recipe.title }}</h1>
+        </div>
       } @else {
         <div class="hero-placeholder"></div>
       }
     </div>
 
-    <h1 class="recipe-title">{{ recipe.title }}</h1>
+    @if (!recipe.imageUrl) {
+      <h1 class="recipe-title">{{ recipe.title }}</h1>
+    }
 
     @if (recipe.description) {
       <p class="recipe-description">{{ recipe.description }}</p>
@@ -30,9 +40,7 @@
     <div class="meta-bar">
       @if (recipe.servings) {
         <div class="meta-item servings-adjuster">
-          <span class="meta-label">{{
-            t('recipes.detail.servings', { count: desiredServings() })
-          }}</span>
+          <span class="meta-label">{{ t('recipes.detail.servings', { count: desiredServings() }) }}</span>
           <div class="servings-control">
             <button
               class="servings-button"
@@ -43,11 +51,7 @@
               &minus;
             </button>
             <span class="servings-value" aria-live="polite">{{ desiredServings() }}</span>
-            <button
-              class="servings-button"
-              (click)="onIncreaseServings()"
-              [attr.aria-label]="t('recipes.detail.a11y.increaseServings')"
-            >
+            <button class="servings-button" (click)="onIncreaseServings()" [attr.aria-label]="t('recipes.detail.a11y.increaseServings')">
               +
             </button>
           </div>
@@ -61,25 +65,19 @@
       @if (recipe.prepTimeMinutes) {
         <div class="meta-item">
           <span class="meta-label">{{ t('recipes.detail.prepTime') }}</span>
-          <span class="meta-value">{{
-            t('recipes.detail.minutes', { minutes: recipe.prepTimeMinutes })
-          }}</span>
+          <span class="meta-value">{{ t('recipes.detail.minutes', { minutes: recipe.prepTimeMinutes }) }}</span>
         </div>
       }
       @if (recipe.cookTimeMinutes) {
         <div class="meta-item">
           <span class="meta-label">{{ t('recipes.detail.cookTime') }}</span>
-          <span class="meta-value">{{
-            t('recipes.detail.minutes', { minutes: recipe.cookTimeMinutes })
-          }}</span>
+          <span class="meta-value">{{ t('recipes.detail.minutes', { minutes: recipe.cookTimeMinutes }) }}</span>
         </div>
       }
       @if (totalTime()) {
         <div class="meta-item">
           <span class="meta-label">{{ t('recipes.detail.totalTime') }}</span>
-          <span class="meta-value">{{
-            t('recipes.detail.minutes', { minutes: totalTime() })
-          }}</span>
+          <span class="meta-value">{{ t('recipes.detail.minutes', { minutes: totalTime() }) }}</span>
         </div>
       }
       @if (recipe.difficulty) {
@@ -98,31 +96,71 @@
       </div>
     }
 
+    @if (recipeStats(); as stats) {
+      @if (stats.cookCount > 0) {
+        <p class="cook-stats" data-testid="recipe-cook-stats">
+          {{ t('recipes.detail.stats.cookCount', { count: stats.cookCount }) }}
+          @if (lastCookedRelative(); as last) {
+            <span class="cook-stats__separator">·</span>
+            <span>{{ t(last.key, { value: last.value }) }}</span>
+          }
+        </p>
+      }
+    }
+
+    <section class="rating-section" data-testid="recipe-rating">
+      <span class="rating-section__label">{{ t('recipes.detail.rating.label') }}</span>
+      <yn-star-rating [rating]="recipe.rating" (ratingChange)="onRatingChange($event)" />
+    </section>
+
+    <section class="notes-section">
+      <header class="notes-section__header">
+        <label for="recipe-notes">{{ t('recipes.detail.notes.label') }}</label>
+        @if (notesSaved()) {
+          <span class="notes-section__saved" role="status">
+            {{ t('recipes.detail.notes.saved') }}
+          </span>
+        }
+      </header>
+      <textarea
+        id="recipe-notes"
+        rows="4"
+        maxlength="2000"
+        data-testid="recipe-notes"
+        [placeholder]="t('recipes.detail.notes.placeholder')"
+        [ngModel]="notesDraft()"
+        (ngModelChange)="onNotesInput($event)"
+      ></textarea>
+    </section>
+
     <div class="actions-bar">
-      <a class="action-button" [routerLink]="['/recipes', recipe.identifier, 'edit']">
-        {{ t('recipes.detail.actions.edit') }}
+      <yn-favorite-button [isFavorite]="recipe.isFavorite" (toggled)="onToggleFavorite()" />
+      <a class="btn-cook" [routerLink]="ROUTES.recipes.cook(recipe.identifier)">
+        {{ t('recipes.detail.actions.startCooking') }}
       </a>
-      <button
-        class="action-button action-button--danger"
-        [disabled]="isDeleting()"
-        (click)="onDelete()"
-      >
-        {{
-          isDeleting() ? t('recipes.detail.delete.deleting') : t('recipes.detail.actions.delete')
-        }}
-      </button>
-      <a
-        class="action-button action-button--secondary"
-        [routerLink]="['/shopping', 'create', recipe.identifier]"
+      <yn-button variant="primary" [routerLink]="ROUTES.recipes.edit(recipe.identifier)">
+        {{ t('recipes.detail.actions.edit') }}
+      </yn-button>
+      <yn-button variant="danger" testId="recipe-delete-btn" [disabled]="isDeleting()" (click)="onDelete()">
+        {{ isDeleting() ? t('recipes.detail.delete.deleting') : t('recipes.detail.actions.delete') }}
+      </yn-button>
+      <yn-button
+        variant="secondary"
+        testId="recipe-create-shopping-list-btn"
+        [disabled]="isCreatingShoppingList()"
+        (click)="onCreateShoppingList()"
       >
         {{ t('recipes.detail.actions.shoppingList') }}
-      </a>
+      </yn-button>
     </div>
 
     <section class="ingredients-section">
-      <h2>{{ t('recipes.detail.ingredients') }}</h2>
+      <div class="ingredients-header">
+        <h2>{{ t('recipes.detail.ingredients') }}</h2>
+        <yn-unit-toggle [system]="unitSystem()" (systemChange)="onUnitSystemChange($event)" />
+      </div>
       <ul class="ingredients-list">
-        @for (ingredient of scaledIngredients(); track ingredient.name) {
+        @for (ingredient of displayedIngredients(); track ingredient.name) {
           <li>
             @if (ingredient.amount) {
               <span class="ingredient-amount">{{ ingredient.amount }}</span>
@@ -156,6 +194,23 @@
       </div>
     }
 
+    <div class="floating-actions">
+      <a class="btn-cook" [routerLink]="ROUTES.recipes.cook(recipe.identifier)">
+        {{ t('recipes.detail.actions.startCooking') }}
+      </a>
+      <yn-button variant="primary" [routerLink]="ROUTES.recipes.edit(recipe.identifier)">
+        {{ t('recipes.detail.actions.edit') }}
+      </yn-button>
+      <yn-button
+        variant="secondary"
+        testId="recipe-create-shopping-list-btn"
+        [disabled]="isCreatingShoppingList()"
+        (click)="onCreateShoppingList()"
+      >
+        {{ t('recipes.detail.actions.shoppingList') }}
+      </yn-button>
+    </div>
+
     @if (showDeleteConfirm()) {
       <yn-confirm-dialog
         [message]="t('recipes.detail.delete.confirm', { title: recipe.title })"
@@ -163,6 +218,17 @@
         [cancelLabel]="t('recipes.detail.delete.cancelButton')"
         (confirmed)="onDeleteConfirmed()"
         (cancelled)="onDeleteCancelled()"
+      />
+    }
+
+    @if (showCreateShoppingListConfirm()) {
+      <yn-create-shopping-list-dialog
+        [recipeTitle]="recipe.title"
+        [desiredServings]="recipe.servings === null ? null : desiredServings()"
+        [ingredients]="scaledIngredients()"
+        [isCreating]="isCreatingShoppingList()"
+        (confirmed)="onCreateShoppingListConfirmed()"
+        (cancelled)="onCreateShoppingListCancelled()"
       />
     }
   }

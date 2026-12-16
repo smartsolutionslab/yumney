@@ -1,48 +1,27 @@
-using Microsoft.Extensions.Logging;
-using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
 using SmartSolutionsLab.Yumney.Users.Application.Interfaces;
+using SmartSolutionsLab.Yumney.Users.Domain.AppUserProfile;
 
 namespace SmartSolutionsLab.Yumney.Users.Application.Commands.Handlers;
 
-#pragma warning disable SA1601 // Partial elements should be documented (required for LoggerMessage source generation)
-public sealed partial class ResendVerificationEmailCommandHandler(IKeycloakAdminService keycloakAdmin, ILogger<ResendVerificationEmailCommandHandler> logger)
-    : ICommandHandler<ResendVerificationEmailCommand, Result>
+public sealed class ResendVerificationEmailCommandHandler(IKeycloakAdminService keycloakAdmin)
+	: ICommandHandler<ResendVerificationEmailCommand, Result>
 {
-    public async Task<Result> HandleAsync(ResendVerificationEmailCommand command, CancellationToken cancellationToken = default)
-    {
-        var email = command.Email;
+	public async Task<Result> HandleAsync(ResendVerificationEmailCommand command, CancellationToken cancellationToken = default)
+	{
+		var email = command.Email;
 
-        var findResult = await keycloakAdmin.FindUserByEmailAsync(email, cancellationToken);
+		var findResult = await keycloakAdmin.FindUserByEmailAsync(email, cancellationToken);
 
-        if (findResult.IsFailure)
-        {
-            if (findResult.Error == VerificationErrors.UserNotFound)
-            {
-                LogUserNotFoundSilent(email.Value);
-                return Result.Success();
-            }
+		if (findResult is not KeycloakUserId keycloakUserId)
+		{
+			var findError = findResult.AsError();
+			if (findError == VerificationErrors.UserNotFound) return Result.Success();
 
-            return Result.Failure(findResult.Error!);
-        }
+			return findError;
+		}
 
-        var keycloakUserId = findResult.Value;
-
-        var sendResult = await keycloakAdmin.SendVerificationEmailAsync(keycloakUserId, cancellationToken);
-
-        if (sendResult.IsFailure)
-        {
-            return Result.Failure(sendResult.Error!);
-        }
-
-        LogVerificationEmailSent(email.Value);
-
-        return Result.Success();
-    }
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Resend verification requested for unknown email {Email}, returning success to prevent enumeration")]
-    private partial void LogUserNotFoundSilent(string email);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Verification email resent for {Email}")]
-    private partial void LogVerificationEmailSent(string email);
+		return await keycloakAdmin.SendVerificationEmailAsync(keycloakUserId, cancellationToken);
+	}
 }

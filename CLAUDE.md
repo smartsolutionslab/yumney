@@ -2,550 +2,232 @@
 
 Do not add Co-Authored-By lines to git commit messages.
 
-## Project Overview
+Yumney is a Progressive Web App that extracts recipes from any URL using LLM, generates shopping lists, provides
+step-by-step cooking instructions, and manages a personal recipe collection. "From URL to cook-ready recipe in
+seconds – no ads, no blabla."
 
-Yumney is a Progressive Web App that extracts recipes from any URL using LLM, generates shopping lists, provides step-by-step cooking instructions, and manages a personal recipe collection. "From URL to cook-ready recipe in seconds – no ads, no blabla."
+## Where the rules live
+
+| File | Loaded | Covers |
+|---|---|---|
+| `CLAUDE.md` (this file) | always | architecture, project map, limits, workflow, security |
+| [`src/CLAUDE.md`](src/CLAUDE.md) | when working in `src/` | DDD, value objects, guards, C# naming and style, mapping, query plumbing, errors, API design |
+| [`tests/CLAUDE.md`](tests/CLAUDE.md) | when working in `tests/` | test conventions and helpers (imports `src/CLAUDE.md`) |
+| [`client/CLAUDE.md`](client/CLAUDE.md) | when working in `client/` | Angular / Nx conventions, frontend checks |
+| [`docs/adr/`](docs/adr/) | on demand | why things are the way they are (persistence per aggregate, capability surface, LLM access) |
+
+Rules marked 🔒 are enforced by `tests/Yumney.Architecture.Tests`: a violation fails the build with a message that
+says which rule broke. `ProjectMapTests` also keeps the project map below in sync with `src/` and `tests/`.
+
+## Definition of done — verify before you say it works
+
+Run `/verify` (skill in `.claude/skills/verify/`). It runs what CI runs, limited to what changed:
+`dotnet format --verify-no-changes`, build and tests of the affected projects (same selection as CI via
+`scripts/ci-affected.py`), the architecture tests, and `nx affected` lint / typecheck / test for the client.
+Report failures with their output; never call work done with a red check.
 
 ## Architecture
 
-### Style: Modular Monolith with DDD
+### Style: modular monolith with per-module hosts (Aspire-orchestrated)
 
-- **Backend:** ASP.NET Core 10, Minimal APIs, Clean Architecture, .NET Aspire
-- **Frontend:** Angular 19+ Micro-Frontends (Native Federation), Nx Monorepo
-- **Database:** PostgreSQL 16 (EF Core, Code-First)
-- **LLM:** Microsoft Semantic Kernel (provider-agnostic: OpenAI, Anthropic, Azure OpenAI, Ollama)
+Each module ships its own ASP.NET Core host (`Yumney.{Module}.Api`). They run as independent processes, orchestrated
+locally and in production by .NET Aspire (`Yumney.AppHost`). A single YARP reverse proxy (`Yumney.Gateway`) is the
+public entry point. EF migrations across all module DBs are run by a one-shot worker (`Yumney.MigrationRunner`).
+`Yumney.Mcp.Server` exposes the modules' capabilities to external LLM clients over MCP (see ADR 0002).
+
+The modules share the repo, the release pipeline and the Aspire deployment unit. Each module owns its own database
+(`recipesdb`, `shoppingdb`, `usersdb`, `mealplandb`); cross-module queries at the persistence layer are forbidden.
+Shopping is event-sourced, the rest are state-based — see
+[ADR 0001](docs/adr/0001-persistence-paradigm-per-aggregate.md).
+
+- **Backend:** ASP.NET Core 11, Minimal APIs, Clean Architecture, .NET Aspire
+- **Frontend:** Angular 19+ Micro-Frontends (Native Federation), Nx monorepo
+- **Database:** PostgreSQL 16 (EF Core, code-first)
+- **LLM:** Microsoft.Extensions.AI `IChatClient` via Aspire client integrations (OpenAI, Ollama); JSON-schema
+  structured output; in-app chat tools as `AIFunction`s (see [ADR 0003](docs/adr/0003-llm-access-via-microsoft-extensions-ai.md))
 - **Auth:** Keycloak via .NET Aspire (OIDC, JWT Bearer)
-- **Hosting:** Azure (App Service, PostgreSQL Flex, Key Vault, Blob Storage, App Insights)
+- **Hosting:** Azure (Container Apps, PostgreSQL Flex, Key Vault, Blob Storage, App Insights)
 
-### Monorepo Structure
-
-```
-yumney/
-├── src/
-│   ├── Yumney.AppHost/              # .NET Aspire orchestration (Keycloak + PostgreSQL + Redis)
-│   ├── Yumney.ServiceDefaults/      # Shared Aspire defaults
-│   ├── Yumney.Gateway/             # YARP reverse proxy (public entry point, CORS, routing)
-│   ├── Yumney.Api/                  # API Host (Startup, DI, Middleware, Auth — internal)
-│   ├── Yumney.Shared/              # Cross-cutting: Guards, Result, Entity, AggregateRoot, ICurrentUser
-│   │
-│   ├── Yumney.Recipes.Domain/      # Value objects, aggregates, events, rules
-│   ├── Yumney.Recipes.Application/ # Commands, Queries, DTOs, Interfaces
-│   ├── Yumney.Recipes.Infrastructure/ # EF Core, Semantic Kernel, Web scraping
-│   ├── Yumney.Recipes.Api/         # Minimal API endpoints
-│   │
-│   ├── Yumney.Shopping.Domain/
-│   ├── Yumney.Shopping.Application/
-│   ├── Yumney.Shopping.Infrastructure/
-│   ├── Yumney.Shopping.Api/
-│   │
-│   ├── Yumney.Users.Domain/        # Minimal: AppUserProfile, preferences
-│   ├── Yumney.Users.Application/
-│   ├── Yumney.Users.Infrastructure/ # CurrentUserProvider, DB persistence
-│   └── Yumney.Users.Api/
-├── tests/
-│   ├── Yumney.Shared.Tests/
-│   ├── Yumney.Recipes.Domain.Tests/
-│   ├── Yumney.Recipes.Application.Tests/
-│   ├── Yumney.Shopping.Domain.Tests/
-│   ├── Yumney.Shopping.Application.Tests/
-│   ├── Yumney.Users.Domain.Tests/
-│   ├── Yumney.Users.Application.Tests/
-│   ├── Yumney.Integration.Tests/
-│   └── Yumney.Architecture.Tests/
-├── client/                          # Angular Nx workspace
-│   ├── apps/shell/                  # Host app
-│   ├── apps/recipes/                # Recipes MFE
-│   ├── apps/shopping/               # Shopping MFE
-│   ├── apps/account/                # Account MFE
-│   └── libs/
-│       ├── shared/                  # Models, API client, Auth, i18n, State
-│       └── ui/                      # Shared UI components (Storybook)
-└── .github/workflows/              # CI/CD
-```
-
-### Module Structure (4 projects per module)
+### Project map
 
 ```
-Yumney.{Module}.Domain/
-└── {Aggregate}/                     # Grouped by aggregate, NOT by type
-    ├── {Aggregate}.cs               # Aggregate Root
-    ├── {Entity}.cs                  # Child entities
-    ├── {ValueObject}.cs             # Value Objects
-    ├── Events/                      # Domain events
-    ├── Rules/                       # Business rules
-    └── Handlers/                    # Domain handlers
-
-Yumney.{Module}.Application/
-├── Commands/
-├── Queries/
-├── DTOs/
-└── Interfaces/
-
-Yumney.{Module}.Infrastructure/
-├── Persistence/
-└── Services/
-
-Yumney.{Module}.Api/
-└── {Module}Endpoints.cs             # Minimal API endpoints
+src/
+├── Yumney.AppHost/                  # Aspire orchestration: Postgres x4, Keycloak, Redis, RabbitMQ, LLM, all hosts
+├── Yumney.ServiceDefaults/          # Aspire host defaults (telemetry, health, resilience)
+├── Yumney.Gateway/                  # YARP reverse proxy: public entry point, CORS, routing to module hosts
+├── Yumney.MigrationRunner/          # One-shot worker running EF migrations across all module DBs
+├── Yumney.Mcp.Server/               # MCP server: discovers module capabilities, proxies tool calls to REST (OAuth via Keycloak)
+│
+├── Yumney.Shared/                   # Cross-cutting helpers (Common/: EnumExtensions, ICurrentUser, LlmResponseParser)
+├── Yumney.Shared.Abstractions/      # Domain primitives: AggregateRoot, Entity, IDomainEvent, IValueObject, …
+├── Yumney.Shared.AI/                # IChatClient registration (AddYumneyChatClient), LlmTasks, LlmJson structured output
+├── Yumney.Shared.Capabilities/      # Capability descriptors / metadata for LLM-callable endpoints (chat, MCP)
+├── Yumney.Shared.CQRS/              # ICommandHandler / IQueryHandler + logging decorators
+├── Yumney.Shared.Events/            # IEventBus, IIntegrationEvent / IModuleEvent / IDomainEvent + handler interfaces
+├── Yumney.Shared.Events.Contracts/  # Concrete cross-module integration event records
+├── Yumney.Shared.Events.InProcess/  # InProcessDomainEventDispatcher / InProcessEventBus
+├── Yumney.Shared.Events.Wolverine/  # Wolverine + RabbitMQ implementation of IEventBus / consumers
+├── Yumney.Shared.Guards/            # Ensure.That(...) parameter-validation DSL
+├── Yumney.Shared.Hosting/           # IEndpointModule + module registration helpers for hosts
+├── Yumney.Shared.Modules/           # IModule (module composition contract)
+├── Yumney.Shared.Outcomes/          # Result / Result<T> / ApiError
+├── Yumney.Shared.Paging/            # Page, PageSize, PagedResult, SortingOptions
+├── Yumney.Shared.Persistence/       # IUnitOfWork, EF event-store + inbox helpers
+├── Yumney.Shared.Quantities/        # IngredientCategory, Freshness, ShelfLife, QuantityRounder
+├── Yumney.Shared.Web/               # Per-host wiring: AddYumneyDefaults, ResultExtensions, validation, capability manifest
+│
+├── Yumney.Recipes.Domain/           # ┐
+├── Yumney.Recipes.Application/      # │
+├── Yumney.Recipes.Infrastructure/   # │ Recipes module (state-based)
+├── Yumney.Recipes.Extraction/       # │ LLM adapters: scraping, extraction, chat service + chat tools (IChatTool)
+├── Yumney.Recipes.Api/              # │ host
+├── Yumney.Recipes.Client/           # ┘ typed HTTP client other modules use to call Recipes
+├── Yumney.Shopping.{Domain,Application,Infrastructure,Extraction,Api,Client}/   # event-sourced; read model in Infrastructure
+├── Yumney.MealPlan.{Domain,Application,Infrastructure,Extraction,Api,Client}/
+└── Yumney.Users.{Domain,Application,Infrastructure,Api,Client}/                 # profile, preferences, Keycloak admin
+tests/
+├── Yumney.{Recipes,Shopping,MealPlan,Users}.{Domain,Application,Infrastructure}.Tests/   # per module and layer
+├── Yumney.{Recipes,Shopping,Users}.Api.Tests/
+├── Yumney.Shared.Tests/ · Yumney.Shared.Guards.Tests/ · Yumney.Shared.Events.Tests/ · Yumney.Shared.Events.Contracts.Tests/
+├── Yumney.Mcp.Server.Tests/
+├── Yumney.Integration.Tests/        # Aspire-fixture cross-module + contract tests
+├── Yumney.Architecture.Tests/       # CLAUDE.md rule enforcement (layers, naming, void methods, project map, …)
+├── Yumney.TestBuilders/             # Shared builders + fake IChatClients
+└── Shared/                          # ResultAssertions, linked into every test project
+client/                              # Angular Nx workspace — see client/CLAUDE.md
+docs/                                # adr/, design/, mcp/, runbooks/
+scripts/                             # ci-affected.py, check-coverage-thresholds.py, setup scripts
 ```
 
-### Layer Dependencies (STRICT — enforced at compile time via ProjectReference)
+### Module layout
 
 ```
-Domain         → Shared only (PURE — no other dependencies)
+Yumney.{Module}.Domain/          {Aggregate}/ with the root, child entities, value objects, and only
+                                 the subfolders Events/, Rules/, Handlers/  (by aggregate, NOT by type)
+Yumney.{Module}.Application/     Commands/, Queries/, DTOs/, Interfaces/, IntegrationEventHandlers/
+Yumney.{Module}.Infrastructure/  Persistence/, Services/, ExternalServices/ (adapters for other modules)
+Yumney.{Module}.Extraction/      LLM-backed implementations of Application interfaces (+ TestStubs/ for E2E)
+Yumney.{Module}.Api/             {Module}Endpoints*.cs, Requests/, Requests/Validator/
+Yumney.{Module}.Client/          typed HTTP client + wire shapes of this module's REST API, for other modules
+```
+
+### Layer dependencies 🔒
+
+> 🔒 Enforced by `LayerDependencyTests` and `ExternalDependencyIsolationTests`.
+
+```
+Domain         → Shared only (PURE: no Events.Contracts, no CQRS, no Events)
 Application    → Domain + Shared (+ FluentValidation)
-Infrastructure → Application + Domain + Shared (+ EF Core, external libs)
-Api            → Application + Shared only (NOT Domain directly, NOT Infrastructure)
+Infrastructure → Application + Domain + Shared (+ EF Core, external libs, other modules' *.Client)
+Extraction     → Application + Shared.AI (+ Microsoft.Extensions.AI, AngleSharp) — the only home of LLM / scraping libs
+Api            → Application + Shared (Requests/ may use Domain for VO conversion; never Infrastructure)
 
-Yumney.Api (host) → all *.Api + all *.Infrastructure (composition root)
-Yumney.Gateway    → ServiceDefaults + YARP (reverse proxy, CORS — no domain logic)
-Yumney.AppHost    → Yumney.Api + Yumney.Gateway + ServiceDefaults (Aspire orchestration)
+Yumney.{Module}.Api (host) → its Application + Infrastructure + Extraction + Shared.Web (composition root)
+Yumney.Gateway             → ServiceDefaults + YARP (no domain logic)
+Yumney.MigrationRunner     → all *.Infrastructure
+Yumney.AppHost             → all hosts + Gateway + MigrationRunner + Mcp.Server + ServiceDefaults
 ```
 
-```
-❌ Domain MUST NOT reference Application, Infrastructure, or Api
-❌ Application MUST NOT access Infrastructure directly
-❌ Modules MUST NOT access each other's DB/entities directly
-✅ Cross-module communication ONLY via Shared Interfaces / Domain Events
-```
+- ❌ Modules never reference another module's Domain, Application or Infrastructure, nor touch its DB.
+- ✅ Synchronous cross-module reads/writes go through **consumer-defined contracts** (interface in the consumer's
+  Application, adapter in its Infrastructure calling the provider's `*.Client`).
+- ✅ Asynchronous side effects go through **integration events** in `Yumney.Shared.Events.Contracts`.
+- Details, examples and the three event kinds (domain / integration / module): `src/CLAUDE.md`.
 
-### Event Communication
+### Packages
 
-Two event types with distinct purposes:
+All NuGet versions live in `Directory.Packages.props`; `.csproj` files use `<PackageReference Include="..." />`
+without `Version`. Frontend: Yarn only (see `client/CLAUDE.md`).
 
-- **Domain Events** (`IDomainEvent` → `IDomainEventHandler<T>`) — within a module, dispatched by `IDomainEventDispatcher` after EF Core `SaveChanges`. Example: `RecipeImportedEvent` triggers side effects inside the Recipes module.
-- **Integration Events** (`IIntegrationEvent` → `IIntegrationEventHandler<T>`) — cross-module, published via `IEventBus`. Example: Recipes module publishes → Shopping module subscribes.
+## General conventions (backend and frontend)
 
-In-process implementations (`InProcessDomainEventDispatcher`, `InProcessEventBus`) resolve handlers from DI. Register via `builder.Services.AddInProcessEventBus()` in the composition root. Swappable to RabbitMQ/MassTransit later without changing module code.
+- **English identifiers** – code and comments always in English.
+- **No abbreviations** – except url, dto, i18n.
+- **`Identifier`, not `Id`** – `RecipeIdentifier`, not `RecipeId`.
+- **Self-documenting code** – comments only for "why", not "what".
+- **i18n** – all UI strings via keys, DE + EN at minimum; LLM extraction handles any language.
 
-### Centralized Package Management
-
-All NuGet package versions are defined once in `Directory.Packages.props` at the repo root. Individual `.csproj` files use `<PackageReference Include="..." />` **without Version** attributes.
-
-## DDD Rules (CRITICAL)
-
-### Value Objects – EVERYWHERE
-
-**RULE: Every business concept gets a Value Object. No primitive types for things with meaning.**
-
-```csharp
-// ❌ FORBIDDEN – Primitive Obsession
-public string Title { get; }
-public int Servings { get; }
-public decimal Amount { get; }
-
-// ✅ REQUIRED – Value Objects
-public RecipeTitle Title { get; }
-public Servings Servings { get; }
-public Amount Amount { get; }
-```
-
-### Composite Value Objects – NO primitive parameters
-
-```csharp
-// ❌ FORBIDDEN
-public Quantity(decimal amount, string unit) { }
-
-// ✅ REQUIRED – Value Objects as parameters
-public Quantity(Amount amount, Unit unit) { }
-```
-
-### Value Objects in Commands, Events, and Service Interfaces
-
-Commands, events, and service/repository interfaces MUST use value object types
-for all business-meaningful parameters. No primitive types (`string`, `int`, etc.)
-for concepts that carry domain meaning.
-
-API endpoints receive request DTOs (primitives), validate via FluentValidation,
-then map to commands with value objects.
-
-```csharp
-// ❌ FORBIDDEN – Primitives in commands
-public sealed record RegisterUserCommand(string Email, string Password, string DisplayName);
-
-// ✅ REQUIRED – Value objects in commands
-public sealed record RegisterUserRequest(string Email, string Password, string DisplayName); // API DTO
-public sealed record RegisterUserCommand(Email Email, Password Password, DisplayName DisplayName); // Command
-```
-
-```csharp
-// ❌ FORBIDDEN – Primitives in service interfaces
-Task<Result<string>> CreateUserAsync(string email, string password, string displayName);
-
-// ✅ REQUIRED – Value objects in service interfaces
-Task<Result<KeycloakUserId>> CreateUserAsync(Email email, Password password, DisplayName displayName);
-```
-
-### Domain Model Structure – by Aggregate, NOT by type
-
-```
-// ❌ FORBIDDEN
-Domain/Entities/Recipe.cs
-Domain/ValueObjects/RecipeTitle.cs
-Domain/Events/RecipeImportedEvent.cs
-
-// ✅ REQUIRED
-Domain/Recipe/Recipe.cs
-Domain/Recipe/RecipeTitle.cs
-Domain/Recipe/Events/RecipeImportedEvent.cs
-```
-
-Only create subdirectories for: Events/, Handlers/, Rules/
-
-### Natural Method Names
-
-Methods should read like natural language:
-
-```csharp
-// ❌ Technical, unnatural
-recipe.SetTitle(title);
-recipe.UpdateServings(4);
-
-// ✅ Natural language
-recipe.RenameAs(title);
-recipe.AdjustServingsTo(newServings);
-recipe.AddIngredient(name, quantity);
-```
-
-### Repository Naming
-
-Interface and class names contain "Repository", but variable names are ALWAYS the plural of the aggregate:
-
-```csharp
-// Interface & Class
-public interface IRecipeRepository { }
-public class RecipeRepository : IRecipeRepository { }
-
-// ❌ FORBIDDEN variable names
-IRecipeRepository recipeRepository
-IRecipeRepository recipeRepo
-IRecipeRepository repository
-
-// ✅ REQUIRED variable names
-IRecipeRepository recipes
-IShoppingListRepository shoppingLists
-IUserRepository users
-```
-
-### Use Destructuring and Tuples
-
-```csharp
-// ✅ Destructuring Commands
-var (url, userId) = command;
-
-// ✅ Tuple return values
-public (Amount scaled, Unit adjustedUnit) ScaleBy(Servings original, Servings desired) { }
-```
-
-## Guard System – Ensure.That()
-
-**Ensure.That() is the ONLY way for parameter validation in the ENTIRE project.**
-
-Location: `Yumney.Shared.Guards` (no Domain dependency)
-
-```csharp
-// ✅ REQUIRED – always use Ensure.That()
-Ensure.That(title).IsNotNullOrWhiteSpace().HasMaxLength(200);
-Ensure.That(servings).IsPositive();
-Ensure.That(url).IsValidUrl();
-Ensure.That(ingredients).IsNotEmpty();
-
-// ❌ FORBIDDEN – no bare null checks
-if (title == null) throw new ArgumentNullException(nameof(title));
-if (string.IsNullOrEmpty(title)) throw new ArgumentException("...");
-```
-
-Use .AndReturn() for value extraction in Value Object constructors:
-```csharp
-public RecipeTitle(string value)
-{
-    Value = Ensure.That(value).IsNotNullOrWhiteSpace().HasMaxLength(200).AndReturn().Trim();
-}
-```
-
-## Naming Conventions
-
-### Backend (C#)
-
-| Element | Convention | Example |
-|---------|-----------|---------|
-| Namespace | PascalCase, mirror project structure | `Yumney.Recipes.Domain` |
-| Class / Record | PascalCase, noun | `RecipeImportHandler` |
-| Interface | I + PascalCase | `IRecipeRepository` |
-| Method | PascalCase, verb-first | `ExtractRecipeAsync()` |
-| Async method | Suffix `Async` | `FindByIdAsync()` |
-| Property | PascalCase | `PreparationTimeMinutes` |
-| Private field | `camelCase` | `context` |
-| Local variable | camelCase | `extractedRecipe` |
-| Command | Verb + Noun + `Command` | `ImportRecipeCommand` |
-| Query | Get/Search + Noun + `Query` | `GetRecipeByIdQuery` |
-| Handler | Command/Query + `Handler` | `ImportRecipeCommandHandler` |
-| DTO | Suffix `Dto` | `RecipeDetailDto` |
-| Validator | Name + `Validator` | `ImportRecipeCommandValidator` |
-| Repository var | Plural of aggregate | `recipes`, `shoppingLists` |
-
-### Frontend (Angular/TypeScript)
-
-| Element | Convention | Example |
-|---------|-----------|---------|
-| Component | kebab-case file, PascalCase class | `recipe-import.component.ts` |
-| Service | kebab-case + `.service.ts` | `recipe-api.service.ts` |
-| Signal | camelCase | `recipeList = signal<Recipe[]>([])` |
-| Observable | Suffix `$` | `recipes$` |
-| Event handler | Prefix `on` | `onImportClick()` |
-| Component prefix | `yn-` | `<yn-button>` |
-
-### General
-
-- **English identifiers** – code and comments always in English
-- **No abbreviations** – except: url, dto, i18n
-- **Use `Identifier` not `Id`** – Value objects and properties use full word: `RecipeIdentifier`, not `RecipeId`
-- **Self-documenting code** – comments only for "why", not "what"
-
-## Code Style
-
-### Backend
-- `.editorconfig` + `dotnet format` + StyleCop.Analyzers
-- File-scoped namespaces
-- `var` when type is apparent, explicit type otherwise
-- Braces always required
-- Max 120 chars per line
-
-### Frontend
-- ESLint + @angular-eslint + Prettier
-- Single quotes, trailing commas, 2-space indent
-- Component prefix: `yn-`
-- Max 100 chars per line
-
-### Limits (both)
+### Limits
 
 | Rule | Backend | Frontend |
 |------|---------|----------|
-| Max lines per file | 300 | 300 |
+| Max lines per file 🔒 (`FileSizeTests`) | 300 | 300 |
 | Max lines per method | 30 | 50 |
 | Max parameters | 4 | 4 |
 | Max nesting depth | 3 | 3 |
 | Cyclomatic complexity | ≤ 10 | ≤ 10 |
+| Max chars per line | 140 | 140 |
 
-## Error Handling
+## Git workflow
 
-### Result Pattern for expected errors
-
-```csharp
-public async Task<Result<ExtractedRecipeDto>> Handle(ImportRecipeCommand cmd)
-{
-    var (url, userId) = cmd;
-    if (await recipes.ExistsWithUrl(url, userId))
-        return Result<ExtractedRecipeDto>.Failure(Errors.Recipe.AlreadyImported);
-    // ...
-}
-```
-
-### Exceptions only for unexpected errors
-- GuardException → 400 Bad Request (via Global Exception Handler)
-- BusinessRuleValidationException → 422 Unprocessable Entity
-- Custom domain exceptions: `RecipeNotFoundException`, `ExtractionFailedException`
-- Global Exception Handler catches unhandled exceptions → 500
-
-### Logging (Serilog)
-
-```csharp
-// ✅ Structured properties
-_logger.LogInformation("Recipe {RecipeId} imported from {SourceUrl}", id, url);
-
-// ❌ String interpolation
-_logger.LogInformation($"Recipe {id} imported from {url}");
-```
-
-- Correct log levels: Debug/Information/Warning/Error/Fatal
-- Correlation-ID in all entries
-- NEVER log sensitive data
-
-## API Design
-
-- RESTful, resource-oriented
-- Versioned: `/api/v1/recipes`
-- JSON with camelCase properties
-- OpenAPI documented, Scalar UI for dev
-- RFC 7807 Problem Details for errors
-- Pagination: `?page=1&pageSize=20`
-- Plural resources: `/recipes`, `/shopping-lists`
-- Kebab-case paths
-- No verbs in URLs
-
-### HTTP Status Codes
-
-| Action | Success | Error |
-|--------|---------|-------|
-| GET list | 200 | - |
-| GET single | 200 | 404 |
-| POST create | 201 + Location | 400 / 409 |
-| PUT update | 200 | 400 / 404 |
-| DELETE | 204 | 404 |
-| Validation | - | 422 |
-
-## Git Workflow
-
-### Branch Strategy
-
-```
-main          → Production (protected, deploy to production)
-develop       → Staging (protected, deploy to staging)
-feature/*     → Feature branches (PR target: develop)
-```
-
-- `main` is protected – no direct push, only PRs from `develop`
-- `develop` is protected – no direct push, only PRs from feature branches
-- Merge to `develop` triggers CI/CD pipeline → **Staging**
-- Merge to `main` triggers CI/CD pipeline → **Production**
-- Feature branches are created from and merged back into `develop`
-
-### Developer Workflow
-
-Every piece of work follows this process:
-
-#### 1. Pick a User Story
-- Select a story from the GitHub Project board (e.g. `US-010`)
-- Assign the issue to yourself → status **In Progress**
-
-#### 2. Create Feature Branch
-- Always branch from `develop`
-- Branch naming: `{type}/{US-ID}-{short-description}`
-
-```bash
-git checkout develop
-git pull origin develop
-git checkout -b feat/US-010-url-input
-```
-
-#### 3. Implement
-- Follow all architecture, DDD, and code style rules in this document
-- Write tests alongside implementation (TDD encouraged)
-- Commit often using Conventional Commits
-- Reference the story in commits: `feat(recipes): add URL validation (US-010)`
-
-#### 4. Keep Branch Up to Date (ALWAYS REBASE)
-
-```bash
-git fetch origin
-git rebase origin/develop
-git push --force-with-lease
-```
-
-- **No merge commits, no squash**
-- Resolve conflicts during rebase
-
-#### 5. Create Pull Request → `develop`
-- PR title: `feat(scope): short description (US-XXX)`
-- PR body: link to issue, summary of changes, test plan
-- Assign reviewer, link the GitHub issue
-- CI must be green before merge
-- Min. 1 approval required
-- PR setting: **Rebase and fast-forward ONLY**
-
-#### 6. After Merge
-- Feature branch is deleted
-- Issue is moved to **Done** on the project board
-- Changes are deployed to **Staging** automatically
-
-#### 7. Release to Production
-- PR from `develop` → `main`
-- After merge → deployed to **Production**
-
-### Branch Naming
-
-```
-feat/US-010-url-input          # New feature
-fix/US-041-checkbox-state      # Bug fix
-refactor/US-034-search-query   # Refactoring
-test/US-011-extraction-tests   # Tests only
-chore/US-000-update-deps       # Maintenance
-```
-
-### Conventional Commits
-
-```
-<type>(<scope>): <description> (US-XXX)
-
-Types: feat, fix, refactor, test, docs, style, chore, perf, ci
-Scopes: recipes, shopping, users, account, shared, api, shell, infra, ui
-```
-
-### Rules
-- Feature branches are short-lived (max 3 days)
-- One story per feature branch – no mixing
-- No direct pushes to `develop` or `main`
-- Every PR must reference its user story issue
+- `main` → production, `develop` → staging. Both protected: no direct pushes, PRs only
+  (`feature → develop`, `develop → main`). Merges deploy automatically.
+- **One user story per branch**, created from `develop`, short-lived (max 3 days):
+  `{type}/{US-ID}-{short-description}`, e.g. `feat/US-010-url-input`, `chore/US-000-update-deps`.
+- **Conventional Commits** referencing the story: `<type>(<scope>): <description> (US-XXX)`
+  - Types: feat, fix, refactor, test, docs, style, chore, perf, ci
+  - Scopes: the `scope-enum` in `commitlint.config.js` is the source of truth (recipes, shopping, mealplan, users,
+    shared, api, mcp, shell, ui, infra, ci, …). Header max 120 chars.
+- **Always rebase**, never merge or squash: `git fetch origin && git rebase origin/develop && git push --force-with-lease`.
+- **PR → `develop`**: title `feat(scope): short description (US-XXX)`; body links the issue, summarises the change and
+  gives a test plan. CI green + 1 approval; merge setting is rebase-and-fast-forward only.
+- Work is tracked on the GitHub Project board: assign the issue when starting (In Progress); it moves to Done after merge.
 
 ## Testing
 
-### Backend
-- xUnit + FluentAssertions + NSubstitute
-- Naming: `{Method}_{Scenario}_{ExpectedResult}`
-- AAA pattern (Arrange/Act/Assert)
-- One assert per test
-- Testcontainers for PostgreSQL integration tests
-- Bogus for test data generation
+- Backend: xUnit + FluentAssertions + NSubstitute, Testcontainers, Bogus — details in `tests/CLAUDE.md`.
+- Frontend: Jest (Nx) + Angular Testing Library, MSW, Playwright — details in `client/CLAUDE.md`.
 
-### Frontend
-- Jest (via Nx) + Angular Testing Library
-- Naming: `it('should {behavior} when {condition}')`
-- Cypress/Playwright for E2E
-- MSW for API mocking
-
-### Coverage Gates
-
-| Area | Minimum | CI |
+| Coverage gate | Minimum | CI |
 |------|---------|-----|
-| Domain Layer | 90% | Blocks |
-| Application Layer | 80% | Blocks |
-| Angular Services | 80% | Blocks |
-| Shared Libraries | 90% | Blocks |
-| Infrastructure | 50% | Warns |
-| Components | 70% | Warns |
+| Domain layer | 90 % | blocks |
+| Application layer | 80 % | blocks |
+| Shared libraries | 90 % | blocks |
+| Angular services | 80 % | blocks |
+| Infrastructure | 50 % | warns |
+| Components | 70 % | warns |
 
 ## Security
 
-- **Auth:** Keycloak (OIDC) via .NET Aspire integration
-- JWT Bearer Tokens validated against Keycloak
-- `ICurrentUser` in Shared, implemented by `CurrentUserProvider` in Users.Infrastructure (reads JWT claims)
-- Users module syncs Keycloak claims → `AppUserProfile` (KeycloakUserId, DisplayName, PreferredLanguage, PreferredUnitSystem)
-- HTTPS only + HSTS
-- CORS: only allowed origins (enforced at Gateway, not API)
-- Rate Limiting: 10 imports/minute/user
-- Secrets: Azure Key Vault only, NEVER in code
-- No token in localStorage – HttpOnly Cookie
-- Angular Sanitization: never disable
+- Auth: Keycloak (OIDC) via Aspire; JWT bearer tokens validated against Keycloak. `ICurrentUser` (Shared) is
+  implemented by `CurrentUserProvider` in Users.Infrastructure; the Users module syncs Keycloak claims into
+  `AppUserProfile`.
+- HTTPS only + HSTS. CORS only for allowed origins, enforced at the Gateway, not the APIs.
+- Rate limiting: 10 imports/minute/user (the same policy also guards chat and intent parsing).
+- No token in localStorage (HttpOnly cookie); never disable Angular sanitization.
+- **Secrets never in code.** All credentials flow through Aspire `AddParameter(..., secret: true)`
+  (`PostgresPassword`, `KeycloakPassword`, `MessagingPassword`, `RedisPassword`, `YumneyApiClientSecret`,
+  `OpenAiApiKey`); in publish mode they come from Key Vault-backed Container App secrets.
+  - The `yumney-api` client secret in `Realms/yumney-realm.json` is a dev placeholder. Keycloak imports the realm only
+    once, so the deploy workflow sets the real secret and redirect URIs via the admin API — see
+    [`docs/runbooks/staging-reset.md`](docs/runbooks/staging-reset.md).
+  - `gitleaks` runs on every PR (`.github/workflows/secret-scan.yml`).
 
-## Package Manager
-
-- **Backend:** NuGet with centralized package management (`Directory.Packages.props`)
-- **Frontend:** Yarn (NOT npm)
-- `yarn.lock` is committed, no `package-lock.json`
-
-## i18n
-
-- UI: at least DE + EN from start
-- LLM extraction: multi-language support
-- All UI strings via i18n keys, never hardcoded
-
-## Key Technologies
+## Key technologies
 
 | Area | Technology |
 |------|-----------|
 | ORM | Entity Framework Core |
-| CQRS | Manual (ICommandHandler / IQueryHandler interfaces) |
-| Event Bus | In-process (IDomainEventDispatcher + IEventBus), swappable to RabbitMQ/MassTransit |
-| Validation | FluentValidation + Ensure.That() |
-| LLM | Microsoft Semantic Kernel |
-| HTML Parsing | HtmlAgilityPack + AngleSharp |
-| Auth | Keycloak (OIDC via .NET Aspire) |
-| API Docs | Scalar |
-| Logging | Serilog |
-| API Gateway | YARP (Reverse Proxy) |
+| CQRS | Manual (`ICommandHandler` / `IQueryHandler`) |
+| Event bus | In-process domain-event dispatcher; Wolverine + RabbitMQ for `IEventBus` in deployed hosts |
+| Validation | FluentValidation (API boundary) + `Ensure.That()` (Domain / Application) |
+| LLM | Microsoft.Extensions.AI (`IChatClient`) |
+| HTML parsing | AngleSharp |
+| Caching | Redis (`IDistributedCache`) |
+| API docs | Scalar |
+| Logging | Serilog (structured properties, never interpolation, never sensitive data) |
+| API gateway | YARP |
 | Orchestration | .NET Aspire |
-| MFE | @angular-architects/native-federation |
-| Mono-Repo | Nx |
-| UI Docs | Storybook |
+| MFE | `@angular-architects/native-federation` |
+| Monorepo | Nx |
+| UI docs | Storybook |
 | State | Angular Signals |
 | i18n | Transloco |
+
+## Working with Claude Code in this repo
+
+- Team-shared harness config lives in `.claude/` (committed): `settings.json` (permission allowlist) and
+  `skills/`. Personal overrides go into `.claude/settings.local.json` (git-ignored).
+- MCP servers are declared in `.mcp.json`. The Aspire MCP server gives access to resource state, console and
+  structured logs, and traces of a running AppHost — use it to diagnose runtime behaviour instead of guessing.
+- Start sessions from the repo root so the shared settings and skills are picked up.

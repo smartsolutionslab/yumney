@@ -1,24 +1,24 @@
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed class Step : Entity<Guid>
+public sealed class Step : Entity<StepIdentifier>
 {
-    public StepNumber Number { get; private set; } = default!;
+	public StepNumber Number { get; private set; } = default!;
 
-    public StepDescription Description { get; private set; } = default!;
+	public StepDescription Description { get; private set; } = default!;
 
-    private Step()
-    {
-    }
+	private Step()
+	{
+	}
 
-    public static Step Create(StepNumber number, StepDescription description)
-    {
-        return new Step
-        {
-            Id = Guid.NewGuid(),
-            Number = number,
-            Description = description,
-        };
-    }
+	public static Step Create(StepNumber number, StepDescription description)
+	{
+		return new Step
+		{
+			Id = StepIdentifier.New(),
+			Number = number,
+			Description = description,
+		};
+	}
 }

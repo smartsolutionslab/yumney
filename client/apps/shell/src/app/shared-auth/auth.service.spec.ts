@@ -8,7 +8,9 @@ describe('AuthService', () => {
   let oauthMock: {
     configure: ReturnType<typeof vi.fn>;
     setupAutomaticSilentRefresh: ReturnType<typeof vi.fn>;
-    loadDiscoveryDocumentAndTryLogin: ReturnType<typeof vi.fn>;
+    loadDiscoveryDocument: ReturnType<typeof vi.fn>;
+    tryLogin: ReturnType<typeof vi.fn>;
+    tokenEndpoint: string | null;
     hasValidAccessToken: ReturnType<typeof vi.fn>;
     getIdentityClaims: ReturnType<typeof vi.fn>;
     initCodeFlow: ReturnType<typeof vi.fn>;
@@ -31,7 +33,9 @@ describe('AuthService', () => {
     oauthMock = {
       configure: vi.fn(),
       setupAutomaticSilentRefresh: vi.fn(),
-      loadDiscoveryDocumentAndTryLogin: vi.fn().mockResolvedValue(true),
+      loadDiscoveryDocument: vi.fn().mockResolvedValue(true),
+      tryLogin: vi.fn().mockResolvedValue(true),
+      tokenEndpoint: null,
       hasValidAccessToken: vi.fn().mockReturnValue(false),
       getIdentityClaims: vi.fn().mockReturnValue(null),
       initCodeFlow: vi.fn(),
@@ -97,11 +101,26 @@ describe('AuthService', () => {
     });
 
     it('should set isLoading to false even when discovery document fails', async () => {
-      oauthMock.loadDiscoveryDocumentAndTryLogin.mockRejectedValue(new Error('Network error'));
+      oauthMock.loadDiscoveryDocument.mockRejectedValue(new Error('Network error'));
 
       await service.initialize();
 
       expect(service.isLoading()).toBe(false);
+    });
+
+    it('should time out and continue when discovery document hangs indefinitely', async () => {
+      vi.useFakeTimers();
+      // The hang seen in CI: the promise never resolves or rejects.
+      oauthMock.loadDiscoveryDocument.mockReturnValue(new Promise(() => undefined));
+
+      const done = service.initialize();
+      // Race the 10s timeout built into initialize.
+      await vi.advanceTimersByTimeAsync(10_000);
+      await done;
+
+      expect(service.isLoading()).toBe(false);
+      expect(service.isAuthenticated()).toBe(false);
+      vi.useRealTimers();
     });
 
     it('should not update currentUser when token is valid but claims are null', async () => {
@@ -166,7 +185,7 @@ describe('AuthService', () => {
     });
 
     it('should remain unauthenticated after failed discovery', async () => {
-      oauthMock.loadDiscoveryDocumentAndTryLogin.mockRejectedValue(new Error('Network error'));
+      oauthMock.loadDiscoveryDocument.mockRejectedValue(new Error('Network error'));
 
       await service.initialize();
 
@@ -257,6 +276,60 @@ describe('AuthService', () => {
 
     it('should return null when no user is authenticated', () => {
       expect(service.displayName()).toBeNull();
+    });
+  });
+
+  describe('shortName', () => {
+    it('should extract name before @ from email', async () => {
+      oauthMock.hasValidAccessToken.mockReturnValue(true);
+      oauthMock.getIdentityClaims.mockReturnValue({
+        sub: '123',
+        email: 'john.doe@example.com',
+        preferred_username: undefined,
+        realm_access: { roles: [] },
+      });
+
+      await service.initialize();
+
+      expect(service.shortName()).toBe('john.doe');
+    });
+
+    it('should return first word of username when no @', async () => {
+      oauthMock.hasValidAccessToken.mockReturnValue(true);
+      oauthMock.getIdentityClaims.mockReturnValue({
+        sub: '123',
+        email: 'test@example.com',
+        preferred_username: 'John Doe',
+        realm_access: { roles: [] },
+      });
+
+      await service.initialize();
+
+      expect(service.shortName()).toBe('John');
+    });
+
+    it('should return null when no user is authenticated', () => {
+      expect(service.shortName()).toBeNull();
+    });
+  });
+
+  describe('userInitial', () => {
+    it('should return uppercase first letter of shortName', async () => {
+      oauthMock.hasValidAccessToken.mockReturnValue(true);
+      oauthMock.getIdentityClaims.mockReturnValue({
+        sub: '123',
+        email: 'test@example.com',
+        preferred_username: 'testuser',
+        realm_access: { roles: [] },
+      });
+
+      await service.initialize();
+
+      expect(service.userInitial()).toBe('T');
+    });
+
+    it('should return null when no user is authenticated', () => {
+      expect(service.userInitial()).toBeNull();
     });
   });
 

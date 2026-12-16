@@ -1,13 +1,14 @@
+import { provideYumneyIcons } from '@yumney/ui';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { By } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
-import {
-  RecipeApiService,
-  ImportRecipeResponse,
-  SavedRecipeResponse,
-} from '@yumney/shared/api-client';
+import { ImportPanelComponent } from '../integrations/recipes/import-panel/import-panel.component';
+import { setupTranslocoTesting, UI } from '@yumney/shared/models';
+import { DashboardApiService } from '@yumney/shared/api-dashboard';
+import { RecipeApiService, ImportRecipeResponse, SavedRecipeResponse } from '@yumney/shared/api-recipes';
 
 const mockRecipe: ImportRecipeResponse = {
   title: 'Pasta Carbonara',
@@ -34,20 +35,26 @@ const en = {
     import: {
       title: 'Import a Recipe',
       subtitle: 'Paste a URL from any recipe website',
+      sectionTitle: 'Import a Recipe',
       placeholder: 'https://example.com/recipe/...',
       urlLabel: 'Recipe URL',
       submit: 'Import Recipe',
       submitting: 'Importing...',
-      success: 'Recipe "{{title}}" extracted successfully!',
       errors: {
         urlRequired: 'Please enter a URL.',
         urlInvalid: 'Please enter a valid HTTP or HTTPS URL.',
         urlTooLong: 'URL must not exceed 2048 characters.',
-        unreachable: 'Could not reach the website. Please check the URL.',
-        timeout: 'Extraction timed out. Please try again.',
-        noRecipe: 'No recipe found on this page.',
         generic: 'An unexpected error occurred. Please try again later.',
       },
+    },
+    photoImport: {
+      title: 'Scan a Recipe',
+      subtitle: 'Take a photo of a recipe',
+      submit: 'Choose Photos',
+      scanRecipe: 'Scan recipe',
+      scanIngredients: 'Scan ingredients',
+      extracting: 'Extracting...',
+      hint: 'Best results with one recipe per photo',
     },
     create: {
       title: 'Create a Recipe',
@@ -58,67 +65,66 @@ const en = {
     save: {
       success: 'Recipe "{{title}}" saved successfully!',
       saving: 'Saving...',
+      importAnother: 'Import Another',
       errors: {
         duplicate: 'This recipe has already been imported.',
         generic: 'Failed to save recipe. Please try again.',
       },
     },
-    preview: {
-      title: 'Review Extracted Recipe',
-      recipeTitle: 'Title',
-      description: 'Description',
-      servings: 'Servings',
-      prepTime: 'Prep Time (min)',
-      cookTime: 'Cook Time (min)',
-      difficulty: 'Difficulty',
-      ingredients: 'Ingredients',
-      ingredientName: 'Ingredient',
-      amount: 'Amount',
-      unit: 'Unit',
-      addIngredient: 'Add Ingredient',
-      steps: 'Steps',
-      stepDescription: 'Step Description',
-      addStep: 'Add Step',
-      save: 'Save Recipe',
-      discard: 'Discard',
-      errors: {
-        titleRequired: 'Title is required.',
-        titleMaxLength: 'Title must not exceed 200 characters.',
-        ingredientNameRequired: 'Ingredient name is required.',
-        stepDescriptionRequired: 'Step description is required.',
-      },
+    share: {
+      noUrlFound: 'No URL found in shared text.',
     },
+    suggestions: { title: 'Suggested for you' },
+    recentActivity: { title: 'Recent activity', empty: 'No recent activity' },
   },
 };
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
+  let importPanel: ImportPanelComponent;
   let fixture: ComponentFixture<DashboardComponent>;
   let recipeApiMock: {
     importRecipe: ReturnType<typeof vi.fn>;
+    importRecipeStream: ReturnType<typeof vi.fn>;
+    importFromPhotos: ReturnType<typeof vi.fn>;
     saveRecipe: ReturnType<typeof vi.fn>;
+  };
+  let routerMock: { navigate: ReturnType<typeof vi.fn> };
+  let activatedRouteMock: {
+    snapshot: { queryParams: Record<string, string> };
+    queryParams: import('rxjs').Observable<Record<string, string>>;
   };
 
   beforeEach(async () => {
-    recipeApiMock = { importRecipe: vi.fn(), saveRecipe: vi.fn() };
+    recipeApiMock = {
+      importRecipe: vi.fn(),
+      importRecipeStream: vi.fn(),
+      importFromPhotos: vi.fn(),
+      saveRecipe: vi.fn(),
+    };
+    routerMock = { navigate: vi.fn() };
+    activatedRouteMock = { snapshot: { queryParams: {} }, queryParams: of({}) };
+
+    const dashboardApiMock = {
+      getSuggestions: vi.fn().mockReturnValue(of({ suggestions: [], quickActions: [] })),
+      getRecentActivity: vi.fn().mockReturnValue(of([])),
+    };
 
     await TestBed.configureTestingModule({
-      imports: [
-        DashboardComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: {
-            availableLangs: ['en'],
-            defaultLang: 'en',
-          },
-        }),
+      imports: [DashboardComponent, setupTranslocoTesting(en)],
+      providers: [
+        provideYumneyIcons(),
+        { provide: RecipeApiService, useValue: recipeApiMock },
+        { provide: DashboardApiService, useValue: dashboardApiMock },
+        { provide: Router, useValue: routerMock },
+        { provide: ActivatedRoute, useValue: activatedRouteMock },
       ],
-      providers: [{ provide: RecipeApiService, useValue: recipeApiMock }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    importPanel = fixture.debugElement.query(By.directive(ImportPanelComponent)).componentInstance as ImportPanelComponent;
   });
 
   it('should create the component', () => {
@@ -126,8 +132,7 @@ describe('DashboardComponent', () => {
   });
 
   it('should render the welcome message', () => {
-    const element = fixture.nativeElement;
-    expect(element.textContent).toContain('Welcome to Yumney!');
+    expect(fixture.nativeElement.textContent).toContain('Welcome to Yumney!');
   });
 
   it('should render the dashboard title', () => {
@@ -135,331 +140,51 @@ describe('DashboardComponent', () => {
     expect(heading.textContent).toContain('Dashboard');
   });
 
-  it('should render the URL import input', () => {
-    const input = fixture.nativeElement.querySelector('input#url');
-    expect(input).toBeTruthy();
+  it('should render the URL import child component when section expanded', () => {
+    expect(fixture.nativeElement.querySelector('yn-url-import')).toBeTruthy();
   });
 
-  it('should show validation error when submitting empty URL', () => {
-    component.onImport();
-    fixture.detectChanges();
+  // ── Extracted recipe orchestration ─────────────────────────────────────────
 
-    const error = fixture.nativeElement.querySelector('.field-error');
-    expect(error.textContent).toContain('Please enter a URL.');
+  it('should store extracted recipe and sourceUrl when child emits extracted', () => {
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+
+    expect(importPanel.extractedRecipe()).toEqual(mockRecipe);
+    expect(importPanel.sourceUrl()).toBe('https://example.com/recipe');
   });
 
-  it('should show validation error for invalid URL format', () => {
-    component.form.controls.url.setValue('not-a-url');
-    component.onImport();
-    fixture.detectChanges();
-
-    const error = fixture.nativeElement.querySelector('.field-error');
-    expect(error.textContent).toContain('Please enter a valid HTTP or HTTPS URL.');
-  });
-
-  it('should accept valid HTTP URL', () => {
-    component.form.controls.url.setValue('http://example.com/recipe');
-
-    expect(component.form.valid).toBe(true);
-  });
-
-  it('should accept valid HTTPS URL', () => {
-    component.form.controls.url.setValue('https://example.com/recipe');
-
-    expect(component.form.valid).toBe(true);
-  });
-
-  it('should accept URL with query parameters', () => {
-    component.form.controls.url.setValue('https://example.com/recipe?id=123&lang=en');
-
-    expect(component.form.valid).toBe(true);
-  });
-
-  it('should reject URL exceeding 2048 characters', () => {
-    const longUrl = 'https://example.com/' + 'a'.repeat(2048);
-    component.form.controls.url.setValue(longUrl);
-
-    expect(component.form.valid).toBe(false);
-  });
-
-  it('should show validation error for URL exceeding max length', () => {
-    const longUrl = 'https://example.com/' + 'a'.repeat(2048);
-    component.form.controls.url.setValue(longUrl);
-    component.onImport();
-    fixture.detectChanges();
-
-    const error = fixture.nativeElement.querySelector('.field-error');
-    expect(error.textContent).toContain('URL must not exceed 2048 characters.');
-  });
-
-  it('should call recipeApi.importRecipe on valid submit', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(recipeApiMock.importRecipe).toHaveBeenCalledWith({
-      url: 'https://example.com/recipe',
-    });
-  }));
-
-  it('should show loading indicator during import', () => {
-    const subject = new Subject();
-    recipeApiMock.importRecipe.mockReturnValue(subject);
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    fixture.detectChanges();
-
-    const button = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(button.textContent).toContain('Importing...');
-
-    subject.next(mockRecipe);
-    subject.complete();
-  });
-
-  it('should show server error on API failure', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    fixture.detectChanges();
-
-    const errorBanner = fixture.nativeElement.querySelector('.error-banner');
-    expect(errorBanner.textContent).toContain('An unexpected error occurred.');
-  }));
-
-  it('should disable submit button while loading', () => {
-    component.isLoading.set(true);
-    fixture.detectChanges();
-
-    const button = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(button.disabled).toBe(true);
-  });
-
-  it('should not call API when form is invalid', () => {
-    component.onImport();
-
-    expect(recipeApiMock.importRecipe).not.toHaveBeenCalled();
-  });
-
-  it('should mark fields as touched on invalid submit', () => {
-    component.onImport();
-
-    expect(component.form.controls.url.touched).toBe(true);
-  });
-
-  it('should reset form after successful import', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.form.controls.url.value).toBe('');
-  }));
-
-  it('should clear server error on new submission', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    expect(component.serverError()).toBe('dashboard.import.errors.generic');
-
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    expect(component.serverError()).toBeNull();
-  }));
-
-  it('should reject ftp URL', () => {
-    component.form.controls.url.setValue('ftp://example.com/file');
-
-    expect(component.form.valid).toBe(false);
-  });
-
-  it('should return false from hasError when control is not touched', () => {
-    component.form.controls.url.setValue('');
-    expect(component.hasError('url', 'required')).toBe(false);
-  });
-
-  it('should return true from hasError when control is touched and has error', () => {
-    component.form.controls.url.setValue('');
-    component.form.controls.url.markAsTouched();
-    expect(component.hasError('url', 'required')).toBe(true);
-  });
-
-  it('should set isLoading to false after error', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.isLoading()).toBe(false);
-  }));
-
-  it('should show recipe preview after successful extraction', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    fixture.detectChanges();
-
-    const preview = fixture.nativeElement.querySelector('yn-recipe-preview');
-    expect(preview).toBeTruthy();
-  }));
-
-  it('should not show recipe preview when no recipe is extracted', () => {
-    const preview = fixture.nativeElement.querySelector('yn-recipe-preview');
-    expect(preview).toBeNull();
-  });
-
-  it('should store extracted recipe data', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.extractedRecipe()).toEqual(mockRecipe);
-  }));
-
-  it('should show unreachable error on 502 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 502 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.import.errors.unreachable');
-  }));
-
-  it('should show timeout error on 504 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 504 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.import.errors.timeout');
-  }));
-
-  it('should show no recipe error on 404 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 404 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.import.errors.noRecipe');
-  }));
-
-  it('should clear extracted recipe before new import', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    expect(component.extractedRecipe()).toEqual(mockRecipe);
-
-    const subject = new Subject();
-    recipeApiMock.importRecipe.mockReturnValue(subject);
-    component.form.controls.url.setValue('https://example.com/other');
-    component.onImport();
-
-    expect(component.extractedRecipe()).toBeNull();
-
-    subject.next(mockRecipe);
-    subject.complete();
-  }));
-
-  it('should clear extracted recipe on error', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    expect(component.extractedRecipe()).toEqual(mockRecipe);
-
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
-    component.form.controls.url.setValue('https://example.com/other');
-    component.onImport();
-    tick();
-
-    expect(component.extractedRecipe()).toBeNull();
-  }));
-
-  it('should show generic error on 400 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.import.errors.generic');
-  }));
-
-  it('should show generic error on 422 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 422 })),
-    );
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.import.errors.generic');
-  }));
-
-  it('should clear extracted recipe on discard', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-    expect(component.extractedRecipe()).toEqual(mockRecipe);
-
-    component.onDiscardRecipe();
-
-    expect(component.extractedRecipe()).toBeNull();
-  }));
-
-  it('should hide recipe preview after discard', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+  it('should show recipe preview after extraction', () => {
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('yn-recipe-preview')).toBeTruthy();
+  });
 
-    component.onDiscardRecipe();
-    fixture.detectChanges();
-
+  it('should not show recipe preview when no recipe is extracted', () => {
     expect(fixture.nativeElement.querySelector('yn-recipe-preview')).toBeNull();
-  }));
+  });
+
+  it('should set serverError when child emits failed', () => {
+    importPanel.onUrlImportFailed('dashboard.import.errors.generic');
+
+    expect(importPanel.serverError()).toBe('dashboard.import.errors.generic');
+  });
+
+  it('should clear stale state when child emits importStarted', () => {
+    importPanel.extractedRecipe.set(mockRecipe);
+    importPanel.serverError.set('dashboard.import.errors.generic');
+    importPanel.saveSuccess.set('Pasta');
+    importPanel.isManualEntry.set(true);
+
+    importPanel.onUrlImportStarted();
+
+    expect(importPanel.extractedRecipe()).toBeNull();
+    expect(importPanel.serverError()).toBeNull();
+    expect(importPanel.saveSuccess()).toBeNull();
+    expect(importPanel.isManualEntry()).toBe(false);
+  });
+
+  // ── Save flow ──────────────────────────────────────────────────────────────
 
   it('should call saveRecipe API on save', fakeAsync(() => {
     const savedResponse: SavedRecipeResponse = {
@@ -467,82 +192,94 @@ describe('DashboardComponent', () => {
       title: 'Pasta Carbonara',
       createdAt: '2026-03-10T00:00:00Z',
     };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
     expect(recipeApiMock.saveRecipe).toHaveBeenCalled();
   }));
 
-  it('should set saveSuccess on successful save', fakeAsync(() => {
+  it('should show success banner with the saved title before navigating', fakeAsync(() => {
     const savedResponse: SavedRecipeResponse = {
       identifier: '123',
       title: 'Pasta Carbonara',
       createdAt: '2026-03-10T00:00:00Z',
     };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    component.onSaveRecipe(mockRecipe);
+    expect(importPanel.saveSuccess()).toBe('Pasta Carbonara');
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+
+    tick(UI.SAVED_INDICATOR_MS);
+  }));
+
+  it('should navigate to recipe detail after the success-banner delay', fakeAsync(() => {
+    const savedResponse: SavedRecipeResponse = {
+      identifier: '123',
+      title: 'Pasta Carbonara',
+      createdAt: '2026-03-10T00:00:00Z',
+    };
+    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
+
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
+    tick(UI.SAVED_INDICATOR_MS);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes/123']);
+  }));
+
+  it('should cancel the pending navigate when the user clicks Import another', fakeAsync(() => {
+    const savedResponse: SavedRecipeResponse = {
+      identifier: '123',
+      title: 'Pasta Carbonara',
+      createdAt: '2026-03-10T00:00:00Z',
+    };
+    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
+
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    expect(component.saveSuccess()).toBe('Pasta Carbonara');
-    expect(component.extractedRecipe()).toBeNull();
+    importPanel.onDiscardRecipe();
+    tick(UI.SAVED_INDICATOR_MS);
+
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+    expect(importPanel.saveSuccess()).toBeNull();
   }));
 
   it('should show duplicate error on 409 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 409 })),
-    );
+    recipeApiMock.saveRecipe.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.save.errors.duplicate');
+    expect(importPanel.serverError()).toBe('dashboard.save.errors.duplicate');
   }));
 
   it('should show generic save error on 500 response', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    recipeApiMock.saveRecipe.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-
-    expect(component.serverError()).toBe('dashboard.save.errors.generic');
+    expect(importPanel.serverError()).toBe('dashboard.save.errors.generic');
   }));
 
   it('should set isSaving during save operation', fakeAsync(() => {
     const subject = new Subject<SavedRecipeResponse>();
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
     recipeApiMock.saveRecipe.mockReturnValue(subject);
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
-    expect(component.isSaving()).toBe(true);
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
+    expect(importPanel.isSaving()).toBe(true);
 
     subject.next({
       identifier: '123',
@@ -552,7 +289,7 @@ describe('DashboardComponent', () => {
     subject.complete();
     tick();
 
-    expect(component.isSaving()).toBe(false);
+    expect(importPanel.isSaving()).toBe(false);
   }));
 
   it('should call saveRecipe without sourceUrl when sourceUrl is null', fakeAsync(() => {
@@ -563,37 +300,11 @@ describe('DashboardComponent', () => {
     };
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.extractedRecipe.set(mockRecipe);
-    component.onSaveRecipe(mockRecipe);
+    importPanel.extractedRecipe.set(mockRecipe);
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(
-      expect.not.objectContaining({ sourceUrl: expect.anything() }),
-    );
-  }));
-
-  it('should clear saveSuccess on new import', fakeAsync(() => {
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.saveSuccess()).toBe('Pasta Carbonara');
-
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    component.form.controls.url.setValue('https://example.com/other');
-    component.onImport();
-
-    expect(component.saveSuccess()).toBeNull();
+    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(expect.not.objectContaining({ sourceUrl: expect.anything() }));
   }));
 
   it('should include sourceUrl in save request', fakeAsync(() => {
@@ -602,19 +313,13 @@ describe('DashboardComponent', () => {
       title: 'Pasta Carbonara',
       createdAt: '2026-03-10T00:00:00Z',
     };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-
-    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(
-      expect.objectContaining({ sourceUrl: 'https://example.com/recipe' }),
-    );
+    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: 'https://example.com/recipe' }));
   }));
 
   it('should map recipe fields to save request correctly', fakeAsync(() => {
@@ -623,14 +328,10 @@ describe('DashboardComponent', () => {
       title: 'Pasta Carbonara',
       createdAt: '2026-03-10T00:00:00Z',
     };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
     expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(
@@ -654,138 +355,65 @@ describe('DashboardComponent', () => {
   }));
 
   it('should set isSaving to false after save error', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    recipeApiMock.saveRecipe.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
     tick();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-
-    expect(component.isSaving()).toBe(false);
+    expect(importPanel.isSaving()).toBe(false);
   }));
 
   it('should clear serverError when starting a save', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    importPanel.serverError.set('previous error');
+    recipeApiMock.saveRecipe.mockReturnValue(of({ identifier: '1', title: 'X', createdAt: '2026-03-10T00:00:00Z' } as SavedRecipeResponse));
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    importPanel.onSaveRecipe(mockRecipe);
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.serverError()).toBe('dashboard.save.errors.generic');
-
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
-    component.onSaveRecipe(mockRecipe);
-    expect(component.serverError()).toBeNull();
-
+    expect(importPanel.serverError()).toBeNull();
     tick();
   }));
 
-  it('should disable import button while saving', fakeAsync(() => {
-    const subject = new Subject<SavedRecipeResponse>();
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(subject);
+  // ── Discard flow ───────────────────────────────────────────────────────────
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+  it('should clear extracted recipe on discard', () => {
+    importPanel.extractedRecipe.set(mockRecipe);
 
-    component.onSaveRecipe(mockRecipe);
+    importPanel.onDiscardRecipe();
+
+    expect(importPanel.extractedRecipe()).toBeNull();
+  });
+
+  it('should hide recipe preview after discard', () => {
+    importPanel.extractedRecipe.set(mockRecipe);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('yn-recipe-preview')).toBeTruthy();
+
+    importPanel.onDiscardRecipe();
     fixture.detectChanges();
 
-    const button = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(button.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('yn-recipe-preview')).toBeNull();
+  });
 
-    subject.next({
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    });
-    subject.complete();
-    tick();
-  }));
+  it('should clear serverError on discard', () => {
+    importPanel.serverError.set('dashboard.save.errors.generic');
 
-  it('should clear serverError on discard', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    importPanel.onDiscardRecipe();
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+    expect(importPanel.serverError()).toBeNull();
+  });
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.serverError()).toBe('dashboard.save.errors.generic');
+  it('should reset isManualEntry on discard', () => {
+    importPanel.onCreateManually();
+    expect(importPanel.isManualEntry()).toBe(true);
 
-    component.onDiscardRecipe();
+    importPanel.onDiscardRecipe();
 
-    expect(component.serverError()).toBeNull();
-  }));
+    expect(importPanel.isManualEntry()).toBe(false);
+  });
 
-  it('should clear saveSuccess when starting a new save', fakeAsync(() => {
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.saveSuccess()).toBe('Pasta Carbonara');
-
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
-    component.sourceUrl.set('https://example.com/recipe');
-    component.onSaveRecipe(mockRecipe);
-    expect(component.saveSuccess()).toBeNull();
-
-    tick();
-  }));
-
-  it('should show success banner after save', fakeAsync(() => {
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
-
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    fixture.detectChanges();
-
-    const banner = fixture.nativeElement.querySelector('.success-banner');
-    expect(banner).toBeTruthy();
-    expect(banner.textContent).toContain('Pasta Carbonara');
-  }));
+  // ── Manual create ──────────────────────────────────────────────────────────
 
   it('should render create recipe button', () => {
     const btn = fixture.nativeElement.querySelector('.create-btn');
@@ -798,27 +426,26 @@ describe('DashboardComponent', () => {
     btn.click();
     fixture.detectChanges();
 
-    const preview = fixture.nativeElement.querySelector('yn-recipe-preview');
-    expect(preview).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('yn-recipe-preview')).toBeTruthy();
   });
 
   it('should set empty recipe template on create manually', () => {
-    component.onCreateManually();
+    importPanel.onCreateManually();
 
-    const recipe = component.extractedRecipe();
-    expect(recipe).toBeTruthy();
-    expect(recipe!.title).toBe('');
-    expect(recipe!.ingredients).toHaveLength(1);
-    expect(recipe!.steps).toHaveLength(1);
+    const recipe = importPanel.extractedRecipe();
+    if (!recipe) throw new Error('extractedRecipe should be set after onCreateManually');
+    expect(recipe.title).toBe('');
+    expect(recipe.ingredients).toHaveLength(1);
+    expect(recipe.steps).toHaveLength(1);
   });
 
   it('should set isManualEntry on create manually', () => {
-    component.onCreateManually();
+    importPanel.onCreateManually();
 
-    expect(component.isManualEntry()).toBe(true);
+    expect(importPanel.isManualEntry()).toBe(true);
   });
 
-  it('should save manual recipe without sourceUrl', fakeAsync(() => {
+  it('should navigate after saving manual recipe', fakeAsync(() => {
     const savedResponse: SavedRecipeResponse = {
       identifier: '456',
       title: 'My Recipe',
@@ -826,43 +453,18 @@ describe('DashboardComponent', () => {
     };
     recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
 
-    component.onCreateManually();
-    const recipe = component.extractedRecipe()!;
-    component.onSaveRecipe({ ...recipe, title: 'My Recipe' });
-    tick();
+    importPanel.onCreateManually();
+    const draft = importPanel.extractedRecipe();
+    if (!draft) throw new Error('extractedRecipe should be set after onCreateManually');
+    importPanel.onSaveRecipe({ ...draft, title: 'My Recipe' });
+    tick(UI.SAVED_INDICATOR_MS);
 
-    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(
-      expect.not.objectContaining({ sourceUrl: expect.anything() }),
-    );
-    expect(component.saveSuccess()).toBe('My Recipe');
+    expect(recipeApiMock.saveRecipe).toHaveBeenCalledWith(expect.not.objectContaining({ sourceUrl: expect.anything() }));
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes/456']);
   }));
-
-  it('should reset isManualEntry after successful save', fakeAsync(() => {
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '456',
-      title: 'My Recipe',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
-
-    component.onCreateManually();
-    component.onSaveRecipe(component.extractedRecipe()!);
-    tick();
-
-    expect(component.isManualEntry()).toBe(false);
-  }));
-
-  it('should reset isManualEntry on discard', () => {
-    component.onCreateManually();
-    expect(component.isManualEntry()).toBe(true);
-
-    component.onDiscardRecipe();
-
-    expect(component.isManualEntry()).toBe(false);
-  });
 
   it('should disable create button while loading', () => {
-    component.isLoading.set(true);
+    importPanel.isLoading.set(true);
     fixture.detectChanges();
 
     const btn = fixture.nativeElement.querySelector('.create-btn');
@@ -873,8 +475,10 @@ describe('DashboardComponent', () => {
     const subject = new Subject<SavedRecipeResponse>();
     recipeApiMock.saveRecipe.mockReturnValue(subject);
 
-    component.onCreateManually();
-    component.onSaveRecipe(component.extractedRecipe()!);
+    importPanel.onCreateManually();
+    const draft = importPanel.extractedRecipe();
+    if (!draft) throw new Error('extractedRecipe should be set after onCreateManually');
+    importPanel.onSaveRecipe(draft);
     fixture.detectChanges();
 
     const btn = fixture.nativeElement.querySelector('.create-btn');
@@ -889,68 +493,255 @@ describe('DashboardComponent', () => {
     tick();
   }));
 
-  it('should clear sourceUrl when creating manually after import', fakeAsync(() => {
-    const savedResponse: SavedRecipeResponse = {
-      identifier: '123',
-      title: 'Pasta Carbonara',
-      createdAt: '2026-03-10T00:00:00Z',
-    };
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(of(savedResponse));
+  it('should clear sourceUrl when creating manually after import', () => {
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
+    expect(importPanel.sourceUrl()).toBe('https://example.com/recipe');
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+    importPanel.onCreateManually();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.sourceUrl()).toBe('https://example.com/recipe');
-
-    component.onCreateManually();
-
-    expect(component.sourceUrl()).toBeNull();
-  }));
-
-  it('should reset isManualEntry when starting import', () => {
-    component.onCreateManually();
-    expect(component.isManualEntry()).toBe(true);
-
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-
-    expect(component.isManualEntry()).toBe(false);
+    expect(importPanel.sourceUrl()).toBeNull();
   });
 
-  it('should clear serverError and saveSuccess on create manually', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-    recipeApiMock.saveRecipe.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+  it('should clear serverError and saveSuccess on create manually', () => {
+    importPanel.serverError.set('dashboard.save.errors.generic');
+    importPanel.saveSuccess.set('Pasta');
 
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+    importPanel.onCreateManually();
 
-    component.onSaveRecipe(mockRecipe);
-    tick();
-    expect(component.serverError()).toBe('dashboard.save.errors.generic');
+    expect(importPanel.serverError()).toBeNull();
+    expect(importPanel.saveSuccess()).toBeNull();
+  });
 
-    component.onCreateManually();
-
-    expect(component.serverError()).toBeNull();
-    expect(component.saveSuccess()).toBeNull();
-  }));
-
-  it('should disable create button when recipe preview is shown', fakeAsync(() => {
-    recipeApiMock.importRecipe.mockReturnValue(of(mockRecipe));
-
-    component.form.controls.url.setValue('https://example.com/recipe');
-    component.onImport();
-    tick();
+  it('should disable create button when recipe preview is shown', () => {
+    importPanel.onUrlExtracted({ recipe: mockRecipe, sourceUrl: 'https://example.com/recipe' });
     fixture.detectChanges();
 
     const btn = fixture.nativeElement.querySelector('.create-btn');
     expect(btn.disabled).toBe(true);
+  });
+
+  it('should navigate to /recipes on cook_now quick action', () => {
+    component.onQuickAction('cook_now');
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes']);
+  });
+
+  it('should navigate to /recipes with multiSelect on meal_prep quick action', () => {
+    component.onQuickAction('meal_prep');
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes'], {
+      queryParams: { multiSelect: 'true' },
+    });
+  });
+
+  it('should preselect suggested recipe ids when meal_prep fires with suggestions', () => {
+    component.suggestions.set({
+      suggestions: [
+        { recipeIdentifier: 'abc', title: 'A', imageUrl: null, prepTimeMinutes: null, reason: '' },
+        { recipeIdentifier: 'def', title: 'B', imageUrl: null, prepTimeMinutes: null, reason: '' },
+      ],
+      quickActions: ['meal_prep'],
+    });
+
+    component.onQuickAction('meal_prep');
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/recipes'], {
+      queryParams: { multiSelect: 'true', preselect: 'abc,def' },
+    });
+  });
+
+  it('should expand the import section for any other quick action', () => {
+    component.onQuickAction('try_something_new');
+
+    expect(importPanel.importSectionExpanded()).toBe(true);
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('DashboardComponent – Share Intent', () => {
+  let recipeApiMock: {
+    importRecipe: ReturnType<typeof vi.fn>;
+    importRecipeStream: ReturnType<typeof vi.fn>;
+    importFromPhotos: ReturnType<typeof vi.fn>;
+    saveRecipe: ReturnType<typeof vi.fn>;
+  };
+  let routerMock: { navigate: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    recipeApiMock = {
+      importRecipe: vi.fn(),
+      importRecipeStream: vi.fn().mockReturnValue(of({ type: 'done' as const, data: JSON.stringify(mockRecipe) })),
+      importFromPhotos: vi.fn(),
+      saveRecipe: vi.fn(),
+    };
+    routerMock = { navigate: vi.fn() };
+  });
+
+  function createComponentWithQueryParams(queryParams: Record<string, string>) {
+    const dashboardMock = {
+      getSuggestions: vi.fn().mockReturnValue(of({ suggestions: [], quickActions: [] })),
+      getRecentActivity: vi.fn().mockReturnValue(of([])),
+    };
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent, setupTranslocoTesting(en)],
+      providers: [
+        provideYumneyIcons(),
+        { provide: RecipeApiService, useValue: recipeApiMock },
+        { provide: DashboardApiService, useValue: dashboardMock },
+        { provide: Router, useValue: routerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParams }, queryParams: of(queryParams) },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const importPanelEl = fixture.debugElement.query(By.directive(ImportPanelComponent));
+    return { fixture, component: fixture.componentInstance, importPanel: importPanelEl?.componentInstance as ImportPanelComponent };
+  }
+
+  /**
+   * The share-intent flow defers the actual import to a microtask after the
+   * import section expands and the UrlImportComponent renders. Tests must
+   * detectChanges twice (initial render → expand → child renders) and flush
+   * the microtask queue before the API spy is hit.
+   */
+  function runShareFlow(fixture: ComponentFixture<DashboardComponent>): void {
+    fixture.detectChanges(); // initial render + queryParams subscription
+    tick(); // flush microtask that calls urlImport()?.importUrl(...)
+    fixture.detectChanges(); // re-render after extraction
+    tick();
+  }
+
+  it('should auto-start import when ?url query param is provided', fakeAsync(() => {
+    const { fixture, importPanel } = createComponentWithQueryParams({ url: 'https://example.com/recipe' });
+
+    runShareFlow(fixture);
+
+    expect(recipeApiMock.importRecipeStream).toHaveBeenCalledWith('https://example.com/recipe');
+  }));
+
+  it('should set extractedRecipe after share-import succeeds', fakeAsync(() => {
+    const { fixture, component, importPanel } = createComponentWithQueryParams({
+      url: 'https://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(importPanel.extractedRecipe()).toEqual(mockRecipe);
+  }));
+
+  it('should extract URL from ?text query param', fakeAsync(() => {
+    const { fixture, importPanel } = createComponentWithQueryParams({
+      text: 'Check this out https://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(recipeApiMock.importRecipeStream).toHaveBeenCalledWith('https://example.com/recipe');
+  }));
+
+  it('should prefer ?url over ?text when both are present', fakeAsync(() => {
+    const { fixture, importPanel } = createComponentWithQueryParams({
+      url: 'https://example.com/from-url',
+      text: 'Check this https://example.com/from-text',
+    });
+
+    runShareFlow(fixture);
+
+    expect(recipeApiMock.importRecipeStream).toHaveBeenCalledWith('https://example.com/from-url');
+  }));
+
+  it('should not auto-import when no query params are present', () => {
+    const { fixture, importPanel } = createComponentWithQueryParams({});
+
+    fixture.detectChanges();
+
+    expect(recipeApiMock.importRecipeStream).not.toHaveBeenCalled();
+  });
+
+  it('should not auto-import when ?text has no URL', () => {
+    const { fixture, importPanel } = createComponentWithQueryParams({
+      text: 'Just some text without a link',
+    });
+
+    fixture.detectChanges();
+
+    expect(recipeApiMock.importRecipeStream).not.toHaveBeenCalled();
+  });
+
+  it('should extract http URL from ?text', fakeAsync(() => {
+    const { fixture, importPanel } = createComponentWithQueryParams({
+      text: 'Try this http://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(recipeApiMock.importRecipeStream).toHaveBeenCalledWith('http://example.com/recipe');
+  }));
+
+  it('should extract first URL when ?text contains multiple URLs', fakeAsync(() => {
+    const { fixture, importPanel } = createComponentWithQueryParams({
+      text: 'See https://first.com/recipe and https://second.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(recipeApiMock.importRecipeStream).toHaveBeenCalledWith('https://first.com/recipe');
+  }));
+
+  it('should not auto-import when ?text is empty string', () => {
+    const { fixture, importPanel } = createComponentWithQueryParams({ text: '' });
+
+    fixture.detectChanges();
+
+    expect(recipeApiMock.importRecipeStream).not.toHaveBeenCalled();
+  });
+
+  it('should show share toast when URL is shared', fakeAsync(() => {
+    const { fixture, component, importPanel } = createComponentWithQueryParams({
+      url: 'https://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(component.shareToast()).toBe('https://example.com/recipe');
+  }));
+
+  it('should expand import section when URL is shared', fakeAsync(() => {
+    const { fixture, component, importPanel } = createComponentWithQueryParams({
+      url: 'https://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+
+    expect(importPanel.importSectionExpanded()).toBe(true);
+  }));
+
+  it('should show error when shared text contains no URL', () => {
+    const { fixture, component, importPanel } = createComponentWithQueryParams({
+      text: 'Just some text without a link',
+    });
+
+    fixture.detectChanges();
+
+    expect(component.serverError()).toBe('dashboard.share.noUrlFound');
+    expect(importPanel.importSectionExpanded()).toBe(true);
+    expect(recipeApiMock.importRecipeStream).not.toHaveBeenCalled();
+  });
+
+  it('should dismiss share toast when dismissShareToast is called', fakeAsync(() => {
+    const { fixture, component, importPanel } = createComponentWithQueryParams({
+      url: 'https://example.com/recipe',
+    });
+
+    runShareFlow(fixture);
+    expect(component.shareToast()).toBeTruthy();
+
+    component.dismissShareToast();
+
+    expect(component.shareToast()).toBeNull();
   }));
 });

@@ -1,55 +1,35 @@
 using FluentAssertions;
-using FluentValidation;
 using FluentValidation.Results;
-using Microsoft.AspNetCore.Http;
-using NSubstitute;
-using SmartSolutionsLab.Yumney.Shared.Web.Validation;
+using SmartSolutionsLab.Yumney.Shared.Web;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Shared.Tests.Web;
 
 public class ValidationExtensionsTests
 {
-    [Fact]
-    public async Task ValidateAndProblemAsync_ValidRequest_ReturnsNull()
-    {
-        var validator = Substitute.For<IValidator<FakeRequest>>();
-        validator.ValidateAsync(Arg.Any<FakeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ValidationResult());
+	[Fact]
+	public void HasFailed_InvalidResult_ReturnsTrue()
+	{
+		var result = new ValidationResult([new ValidationFailure("Name", "Required")]);
 
-        var result = await validator.ValidateAndProblemAsync(new FakeRequest("valid"));
+		result.HasFailed().Should().BeTrue();
+	}
 
-        result.Should().BeNull();
-    }
+	[Fact]
+	public void HasFailed_ValidResult_ReturnsFalse()
+	{
+		var result = new ValidationResult();
 
-    [Fact]
-    public async Task ValidateAndProblemAsync_InvalidRequest_ReturnsValidationProblem()
-    {
-        var validator = Substitute.For<IValidator<FakeRequest>>();
-        var failures = new List<ValidationFailure>
-        {
-            new("Name", "Name is required"),
-        };
-        validator.ValidateAsync(Arg.Any<FakeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ValidationResult(failures));
+		result.HasFailed().Should().BeFalse();
+	}
 
-        var result = await validator.ValidateAndProblemAsync(new FakeRequest(string.Empty));
+	[Fact]
+	public void ToValidationProblem_ReturnsNonNullResult()
+	{
+		var result = new ValidationResult([new ValidationFailure("Name", "Required")]);
 
-        result.Should().NotBeNull();
-    }
+		var httpResult = result.ToValidationProblem();
 
-    [Fact]
-    public async Task ValidateAndProblemAsync_ForwardsCancellationToken()
-    {
-        var validator = Substitute.For<IValidator<FakeRequest>>();
-        validator.ValidateAsync(Arg.Any<FakeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ValidationResult());
-        var cts = new CancellationTokenSource();
-
-        await validator.ValidateAndProblemAsync(new FakeRequest("test"), cts.Token);
-
-        await validator.Received(1).ValidateAsync(Arg.Any<FakeRequest>(), cts.Token);
-    }
-
-    public sealed record FakeRequest(string Name);
+		httpResult.Should().NotBeNull();
+	}
 }

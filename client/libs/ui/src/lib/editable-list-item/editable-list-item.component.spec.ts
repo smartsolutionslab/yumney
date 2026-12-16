@@ -1,7 +1,8 @@
+import { provideYumneyIcons } from '../icons/provide-icons';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { EditableListItemComponent } from './editable-list-item.component';
+import { setupTranslocoTesting } from '@yumney/shared/models';
 
 const en = {
   shared: {
@@ -15,13 +16,7 @@ const en = {
 
 @Component({
   template: `
-    <yn-editable-list-item
-      [index]="index()"
-      [total]="total()"
-      (moveUp)="onMoveUp()"
-      (moveDown)="onMoveDown()"
-      (remove)="onRemove()"
-    >
+    <yn-editable-list-item [index]="index()" [total]="total()" (moveUp)="onMoveUp()" (moveDown)="onMoveDown()" (remove)="onRemove()">
       <span class="projected">Projected Content</span>
     </yn-editable-list-item>
   `,
@@ -41,16 +36,8 @@ describe('EditableListItemComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        TestHostComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: {
-            availableLangs: ['en'],
-            defaultLang: 'en',
-          },
-        }),
-      ],
+      providers: [provideYumneyIcons()],
+      imports: [TestHostComponent, setupTranslocoTesting(en)],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TestHostComponent);

@@ -1,10 +1,11 @@
+import { provideYumneyIcons } from '@yumney/ui';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, Subject, throwError } from 'rxjs';
 import { RecipeEditComponent } from './recipe-edit.component';
-import { RecipeApiService, RecipeDetail } from '@yumney/shared/api-client';
+import { RecipeApiService, RecipeDetail } from '../api';
 import { HttpErrorResponse } from '@angular/common/http';
+import { setupTranslocoTesting } from '@yumney/shared/models';
 
 const mockRecipeDetail: RecipeDetail = {
   identifier: 'abc-123',
@@ -99,17 +100,9 @@ describe('RecipeEditComponent', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [
-        RecipeEditComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: {
-            availableLangs: ['en'],
-            defaultLang: 'en',
-          },
-        }),
-      ],
+      imports: [RecipeEditComponent, setupTranslocoTesting(en)],
       providers: [
+        provideYumneyIcons(),
         provideRouter([]),
         { provide: RecipeApiService, useValue: recipeApiMock },
         {
@@ -237,21 +230,33 @@ describe('RecipeEditComponent', () => {
     expect((data as Record<string, unknown>)['createdAt']).toBeUndefined();
   }));
 
-  it('should navigate to detail on discard', fakeAsync(() => {
+  it('should open discard confirm dialog and navigate on confirm', fakeAsync(() => {
     setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)));
     fixture.detectChanges();
     tick();
 
     component.onDiscard();
+    expect(component.showDiscardConfirm()).toBe(true);
 
+    component.onDiscardConfirmed();
+    expect(component.showDiscardConfirm()).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/recipes', 'abc-123']);
   }));
 
+  it('should not navigate when discard is cancelled', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)));
+    fixture.detectChanges();
+    tick();
+
+    component.onDiscard();
+    component.onDiscardCancelled();
+
+    expect(component.showDiscardConfirm()).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
   it('should call updateRecipe on save', fakeAsync(() => {
-    setupTestBed(
-      vi.fn().mockReturnValue(of(mockRecipeDetail)),
-      vi.fn().mockReturnValue(of(mockRecipeDetail)),
-    );
+    setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)), vi.fn().mockReturnValue(of(mockRecipeDetail)));
     fixture.detectChanges();
     tick();
 
@@ -282,10 +287,7 @@ describe('RecipeEditComponent', () => {
   }));
 
   it('should navigate to detail on successful update', fakeAsync(() => {
-    setupTestBed(
-      vi.fn().mockReturnValue(of(mockRecipeDetail)),
-      vi.fn().mockReturnValue(of(mockRecipeDetail)),
-    );
+    setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)), vi.fn().mockReturnValue(of(mockRecipeDetail)));
     fixture.detectChanges();
     tick();
 
@@ -307,10 +309,7 @@ describe('RecipeEditComponent', () => {
 
   it('should show error on update failure', fakeAsync(() => {
     const httpError = new HttpErrorResponse({ status: 500 });
-    setupTestBed(
-      vi.fn().mockReturnValue(of(mockRecipeDetail)),
-      vi.fn().mockReturnValue(throwError(() => httpError)),
-    );
+    setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)), vi.fn().mockReturnValue(throwError(() => httpError)));
     fixture.detectChanges();
     tick();
 

@@ -1,33 +1,24 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
+using SmartSolutionsLab.Yumney.Shared.Paging;
 using SmartSolutionsLab.Yumney.Shopping.Application.DTOs;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
+using SmartSolutionsLab.Yumney.Shopping.Application.Interfaces;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Application.Queries.Handlers;
 
-#pragma warning disable SA1601
-public sealed partial class GetShoppingListsQueryHandler(
-    IShoppingListRepository shoppingLists,
-    ICurrentUser currentUser,
-    ILogger<GetShoppingListsQueryHandler> logger)
-    : IQueryHandler<GetShoppingListsQuery, Result<IReadOnlyList<ShoppingListSummaryDto>>>
+public sealed class GetShoppingListsQueryHandler(IShoppingListProjectionRepository projection, ICurrentUser currentUser)
+	: IQueryHandler<GetShoppingListsQuery, Result<PagedResult<ShoppingListSummaryDto>>>
 {
-    public async Task<Result<IReadOnlyList<ShoppingListSummaryDto>>> HandleAsync(
-        GetShoppingListsQuery query,
-        CancellationToken cancellationToken = default)
-    {
-        var owner = OwnerIdentifier.From(currentUser.UserId);
+	public async Task<Result<PagedResult<ShoppingListSummaryDto>>> HandleAsync(
+		GetShoppingListsQuery query,
+		CancellationToken cancellationToken = default)
+	{
+		var (paging, sorting) = query;
+		var owner = currentUser.AsOwner();
 
-        LogGetShoppingLists(owner.Value);
+		var (items, totalCount) = await projection.GetByOwnerAsync(owner, paging, sorting, cancellationToken);
 
-        var lists = await shoppingLists.GetByOwnerAsync(owner, cancellationToken);
-
-        var dtos = lists.Select(l => l.ToSummaryDto()).ToList();
-
-        return Result<IReadOnlyList<ShoppingListSummaryDto>>.Success(dtos);
-    }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Fetching shopping lists for owner {OwnerId}")]
-    private partial void LogGetShoppingLists(string ownerId);
+		return items.ToSummaryDtos().AsPagedResult(totalCount, paging);
+	}
 }

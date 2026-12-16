@@ -1,96 +1,266 @@
+// ── Base button reset ──
+%btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--yn-space-3);
+  font-family: inherit;
+  font-weight: var(--yn-font-semibold);
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition:
+    background var(--yn-duration-fast) var(--yn-ease-glass),
+    color var(--yn-duration-fast) var(--yn-ease-glass),
+    border-color var(--yn-duration-fast) var(--yn-ease-glass),
+    box-shadow var(--yn-duration-fast) var(--yn-ease-glass),
+    transform var(--yn-duration-fast) var(--yn-ease-spring);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    transform: scale(1.02);
+  }
+
+  // Keyboard-only focus indicator (mouse clicks don't trigger :focus-visible).
+  &:focus-visible {
+    outline: 2px solid var(--yn-primary);
+    outline-offset: 2px;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: 80ms;
+  }
+
+  // Touch devices (no hover): give tactile press feedback since hover styles
+  // are unreachable. Keep desktop hover styles intact.
+  @media (hover: none) {
+    &:hover:not(:disabled) {
+      transform: none;
+    }
+
+    &:active:not(:disabled) {
+      opacity: 0.8;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+// Variant hover styles are gated on `@media (hover: hover)` so they don't
+// fire on a tap and stick on touch devices. The base touch-only `:active`
+// rule (opacity: 0.8) provides tactile press feedback without a stuck
+// color state.
+
+// ── Primary ──
 .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  border: none;
-  border-radius: 6px;
+  @extend %btn-base;
+  padding: var(--yn-button-padding-y) var(--yn-button-padding-x);
+  border-radius: var(--yn-radius-button);
   background: var(--yn-primary);
-  color: var(--yn-surface);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
+  color: var(--yn-text-inverse);
+  font-size: var(--yn-text-lg);
 
-  &:hover:not(:disabled) {
-    background: var(--yn-primary-hover);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--yn-primary-hover);
+      box-shadow: var(--yn-shadow-primary-glow);
+    }
   }
 }
 
-.btn-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
+// ── Secondary (outline, glass-tinted) ──
+.btn-secondary {
+  @extend %btn-base;
+  padding: var(--yn-button-padding-y) var(--yn-button-padding-x);
+  border: 1.5px solid var(--yn-glass-border);
+  border-radius: var(--yn-radius-button);
+  background: var(--yn-glass-bg);
+  backdrop-filter: blur(var(--yn-glass-blur-soft));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
+  color: var(--yn-text-muted);
+  font-size: var(--yn-text-lg);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--yn-primary);
+      color: var(--yn-primary);
+      background: var(--yn-primary-light);
+    }
+  }
+}
+
+// ── Ghost (text-only, glass-tinted on hover) ──
+.btn-ghost {
+  @extend %btn-base;
+  padding: var(--yn-button-padding-y) var(--yn-space-6);
   border: none;
-  border-radius: 6px;
-  background: var(--yn-link);
-  color: var(--yn-surface);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
+  border-radius: var(--yn-radius-button);
+  background: transparent;
+  color: var(--yn-text-muted);
+  font-size: var(--yn-text-md);
 
-  &:hover:not(:disabled) {
-    background: var(--yn-link-hover);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--yn-glass-bg);
+      backdrop-filter: blur(var(--yn-glass-blur-soft));
+      -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
+      color: var(--yn-text);
+    }
   }
 }
 
+// ── Danger ──
 .btn-danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  border: 1px solid var(--yn-danger);
-  border-radius: 6px;
+  @extend %btn-base;
+  padding: var(--yn-space-2) var(--yn-space-6);
+  border: 1.5px solid var(--yn-danger);
+  border-radius: var(--yn-radius-button);
   background: transparent;
   color: var(--yn-danger);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
+  font-size: var(--yn-text-base);
+  font-weight: var(--yn-font-medium);
 
-  &:hover:not(:disabled) {
-    background: var(--yn-danger);
-    color: var(--yn-surface);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--yn-danger);
+      color: var(--yn-text-inverse);
+    }
+  }
+}
+
+// ── Danger filled ──
+.btn-danger-filled {
+  @extend %btn-base;
+  padding: var(--yn-space-2) var(--yn-space-6);
+  border-radius: var(--yn-radius-button);
+  background: var(--yn-danger);
+  color: var(--yn-text-inverse);
+  font-size: var(--yn-text-base);
+  font-weight: var(--yn-font-medium);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: #b91c1c;
+      box-shadow: var(--yn-shadow-danger-glow);
+    }
+  }
+}
+
+// ── Link-style button ──
+.btn-link {
+  @extend %btn-base;
+  padding: var(--yn-space-2) var(--yn-space-6);
+  border-radius: var(--yn-radius-sm);
+  background: var(--yn-link);
+  color: var(--yn-surface);
+  font-size: var(--yn-text-base);
+  font-weight: var(--yn-font-medium);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--yn-link-hover);
+    }
+  }
+}
+
+// ── Dashed add button ──
+.btn-dashed {
+  @extend %btn-base;
+  padding: var(--yn-button-padding-y) var(--yn-space-5);
+  border: 2px dashed var(--yn-border);
+  border-radius: var(--yn-radius-button);
+  background: transparent;
+  color: var(--yn-primary);
+  font-size: var(--yn-text-md);
+  width: 100%;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--yn-primary);
+      background: var(--yn-primary-light);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: var(--yn-primary-light-end);
+  }
+}
+
+// ── Icon button (small square) ──
+.btn-icon {
+  @extend %btn-base;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1.5px solid var(--yn-border);
+  border-radius: var(--yn-radius-md);
+  background: var(--yn-surface);
+  color: var(--yn-text-muted);
+  font-size: var(--yn-text-sm);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--yn-primary);
+      background: var(--yn-primary-light);
+      color: var(--yn-primary);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: var(--yn-primary-light-end);
   }
 
   &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    opacity: 0.25;
+  }
+
+  &.btn-icon--danger {
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        border-color: var(--yn-danger);
+        background: var(--yn-danger-light);
+        color: var(--yn-danger);
+      }
+    }
   }
 }
 
+// ── Back link ──
 .back-link {
   display: inline-block;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--yn-space-7);
   color: var(--yn-primary);
   text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--yn-text-base);
+  font-weight: var(--yn-font-medium);
 
-  &:hover {
-    color: var(--yn-primary-hover);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--yn-primary-hover);
+    }
   }
 }
 
+// ── Spinner (for use inside buttons) ──
 .btn-spinner {
   display: inline-block;
   width: 1rem;
   height: 1rem;
   border: 2px solid rgb(255 255 255 / 30%);
   border-top-color: var(--yn-surface);
-  border-radius: 50%;
+  border-radius: var(--yn-radius-circle);
   animation: btn-spin 0.6s linear infinite;
 }
 

@@ -5,6 +5,11 @@ dist
 tmp
 out-tsc
 
+# Native Federation generated tsconfig — derived from tsconfig.app.json
+# on every build (apps/<name>/tsconfig.app.json + discovered entry points).
+# Do NOT hand-edit; the build will overwrite it.
+apps/**/tsconfig.federation.json
+
 # dependencies
 node_modules
 
@@ -55,3 +60,5 @@ apps/shell-e2e/.auth/
 
 vite.config.*.timestamp*
 vitest.config.*.timestamp*
+client/src/.auth/
+client/src/.auth/

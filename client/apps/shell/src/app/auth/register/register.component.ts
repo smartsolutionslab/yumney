@@ -1,82 +1,64 @@
-import { Component, ChangeDetectionStrategy, signal, inject, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { AuthApiService } from '@yumney/shared/api-client';
-import {
-  passwordsMatchValidator,
-  hasControlError,
-  createAsyncState,
-  VALIDATION,
-  HttpErrorMap,
-} from '@yumney/shared/models';
+import { AuthApiService } from '@yumney/shared/api-auth';
+import { passwordsMatchValidator, createAsyncState, ensureFormValid, VALIDATION, ERROR_MAPS, ROUTES } from '@yumney/shared/models';
+import { CardComponent, FormFieldComponent, MessageBannerComponent, SubmitButtonComponent } from '@yumney/ui';
 
 @Component({
   selector: 'yn-register',
-  imports: [ReactiveFormsModule, TranslocoModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoModule,
+    RouterLink,
+    CardComponent,
+    FormFieldComponent,
+    MessageBannerComponent,
+    SubmitButtonComponent,
+  ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterComponent {
-  private static readonly registerErrorMap: HttpErrorMap = {
-    409: 'auth.register.errors.emailAlreadyExists',
-    422: 'auth.register.errors.validationFailed',
-    default: 'auth.register.errors.generic',
-  };
+  protected readonly ROUTES = ROUTES;
 
-  private fb = inject(FormBuilder);
+  private formBuilder = inject(FormBuilder);
   private authApi = inject(AuthApiService);
-  private asyncState = createAsyncState(inject(DestroyRef));
+  private asyncState = createAsyncState();
 
   isLoading = this.asyncState.isLoading;
   isSuccess = signal(false);
   serverError = this.asyncState.serverError;
 
-  form = this.fb.nonNullable.group(
+  form = this.formBuilder.nonNullable.group(
     {
-      email: [
-        '',
-        [Validators.required, Validators.email, Validators.maxLength(VALIDATION.EMAIL_MAX_LENGTH)],
-      ],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(VALIDATION.USERS.EMAIL.MAX_LENGTH)]],
       password: [
         '',
         [
           Validators.required,
-          Validators.minLength(VALIDATION.PASSWORD_MIN_LENGTH),
-          Validators.pattern(/[A-Z]/),
-          Validators.pattern(/[a-z]/),
-          Validators.pattern(/[0-9]/),
+          Validators.minLength(VALIDATION.USERS.PASSWORD.MIN_LENGTH),
+          Validators.pattern(new RegExp(VALIDATION.USERS.PASSWORD.UPPERCASE_PATTERN)),
+          Validators.pattern(new RegExp(VALIDATION.USERS.PASSWORD.LOWERCASE_PATTERN)),
+          Validators.pattern(new RegExp(VALIDATION.USERS.PASSWORD.DIGIT_PATTERN)),
         ],
       ],
       confirmPassword: ['', [Validators.required]],
-      displayName: [
-        '',
-        [Validators.required, Validators.maxLength(VALIDATION.DISPLAY_NAME_MAX_LENGTH)],
-      ],
+      displayName: ['', [Validators.required, Validators.maxLength(VALIDATION.USERS.DISPLAY_NAME.MAX_LENGTH)]],
     },
     { validators: [passwordsMatchValidator] },
   );
 
   onSubmit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (!ensureFormValid(this.form)) return;
 
     const { email, password, displayName } = this.form.getRawValue();
 
-    this.asyncState.execute(
-      this.authApi.register({ email, password, displayName }),
-      RegisterComponent.registerErrorMap,
-      () => {
-        this.isSuccess.set(true);
-        this.form.reset();
-      },
-    );
-  }
-
-  hasError(field: string, error: string): boolean {
-    return hasControlError(this.form, field, error);
+    this.asyncState.execute(this.authApi.register({ email, password, displayName }), ERROR_MAPS.auth.register, () => {
+      this.isSuccess.set(true);
+      this.form.reset();
+    });
   }
 }

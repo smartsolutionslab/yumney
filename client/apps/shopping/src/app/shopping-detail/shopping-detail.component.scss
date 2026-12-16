@@ -1,10 +1,12 @@
 @use 'banners';
 @use 'buttons';
+@use 'glass';
+@use 'ingredient-display' as id;
 
 .shopping-detail-container {
   max-width: 900px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: var(--yn-space-8) var(--yn-space-5);
 }
 
 // .back-link provided by @use 'buttons'
@@ -14,86 +16,161 @@
 }
 
 h1 {
-  margin: 0 0 1.5rem;
-  font-size: 1.75rem;
-  font-weight: 700;
+  margin: 0 0 var(--yn-space-7);
+  font-size: var(--yn-text-5xl);
+  font-weight: var(--yn-font-bold);
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--yn-space-4);
+  margin-bottom: var(--yn-space-5);
 }
 
-.progress {
-  font-size: 0.875rem;
+// ── Glass progress bar ──
+.progress-bar-container {
+  @include glass.glass-surface(0);
+  padding: var(--yn-space-4) var(--yn-space-5);
+  border-radius: var(--yn-radius-card);
+  margin-bottom: var(--yn-space-6);
+}
+
+.progress-text {
+  font-size: var(--yn-text-base);
   color: var(--yn-text-muted);
-  margin-right: auto;
+  margin-bottom: var(--yn-space-3);
 }
 
+.progress-track {
+  height: 6px;
+  border-radius: var(--yn-radius-full);
+  background: var(--yn-glass-bg);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--yn-radius-full);
+  background: var(--yn-primary);
+  transition: width var(--yn-duration-normal) var(--yn-ease-spring);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// ── Items list (rendered inside category sections) ──
 .items-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 2rem;
+  margin: 0;
 
   li {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0;
+    gap: var(--yn-space-3);
+    padding: var(--yn-space-3) var(--yn-space-2);
     border-bottom: 1px solid var(--yn-border-light);
-    font-size: 0.9375rem;
-    cursor: pointer;
+    font-size: var(--yn-text-md);
+    border-radius: var(--yn-radius-md);
+    transition:
+      background var(--yn-duration-fast) var(--yn-ease-glass),
+      opacity var(--yn-duration-normal) var(--yn-ease-glass);
 
     &:last-child {
       border-bottom: none;
     }
 
-    &.checked .item-name,
-    &.checked .item-amount,
-    &.checked .item-unit {
-      text-decoration: line-through;
-      color: var(--yn-text-light);
+    &:hover {
+      background: var(--yn-glass-bg);
+    }
+
+    &.checked {
+      opacity: 0.5;
+
+      .item-name,
+      .item-amount,
+      .item-unit {
+        text-decoration: line-through;
+        color: var(--yn-text-light);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 
   input[type='checkbox'] {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.25rem;
+    height: 1.25rem;
     accent-color: var(--yn-primary);
     cursor: pointer;
     flex-shrink: 0;
   }
+
+  .item-name {
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .category-picker {
+    margin-left: auto;
+    padding: var(--yn-space-1) var(--yn-space-2);
+    background: var(--yn-glass-bg);
+    border: 1px solid var(--yn-glass-border-subtle);
+    border-radius: var(--yn-radius-pill);
+    color: var(--yn-text-muted);
+    font-size: var(--yn-text-xs);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--yn-glass-bg-elevated);
+      color: var(--yn-text);
+    }
+  }
 }
 
-.item-amount {
-  font-weight: 600;
-  color: var(--yn-primary);
-  min-width: 2.5rem;
-}
-
-.item-unit {
-  color: var(--yn-text-light);
-  min-width: 2rem;
-}
-
-.item-name {
-  color: var(--yn-text);
-}
+@include id.ingredient-display('.item-amount', '.item-unit', '.item-name');
 
 .source-link {
-  margin-top: 1rem;
-  padding-top: 1rem;
+  margin-top: var(--yn-space-5);
+  padding-top: var(--yn-space-5);
   border-top: 1px solid var(--yn-border-medium);
 
   a {
     color: var(--yn-primary);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: var(--yn-text-base);
 
     &:hover {
       text-decoration: underline;
     }
+  }
+}
+
+// ── All done celebration ──
+.all-done {
+  @include glass.glass-card;
+  text-align: center;
+  padding: var(--yn-space-8);
+  animation: yn-scale-up var(--yn-duration-normal) var(--yn-ease-spring) both;
+
+  h2 {
+    margin: 0 0 var(--yn-space-3);
+    font-size: var(--yn-text-2xl);
+    color: var(--yn-success);
+  }
+
+  p {
+    margin: 0;
+    color: var(--yn-text-muted);
+    font-size: var(--yn-text-base);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

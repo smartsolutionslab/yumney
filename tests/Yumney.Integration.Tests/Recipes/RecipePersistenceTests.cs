@@ -3,265 +3,287 @@ using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Recipes.Infrastructure.Persistence;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Paging;
+using SmartSolutionsLab.Yumney.TestBuilders.Recipes;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.Recipes;
 
 [Collection(AspireCollection.Name)]
-public class RecipePersistenceTests : IAsyncLifetime
+public class RecipePersistenceTests(AspireFixture fixture) : IAsyncLifetime
 {
-    private readonly AspireFixture fixture;
-    private readonly OwnerIdentifier owner = OwnerIdentifier.From($"persist-test-{Guid.NewGuid():N}");
+	private readonly OwnerIdentifier owner = OwnerIdentifier.From($"persist-test-{Guid.NewGuid():N}");
 
-    public RecipePersistenceTests(AspireFixture fixture)
-    {
-        this.fixture = fixture;
-    }
+	public Task InitializeAsync() => Task.CompletedTask;
 
-    public Task InitializeAsync() => Task.CompletedTask;
+	public Task DisposeAsync() => AspireFixture.CleanupAsync(
+		fixture.CreateRecipesDbContextAsync,
+		ctx => ctx.Recipes.Where(recipe => recipe.Owner == owner));
 
-    public async Task DisposeAsync()
-    {
-        await using var context = await fixture.CreateRecipesDbContextAsync();
-        var recipes = await context.Recipes
-            .Where(r => r.Owner == owner)
-            .ToListAsync();
-        context.Recipes.RemoveRange(recipes);
-        await context.SaveChangesAsync();
-    }
+	[Fact]
+	public async Task AddAsync_NewRecipe_PersistsWithAllRelationsAndOptionalFields()
+	{
+		var recipe = RecipeFactory.Lasagne(owner.Value);
 
-    [Fact]
-    public async Task AddAsync_NewRecipe_PersistsToDatabase()
-    {
-        var recipe = RecipeFactory.Lasagne(owner.Value);
+		await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
+		{
+			var recipes = new RecipeRepository(writeContext);
+			await recipes.AddAsync(recipe);
+			await writeContext.SaveChangesAsync();
+		}
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var saved = await readContext.Recipes
+			.Include(r => r.Ingredients)
+			.Include(r => r.Steps)
+			.FirstOrDefaultAsync(r => r.Id == recipe.Id);
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var saved = await readContext.Recipes
-            .Include(r => r.Ingredients)
-            .Include(r => r.Steps)
-            .FirstOrDefaultAsync(r => r.Id == recipe.Id);
+		saved.Should().NotBeNull();
+		saved!.Title.Should().Be(RecipeTitle.From("Classic Lasagne"));
+		saved.Description!.Value.Should().Contain("Bolognese");
+		saved.Servings.Should().Be(Servings.From(6));
+		saved.Ingredients.Should().HaveCount(10);
+		saved.Ingredients.Select(ingredient => ingredient.Name).Should().Contain(IngredientName.From("Mozzarella"));
+		saved.Steps.Should().HaveCount(5);
+		saved.Steps.First(slot => slot.Number == StepNumber.From(1)).Description.Value
+			.Should().Contain("Brown the ground beef");
+	}
 
-        saved.Should().NotBeNull();
-        saved!.Title.Value.Should().Be("Classic Lasagne");
-    }
+	[Fact]
+	public async Task GetByIdAsync_ExistingRecipe_ReturnsWithRelations()
+	{
+		var recipe = RecipeFactory.TomatoSoup(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-    [Fact]
-    public async Task AddAsync_NewRecipe_PersistsIngredients()
-    {
-        var recipe = RecipeFactory.Lasagne(owner.Value);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var loaded = await recipes.GetByIdAsync(recipe.Id);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		loaded.Title.Should().Be(RecipeTitle.From("Roasted Tomato Soup"));
+		loaded.Ingredients.Should().NotBeEmpty();
+		loaded.Steps.Should().NotBeEmpty();
+	}
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var saved = await readContext.Recipes
-            .Include(r => r.Ingredients)
-            .FirstOrDefaultAsync(r => r.Id == recipe.Id);
+	[Fact]
+	public async Task GetByIdAsync_NonExistent_ThrowsEntityNotFoundException()
+	{
+		await using var context = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(context);
 
-        saved!.Ingredients.Should().HaveCount(10);
-        saved.Ingredients.Select(i => i.Name.Value).Should().Contain("Mozzarella");
-    }
+		var act = () => recipes.GetByIdAsync(RecipeIdentifier.New());
 
-    [Fact]
-    public async Task AddAsync_NewRecipe_PersistsSteps()
-    {
-        var recipe = RecipeFactory.Lasagne(owner.Value);
+		await act.Should().ThrowAsync<EntityNotFoundException>();
+	}
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+	[Fact]
+	public async Task GetByIdAsync_ReturnsDetachedEntity()
+	{
+		var recipe = RecipeFactory.TomatoSoup(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var saved = await readContext.Recipes
-            .Include(r => r.Steps)
-            .FirstOrDefaultAsync(r => r.Id == recipe.Id);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var loaded = await recipes.GetByIdAsync(recipe.Id);
 
-        saved!.Steps.Should().HaveCount(5);
-        saved.Steps.First(s => s.Number.Value == 1).Description.Value
-            .Should().Contain("Brown the ground beef");
-    }
+		readContext.Entry(loaded).State.Should().Be(EntityState.Detached);
+	}
 
-    [Fact]
-    public async Task AddAsync_NewRecipe_PersistsOptionalFields()
-    {
-        var recipe = RecipeFactory.Lasagne(owner.Value);
+	[Fact]
+	public async Task GetByIdForUpdateAsync_ReturnsTrackedEntity()
+	{
+		var recipe = RecipeFactory.TomatoSoup(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var loaded = await recipes.GetByIdForUpdateAsync(recipe.Id);
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var saved = await readContext.Recipes.FirstOrDefaultAsync(r => r.Id == recipe.Id);
+		readContext.Entry(loaded).State.Should().Be(EntityState.Unchanged);
+	}
 
-        saved!.Description!.Value.Should().Contain("Bolognese");
-        saved.Servings!.Value.Should().Be(6);
-    }
+	[Fact]
+	public async Task GetByIdAsync_RecipeWithTags_LoadsTags()
+	{
+		var recipe = RecipeFactory.Lasagne(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-    [Fact]
-    public async Task GetByIdAsync_ExistingRecipe_ReturnsWithRelations()
-    {
-        var recipe = RecipeFactory.TomatoSoup(owner.Value);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var loaded = await recipes.GetByIdAsync(recipe.Id);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		loaded.Tags.Select(tag => tag.Value).Should().BeEquivalentTo(["italian", "pasta", "comfort-food"]);
+	}
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var repository2 = new RecipeRepository(readContext);
-        var loaded = await repository2.GetByIdAsync(recipe.Id);
+	[Fact]
+	public async Task GetRecentByOwnerWithIngredientsAsync_ReturnsRecipesWithIngredientsLoaded()
+	{
+		var lasagne = RecipeFactory.Lasagne(owner.Value);
+		var soup = RecipeFactory.TomatoSoup(owner.Value);
+		await fixture.SeedRecipesAsync(lasagne, soup);
 
-        loaded.Should().NotBeNull();
-        loaded!.Title.Value.Should().Be("Roasted Tomato Soup");
-        loaded.Ingredients.Should().NotBeEmpty();
-        loaded.Steps.Should().NotBeEmpty();
-    }
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var loaded = await recipes.GetRecentByOwnerWithIngredientsAsync(owner, maxResults: 100);
 
-    [Fact]
-    public async Task GetByIdAsync_NonExistent_ReturnsNull()
-    {
-        await using var context = await fixture.CreateRecipesDbContextAsync();
-        var repository = new RecipeRepository(context);
+		loaded.Should().HaveCount(2);
+		loaded.Should().AllSatisfy(r => r.Ingredients.Should().NotBeEmpty());
+	}
 
-        var loaded = await repository.GetByIdAsync(RecipeIdentifier.New());
+	[Fact]
+	public async Task GetRecentByOwnerWithIngredientsAsync_OtherOwnersRecipes_NotIncluded()
+	{
+		var mine = RecipeFactory.Lasagne(owner.Value);
+		var otherOwner = OwnerIdentifier.From($"other-{Guid.NewGuid():N}");
+		var theirs = RecipeFactory.TomatoSoup(otherOwner.Value);
+		try
+		{
+			await fixture.SeedRecipesAsync(mine, theirs);
 
-        loaded.Should().BeNull();
-    }
+			await using var readContext = await fixture.CreateRecipesDbContextAsync();
+			var recipes = new RecipeRepository(readContext);
+			var loaded = await recipes.GetRecentByOwnerWithIngredientsAsync(owner, maxResults: 100);
 
-    [Fact]
-    public async Task UpdateAsync_ExistingRecipe_PersistsChanges()
-    {
-        var recipe = RecipeFactory.TomatoSoup(owner.Value);
+			loaded.Should().ContainSingle().Which.Id.Should().Be(mine.Id);
+		}
+		finally
+		{
+			await AspireFixture.CleanupAsync(
+				fixture.CreateRecipesDbContextAsync,
+				ctx => ctx.Recipes.Where(recipe => recipe.Owner == otherOwner));
+		}
+	}
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+	[Fact]
+	public async Task GetRecentByOwnerWithIngredientsAsync_NoRecipes_ReturnsEmpty()
+	{
+		await using var context = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(context);
 
-        await using (var updateContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(updateContext);
-            var loaded = await repository.GetByIdAsync(recipe.Id);
-            loaded!.Update(
-                new RecipeTitle("Updated Tomato Soup"),
-                [Ingredient.Create(new IngredientName("Cherry tomatoes"), new Amount(800), new Unit("g"))],
-                [Step.Create(new StepNumber(1), new StepDescription("Roast cherry tomatoes"))],
-                new RecipeDescription("Updated description"),
-                new Servings(2));
-            await repository.UpdateAsync(loaded);
-        }
+		var loaded = await recipes.GetRecentByOwnerWithIngredientsAsync(owner, maxResults: 100);
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var updated = await readContext.Recipes
-            .Include(r => r.Ingredients)
-            .Include(r => r.Steps)
-            .FirstOrDefaultAsync(r => r.Id == recipe.Id);
+		loaded.Should().BeEmpty();
+	}
 
-        updated!.Title.Value.Should().Be("Updated Tomato Soup");
-        updated.Description!.Value.Should().Be("Updated description");
-        updated.Servings!.Value.Should().Be(2);
-        updated.Ingredients.Should().ContainSingle();
-        updated.Ingredients[0].Name.Value.Should().Be("Cherry tomatoes");
-        updated.Steps.Should().ContainSingle();
-    }
+	[Fact]
+	public async Task GetByOwnerAsync_RecipeWithTags_LoadsTagsForListItems()
+	{
+		var recipe = RecipeFactory.Lasagne(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
+		var paging = PagingOptions.From(1, 20);
+		var sorting = new SortingOptions<RecipeSortField>(RecipeSortField.Date, SortDirection.Descending);
 
-    [Fact]
-    public async Task DeleteAsync_ExistingRecipe_RemovesFromDatabase()
-    {
-        var recipe = RecipeFactory.ChocolateCake(owner.Value);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var page = await recipes.GetByOwnerAsync(owner, paging, sorting);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		page.Items.Single().Tags.Select(tag => tag.Value).Should().BeEquivalentTo(["italian", "pasta", "comfort-food"]);
+	}
 
-        await using (var deleteContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(deleteContext);
-            var loaded = await repository.GetByIdAsync(recipe.Id);
-            await repository.DeleteAsync(loaded!);
-        }
+	[Fact]
+	public async Task UpdateAsync_ExistingRecipe_PersistsChanges()
+	{
+		var recipe = RecipeFactory.TomatoSoup(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var deleted = await readContext.Recipes.FirstOrDefaultAsync(r => r.Id == recipe.Id);
+		var updatedTitle = RecipeTitle.From("Updated Tomato Soup");
+		var updatedDescription = RecipeDescription.From("Updated description");
+		var updatedServings = Servings.From(2);
+		var ingredientName = IngredientName.From("Cherry tomatoes");
 
-        deleted.Should().BeNull();
-    }
+		await using (var updateContext = await fixture.CreateRecipesDbContextAsync())
+		{
+			var recipes = new RecipeRepository(updateContext);
+			var loaded = await recipes.GetByIdForUpdateAsync(recipe.Id);
+			loaded.Update(
+				updatedTitle,
+				[IngredientBuilder.A().Named(ingredientName).WithQuantity(800, Unit.Gram)],
+				[StepBuilder.A().Numbered(1).WithDescription("Roast cherry tomatoes")],
+				updatedDescription,
+				updatedServings);
+			await updateContext.SaveChangesAsync();
+		}
 
-    [Fact]
-    public async Task ExistsBySourceUrlAsync_ExistingUrl_ReturnsTrue()
-    {
-        var sourceUrl = new RecipeUrl("https://example.com/lasagne-test");
-        var recipe = Recipe.Create(
-            new RecipeTitle("URL Test Recipe"),
-            owner,
-            [Ingredient.Create(new IngredientName("Test"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Test"))],
-            sourceUrl: sourceUrl);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var updated = await readContext.Recipes
+			.Include(r => r.Ingredients)
+			.Include(r => r.Steps)
+			.FirstOrDefaultAsync(r => r.Id == recipe.Id);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		updated!.Title.Should().Be(updatedTitle);
+		updated.Description.Should().Be(updatedDescription);
+		updated.Servings.Should().Be(updatedServings);
+		updated.Ingredients.Should().ContainSingle();
+		updated.Ingredients[0].Name.Should().Be(ingredientName);
+		updated.Steps.Should().ContainSingle();
+	}
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var repository2 = new RecipeRepository(readContext);
-        var exists = await repository2.ExistsBySourceUrlAsync(sourceUrl, owner);
+	[Fact]
+	public async Task DeleteAsync_ExistingRecipe_RemovesFromDatabase()
+	{
+		var recipe = RecipeFactory.ChocolateCake(owner.Value);
+		await fixture.SeedRecipesAsync(recipe);
 
-        exists.Should().BeTrue();
-    }
+		await using (var deleteContext = await fixture.CreateRecipesDbContextAsync())
+		{
+			var recipes = new RecipeRepository(deleteContext);
+			var loaded = await recipes.GetByIdForUpdateAsync(recipe.Id);
+			recipes.Remove(loaded);
+			await deleteContext.SaveChangesAsync();
+		}
 
-    [Fact]
-    public async Task ExistsBySourceUrlAsync_DifferentOwner_ReturnsFalse()
-    {
-        var sourceUrl = new RecipeUrl("https://example.com/owner-test");
-        var recipe = Recipe.Create(
-            new RecipeTitle("Owner Test Recipe"),
-            owner,
-            [Ingredient.Create(new IngredientName("Test"), null, null)],
-            [Step.Create(new StepNumber(1), new StepDescription("Test"))],
-            sourceUrl: sourceUrl);
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var deleted = await readContext.Recipes.FirstOrDefaultAsync(r => r.Id == recipe.Id);
 
-        await using (var writeContext = await fixture.CreateRecipesDbContextAsync())
-        {
-            var repository = new RecipeRepository(writeContext);
-            await repository.AddAsync(recipe);
-        }
+		deleted.Should().BeNull();
+	}
 
-        await using var readContext = await fixture.CreateRecipesDbContextAsync();
-        var repository2 = new RecipeRepository(readContext);
-        var exists = await repository2.ExistsBySourceUrlAsync(sourceUrl, OwnerIdentifier.From("other-user"));
+	[Fact]
+	public async Task ExistsBySourceUrlAsync_ExistingUrl_ReturnsTrue()
+	{
+		var sourceUrl = RecipeUrl.From("https://example.com/lasagne-test");
+		var recipe = RecipeBuilder.A()
+			.WithTitle("URL Test Recipe")
+			.OwnedBy(owner)
+			.WithSourceUrl(sourceUrl)
+			.Build();
+		await fixture.SeedRecipesAsync(recipe);
 
-        exists.Should().BeFalse();
-    }
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var exists = await recipes.ExistsBySourceUrlAsync(sourceUrl, owner);
 
-    [Fact]
-    public async Task ExistsBySourceUrlAsync_NonExistentUrl_ReturnsFalse()
-    {
-        await using var context = await fixture.CreateRecipesDbContextAsync();
-        var repository = new RecipeRepository(context);
+		exists.Should().BeTrue();
+	}
 
-        var exists = await repository.ExistsBySourceUrlAsync(
-            new RecipeUrl("https://example.com/nonexistent"),
-            owner);
+	[Fact]
+	public async Task ExistsBySourceUrlAsync_DifferentOwner_ReturnsFalse()
+	{
+		var sourceUrl = RecipeUrl.From("https://example.com/owner-test");
+		var recipe = RecipeBuilder.A()
+			.WithTitle("Owner Test Recipe")
+			.OwnedBy(owner)
+			.WithSourceUrl(sourceUrl)
+			.Build();
+		await fixture.SeedRecipesAsync(recipe);
 
-        exists.Should().BeFalse();
-    }
+		await using var readContext = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(readContext);
+		var exists = await recipes.ExistsBySourceUrlAsync(sourceUrl, OwnerIdentifier.From("other-user"));
+
+		exists.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task ExistsBySourceUrlAsync_NonExistentUrl_ReturnsFalse()
+	{
+		await using var context = await fixture.CreateRecipesDbContextAsync();
+		var recipes = new RecipeRepository(context);
+
+		var exists = await recipes.ExistsBySourceUrlAsync(
+			RecipeUrl.From("https://example.com/nonexistent"),
+			owner);
+
+		exists.Should().BeFalse();
+	}
 }

@@ -1,16 +1,21 @@
 using System.Globalization;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record StepNumber
+public sealed record StepNumber : IValueObject<int>
 {
-    public int Value { get; }
+	public int Value { get; }
 
-    public StepNumber(int value)
-    {
-        Value = Ensure.That(value).IsPositive().AndReturn();
-    }
+	private StepNumber(int value)
+	{
+		Value = Ensure.That(value).IsPositive().AndReturn();
+	}
 
-    public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
+	public static StepNumber From(int value) => new(value);
+
+	public static implicit operator int(StepNumber obj) => obj.Value;
+
+	public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
 }

@@ -1,47 +1,64 @@
-using Microsoft.Extensions.Logging;
 using SmartSolutionsLab.Yumney.Recipes.Application.DTOs;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 using SmartSolutionsLab.Yumney.Shared.CQRS;
+using SmartSolutionsLab.Yumney.Shared.Outcomes;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Commands.Handlers;
 
-#pragma warning disable SA1601 // Partial elements should be documented (required for LoggerMessage source generation)
-public sealed partial class ImportRecipeCommandHandler(IWebScraper scraper, IRecipeExtractionService extraction, ILogger<ImportRecipeCommandHandler> logger)
-    : ICommandHandler<ImportRecipeCommand, Result<ExtractedRecipeDto>>
+// MCP / Voice clients call this via POST /api/v1/recipes/import — there's no
+// user-review step in the LLM flow, so the handler extracts AND persists.
+// Earlier shape (extract-only, returning ExtractedRecipeDto) was a #820 bug:
+// the capability description promised "add it to the user's collection" but
+// the implementation just parsed and threw the result away. The UI uses the
+// SSE-streaming endpoint for the review-and-save pattern; this command is
+// specifically the headless import-and-save path.
+public sealed class ImportRecipeCommandHandler(
+	IWebScraper scraper,
+	IRecipeExtractionService extraction,
+	ICommandHandler<SaveRecipeCommand, Result<SavedRecipeDto>> saveHandler)
+	: ICommandHandler<ImportRecipeCommand, Result<SavedRecipeDto>>
 {
-    public async Task<Result<ExtractedRecipeDto>> HandleAsync(ImportRecipeCommand command, CancellationToken cancellationToken = default)
-    {
-        var url = command.Url;
-        LogImportAttempt(url.Value);
+	public async Task<Result<SavedRecipeDto>> HandleAsync(ImportRecipeCommand command, CancellationToken cancellationToken = default)
+	{
+		var url = command.Url;
 
-        var scrapeResult = await scraper.ScrapeAsync(url, cancellationToken);
-        if (scrapeResult.IsFailure)
-        {
-            LogScrapeFailed(url.Value, scrapeResult.Error!.Code);
-            return Result<ExtractedRecipeDto>.Failure(scrapeResult.Error!);
-        }
+		var scrapeResult = await scraper.ScrapeAsync(url, cancellationToken);
+		if (scrapeResult is not ScrapedContent content) return scrapeResult.AsError();
 
-        var extractResult = await extraction.ExtractAsync(scrapeResult.Value, cancellationToken);
-        if (extractResult.IsFailure)
-        {
-            LogExtractionFailed(url.Value, extractResult.Error!.Code);
-            return Result<ExtractedRecipeDto>.Failure(extractResult.Error!);
-        }
+		var extractResult = await extraction.ExtractAsync(content, cancellationToken);
+		if (extractResult is not ExtractedRecipeDto extracted) return extractResult.AsError();
 
-        LogImportSuccess(url.Value, extractResult.Value.Title);
-        return extractResult;
-    }
+		var saveCommand = BuildSaveCommand(extracted, url);
+		return await saveHandler.HandleAsync(saveCommand, cancellationToken);
+	}
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Recipe import requested for URL {SourceUrl}")]
-    private partial void LogImportAttempt(string sourceUrl);
+	private static SaveRecipeCommand BuildSaveCommand(ExtractedRecipeDto extracted, RecipeUrl sourceUrl)
+	{
+		var ingredients = extracted.Ingredients
+			.Select(item => new SaveRecipeIngredientItem(
+				IngredientName.From(item.Name),
+				Quantity.FromNullable(
+					Amount.FromNullable(item.Amount),
+					Unit.FromNullable(item.Unit))))
+			.ToList();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Scraping failed for URL {SourceUrl}: {Error}")]
-    private partial void LogScrapeFailed(string sourceUrl, string error);
+		var steps = extracted.Steps
+			.Select(step => new SaveRecipeStepItem(StepNumber.From(step.Number), StepDescription.From(step.Description)))
+			.ToList();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Extraction failed for URL {SourceUrl}: {Error}")]
-    private partial void LogExtractionFailed(string sourceUrl, string error);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Recipe '{Title}' extracted from {SourceUrl}")]
-    private partial void LogImportSuccess(string sourceUrl, string title);
+		return new SaveRecipeCommand(
+			RecipeTitle.From(extracted.Title),
+			ingredients,
+			steps,
+			RecipeDescription.FromNullable(extracted.Description),
+			Domain.Recipe.Servings.FromNullable(extracted.Servings),
+			TimingInfo.FromNullable(
+				PreparationTime.FromNullable(extracted.PrepTimeMinutes),
+				CookingTime.FromNullable(extracted.CookTimeMinutes)),
+			Domain.Recipe.Difficulty.FromNullable(extracted.Difficulty),
+			Domain.Recipe.ImageUrl.FromNullable(extracted.ImageUrl),
+			RecipeLanguage.FromNullable(extracted.Language),
+			sourceUrl);
+	}
 }

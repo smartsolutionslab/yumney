@@ -1,73 +1,42 @@
-import { test, expect, Page } from '@playwright/test';
-
-async function setupKeycloakMock(page: Page) {
-  await page.route('**/realms/yumney/.well-known/openid-configuration', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        issuer: 'http://localhost:8080/realms/yumney',
-        authorization_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/auth',
-        token_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/token',
-        end_session_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/logout',
-        jwks_uri: 'http://localhost:8080/realms/yumney/protocol/openid-connect/certs',
-        userinfo_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/userinfo',
-        response_types_supported: ['code'],
-        subject_types_supported: ['public'],
-        id_token_signing_alg_values_supported: ['RS256'],
-      }),
-    }),
-  );
-  await page.route('**/realms/yumney/protocol/openid-connect/auth*', (route) =>
-    route.fulfill({ status: 200, body: '' }),
-  );
-  await page.route('**/realms/yumney/protocol/openid-connect/certs', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ keys: [] }),
-    }),
-  );
-}
-
-async function waitForServiceWorker(page: Page) {
-  await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) {
-      return;
-    }
-    const deadline = Date.now() + 40000;
-    while (Date.now() < deadline) {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      const active = registrations.find((r) => r.active?.state === 'activated');
-      if (active) {
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 500));
-    }
-  });
-}
+import { test, expect } from '@playwright/test';
+import { AppShellPage } from '../pages/app-shell.page';
+import { setupKeycloakMock, waitForServiceWorker, waitForServiceWorkerControl } from '../helpers/pwa.helper';
+import { TIMEOUTS } from '../helpers/timeouts';
 
 test.describe('Offline Caching', () => {
   test.beforeEach(async ({ page }) => {
     await setupKeycloakMock(page);
-    await page.goto('/', { waitUntil: 'networkidle' });
+    // domcontentloaded is enough — the real readiness signals are the SW
+    // helpers below. networkidle is a known anti-pattern under our Aspire
+    // stack: OTLP/log streams keep the network busy and it can never fire.
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await waitForServiceWorker(page);
-    await page.reload({ waitUntil: 'networkidle' });
+    // Reload so the now-active SW claims the page as a client.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    // Wait until the SW actually controls fetches AND prime the cache for
+    // the URLs the offline tests care about. Without this the tests race
+    // the lazy NGSW cache population and see nothing.
+    await waitForServiceWorkerControl(page);
   });
 
   test('should serve cached app shell when offline', async ({ page, context }) => {
-    await page.waitForLoadState('networkidle');
-
+    // beforeEach has already awaited SW control and primed the cache, so we
+    // can go offline immediately — no extra wait needed.
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
 
-    const root = page.locator('yn-root');
-    await expect(root).toBeAttached({ timeout: 10000 });
+    const shell = new AppShellPage(page);
+    await expect(shell.root).toBeAttached({ timeout: TIMEOUTS.default });
   });
 
   test('should serve cached i18n translations when offline', async ({ page, context }) => {
-    await page.evaluate(() => fetch('/assets/i18n/en.json'));
-    await page.waitForLoadState('networkidle');
+    // Read the body so the SW fetch handler completes the cache write before
+    // we go offline. Awaiting only the Response headers (or relying on
+    // networkidle) leaves a race where the cache may not be populated yet.
+    await page.evaluate(async () => {
+      const res = await fetch('/assets/i18n/en.json');
+      await res.text();
+    });
 
     await context.setOffline(true);
 

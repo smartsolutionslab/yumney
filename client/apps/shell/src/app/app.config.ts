@@ -9,14 +9,17 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
-import { authInterceptor, provideAuth } from '@yumney/shared/auth';
+import { apiBaseInterceptor, authInterceptor, provideAuth } from '@yumney/shared/auth';
+import { provideYumneyIcons } from '@yumney/ui';
 import { appRoutes } from './app.routes';
 import {
   TranslocoHttpLoader,
   LanguageService,
+  ThemeService,
   UI,
   SUPPORTED_LANGUAGES,
   DEFAULT_LANGUAGE,
+  globalErrorInterceptor,
 } from '@yumney/shared/models';
 
 export const appConfig: ApplicationConfig = {
@@ -24,7 +27,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(appRoutes),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideYumneyIcons(),
+    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, authInterceptor, globalErrorInterceptor])),
     provideAuth(),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
@@ -41,8 +45,8 @@ export const appConfig: ApplicationConfig = {
     }),
     {
       provide: APP_INITIALIZER,
-      useFactory: (lang: LanguageService) => () => lang.initialize(),
-      deps: [LanguageService],
+      useFactory: (lang: LanguageService, theme: ThemeService) => () => Promise.all([lang.initialize(), theme.initialize()]),
+      deps: [LanguageService, ThemeService],
       multi: true,
     },
   ],

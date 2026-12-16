@@ -1,78 +1,78 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  OnInit,
-  DestroyRef,
-  signal,
-} from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { RecipeApiService, ImportRecipeResponse } from '@yumney/shared/api-client';
+import { RecipeApiService, ImportRecipeResponse } from '../api';
+import { createAsyncState, mapToUpdateRecipeRequest, mapDetailToImportResponse, ERROR_MAPS, ROUTES } from '@yumney/shared/models';
 import {
-  createAsyncState,
-  mapToUpdateRecipeRequest,
-  mapDetailToImportResponse,
-  HttpErrorMap,
-  ROUTES,
-} from '@yumney/shared/models';
-import { RecipePreviewComponent } from '@yumney/ui';
+  BackLinkComponent,
+  ConfirmDialogComponent,
+  LoadingSpinnerComponent,
+  MessageBannerComponent,
+  RecipePreviewComponent,
+} from '@yumney/ui';
 
 @Component({
   selector: 'yn-recipe-edit',
-  imports: [TranslocoModule, RouterLink, RecipePreviewComponent],
+  imports: [
+    TranslocoModule,
+    BackLinkComponent,
+    ConfirmDialogComponent,
+    LoadingSpinnerComponent,
+    MessageBannerComponent,
+    RecipePreviewComponent,
+  ],
   templateUrl: './recipe-edit.component.html',
   styleUrl: './recipe-edit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecipeEditComponent implements OnInit {
-  private static readonly errorMap: HttpErrorMap = {
-    404: 'recipes.edit.errors.notFound',
-    default: 'recipes.edit.errors.generic',
-  };
-
   private recipeApi = inject(RecipeApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private loadState = createAsyncState(inject(DestroyRef));
-  private saveState = createAsyncState(inject(DestroyRef));
+  private loadState = createAsyncState();
+  private saveState = createAsyncState();
 
   recipeData = signal<ImportRecipeResponse | null>(null);
   isLoading = this.loadState.isLoading;
   isSaving = this.saveState.isLoading;
-  serverError = signal<string | null>(null);
+  showDiscardConfirm = signal(false);
+
+  private notFoundError = signal<string | null>(null);
+  serverError = computed(() => this.notFoundError() ?? this.loadState.serverError() ?? this.saveState.serverError());
 
   identifier = signal('');
 
   ngOnInit(): void {
     this.identifier.set(this.route.snapshot.paramMap.get('identifier') ?? '');
     if (!this.identifier()) {
-      this.serverError.set('recipes.edit.errors.notFound');
+      this.notFoundError.set('recipes.edit.errors.notFound');
       return;
     }
 
-    this.loadState.execute(
-      this.recipeApi.getRecipeById(this.identifier()),
-      RecipeEditComponent.errorMap,
-      (recipe) => this.recipeData.set(mapDetailToImportResponse(recipe)),
-      (error) => this.serverError.set(error),
+    this.loadState.execute(this.recipeApi.getRecipeById(this.identifier()), ERROR_MAPS.recipes.edit, (recipe) =>
+      this.recipeData.set(mapDetailToImportResponse(recipe)),
     );
   }
 
   onSave(recipe: ImportRecipeResponse): void {
     const request = mapToUpdateRecipeRequest(recipe);
 
-    this.serverError.set(null);
-
-    this.saveState.execute(
-      this.recipeApi.updateRecipe(this.identifier(), request),
-      RecipeEditComponent.errorMap,
-      () => this.router.navigate([ROUTES.recipes.list, this.identifier()]),
-      (error) => this.serverError.set(error),
+    this.saveState.execute(this.recipeApi.updateRecipe(this.identifier(), request), ERROR_MAPS.recipes.edit, () =>
+      this.router.navigate([ROUTES.recipes.list, this.identifier()]),
     );
   }
 
   onDiscard(): void {
-    this.router.navigate([ROUTES.recipes.list, this.identifier()]);
+    if (this.isSaving()) return;
+    this.showDiscardConfirm.set(true);
+  }
+
+  onDiscardConfirmed(): void {
+    this.showDiscardConfirm.set(false);
+    void this.router.navigate([ROUTES.recipes.list, this.identifier()]);
+  }
+
+  onDiscardCancelled(): void {
+    this.showDiscardConfirm.set(false);
   }
 }

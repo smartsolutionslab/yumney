@@ -1,0 +1,12 @@
+{
+  "stryker-config": {
+    "project": "Yumney.Users.Infrastructure.csproj",
+    "reporters": ["html", "json", "progress", "cleartext"],
+    "thresholds": {
+      "high": 60,
+      "low": 45,
+      "break": 5
+    },
+    "coverage-analysis": "perTest"
+  }
+}

@@ -1,14 +1,19 @@
 @use 'banners';
-@use 'buttons';
+@use 'breakpoints' as bp;
 
 .recipe-edit-container {
-  max-width: 900px;
+  max-width: 860px;
+  min-width: 320px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: var(--yn-space-6) var(--yn-space-5);
 }
-
-// .back-link provided by @use 'buttons'
 
 .loading {
   padding: 4rem 0;
+}
+
+@include bp.respond-to('md') {
+  .recipe-edit-container {
+    padding: var(--yn-space-8) var(--yn-space-7);
+  }
 }

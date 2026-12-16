@@ -1,25 +1,29 @@
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record RecipeUrl
+public sealed record RecipeUrl : IValueObject<string>
 {
-    public const int MaxLength = 2048;
+	public const int MaxLength = 2048;
 
-    public string Value { get; }
+	public string Value { get; }
 
-    public RecipeUrl(string value)
-    {
-        string validated = Ensure.That(value)
-            .IsNotNullOrWhiteSpace()
-            .HasMaxLength(MaxLength)
-            .IsValidUrl()
-            .AndReturn();
-        Value = validated.Trim();
-    }
+	private RecipeUrl(string value)
+	{
+		string validated = Ensure.That(value)
+			.IsNotNullOrWhiteSpace()
+			.HasMaxLength(MaxLength)
+			.IsValidUrl()
+			.AndReturn();
+		Value = validated.Trim();
+	}
 
-    public static RecipeUrl? FromNullable(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : new RecipeUrl(value);
+	public static RecipeUrl From(string value) => new(value);
 
-    public override string ToString() => Value;
+	public static RecipeUrl? FromNullable(string? value) =>
+		value.HasValue() ? new RecipeUrl(value!) : null;
+
+	public static implicit operator string(RecipeUrl obj) => obj.Value;
 }

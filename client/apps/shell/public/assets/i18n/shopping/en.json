@@ -1,0 +1,129 @@
+{
+  "list": {
+    "title": "Shopping Lists",
+    "loading": "Loading shopping lists...",
+    "itemCount": "{{count}} items",
+    "empty": {
+      "title": "No shopping lists yet",
+      "message": "Create a shopping list from any recipe to get started."
+    },
+    "errors": {
+      "generic": "Failed to load shopping lists. Please try again later."
+    }
+  },
+  "create": {
+    "title": "Create Shopping List",
+    "back": "Back to Recipe",
+    "listTitle": "List Title",
+    "ingredients": "Ingredients",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "submit": "Create Shopping List",
+    "creating": "Creating...",
+    "loading": "Loading recipe...",
+    "errors": {
+      "recipeNotFound": "Recipe not found.",
+      "generic": "Failed to load recipe. Please try again later.",
+      "createFailed": "Failed to create shopping list. Please try again."
+    }
+  },
+  "detail": {
+    "back": "Back to Shopping Lists",
+    "loading": "Loading shopping list...",
+    "viewRecipe": "View Recipe",
+    "checkAll": "Check all",
+    "reset": "Reset",
+    "changeCategory": "Change category",
+    "errors": {
+      "notFound": "Shopping list not found.",
+      "generic": "Failed to load shopping list. Please try again later."
+    },
+    "allDone": "All done!",
+    "allDoneMessage": "Everything on your list is checked off.",
+    "bring": {
+      "sendButton": "Send to Bring!",
+      "sent": "Sent {{count}} items to Bring!",
+      "notInstalled": "Couldn't open Bring! Get the app at {{fallbackUrl}}"
+    }
+  },
+  "title": "Shopping List",
+  "loading": "Loading...",
+  "empty": "Your shopping list is empty. Add items or plan meals.",
+  "addPlaceholder": "Add an item...",
+  "addItem": "Add item",
+  "export": {
+    "button": "Export list",
+    "copied": "Copied to clipboard",
+    "shared": "Shared",
+    "nothing": "Nothing to export — all items are checked off."
+  },
+  "remove": "Remove item",
+  "checked": "checked",
+  "retry": "Retry",
+  "errors": {
+    "addFailed": "Failed to add item.",
+    "removeFailed": "Failed to remove item.",
+    "exportFailed": "Failed to export list.",
+    "loadFailed": "Failed to load shopping list.",
+    "checkFailed": "Could not update the item. Please try again.",
+    "shoppingModeFailed": "Could not update shopping mode. Please try again."
+  },
+  "category": {
+    "produce": "Produce",
+    "dairy": "Dairy",
+    "meat-fish": "Meat & Fish",
+    "bakery": "Bakery",
+    "frozen": "Frozen",
+    "beverages": "Beverages",
+    "pantry": "Pantry",
+    "spices": "Spices",
+    "household": "Household",
+    "other": "Other"
+  },
+  "history": {
+    "toggle": "Show past purchases",
+    "empty": "No past purchases to show."
+  },
+  "sources": {
+    "toggle": "Show sources",
+    "header": "Sources",
+    "manual": "Added manually",
+    "empty": "No source breakdown available."
+  },
+  "pantry": {
+    "title": "Pantry",
+    "subtitle": "What's at home right now, with freshness hints based on when you bought it.",
+    "staple": "Staple",
+    "daysSinceBought": "Bought {{count}}d ago",
+    "freshness": {
+      "fresh": "Fresh",
+      "use-soon": "Use soon",
+      "check-it": "Check it"
+    },
+    "freeze": {
+      "action": "I froze it",
+      "ariaLabel": "Mark {{name}} as frozen"
+    },
+    "empty": {
+      "title": "Nothing in your pantry yet",
+      "message": "Items show up here after you check them off a shopping list or add them as at-home."
+    },
+    "errors": {
+      "loadFailed": "Pantry could not be loaded. Please try again later.",
+      "freezeFailed": "Could not mark this item as frozen."
+    }
+  },
+  "lists": {
+    "link": "My lists",
+    "back": "Back to shopping"
+  },
+  "markBought": "Mark {{item}} as bought",
+  "mode": {
+    "start": "Start shopping",
+    "end": "Finish shopping",
+    "active": "Shopping in progress",
+    "activeSince": "Shopping since {{time}}",
+    "ended": "Shopping finished",
+    "endedWithChanges": "Shopping finished — {{count}} item(s) were added while you were out"
+  }
+}

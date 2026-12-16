@@ -56,7 +56,7 @@ describe('ConfirmDialogComponent', () => {
   });
 
   it('should emit confirmed on confirm button click', () => {
-    const confirmButton = fixture.nativeElement.querySelector('.btn-danger');
+    const confirmButton = fixture.nativeElement.querySelector('.btn-danger-filled');
     confirmButton.click();
 
     expect(host.confirmedCount).toBe(1);
@@ -70,21 +70,21 @@ describe('ConfirmDialogComponent', () => {
   });
 
   it('should emit cancelled on overlay click', () => {
-    const overlay = fixture.nativeElement.querySelector('.confirm-overlay');
+    const overlay = fixture.nativeElement.querySelector('.yn-dialog-overlay');
     overlay.click();
 
     expect(host.cancelledCount).toBe(1);
   });
 
   it('should not emit cancelled when clicking inside dialog', () => {
-    const dialog = fixture.nativeElement.querySelector('.confirm-dialog');
+    const dialog = fixture.nativeElement.querySelector('.yn-dialog');
     dialog.click();
 
     expect(host.cancelledCount).toBe(0);
   });
 
   it('should have alertdialog role and aria-modal', () => {
-    const dialog = fixture.nativeElement.querySelector('.confirm-dialog');
+    const dialog = fixture.nativeElement.querySelector('.yn-dialog');
     expect(dialog.getAttribute('role')).toBe('alertdialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
   });
@@ -105,11 +105,10 @@ describe('ConfirmDialogComponent', () => {
 });
 
 @Component({
-  template: `
-    <yn-confirm-dialog [message]="'Test message'" (confirmed)="noop()" (cancelled)="noop()" />
-  `,
+  template: ` <yn-confirm-dialog [message]="'Test message'" (confirmed)="noop()" (cancelled)="noop()" /> `,
   imports: [ConfirmDialogComponent],
 })
 class DefaultLabelHostComponent {
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
   noop(): void {}
 }

@@ -1,15 +1,12 @@
 <div class="shopping-create-container" *transloco="let t">
-  <a routerLink="/recipes" class="back-link"> &larr; {{ t('shopping.create.back') }} </a>
+  <yn-back-link route="/recipes" label="shopping.create.back" />
 
   @if (isLoading()) {
-    <div class="loading">
-      <span class="spinner"></span>
-      <span>{{ t('shopping.create.loading') }}</span>
-    </div>
+    <yn-loading-spinner label="shopping.create.loading" />
   }
 
   @if (serverError(); as error) {
-    <div class="error-banner" role="alert">{{ t(error) }}</div>
+    <yn-message-banner tone="error" [message]="error" />
   }
 
   @if (recipe(); as recipe) {
@@ -22,7 +19,7 @@
         type="text"
         [value]="title()"
         (input)="onTitleChange($event)"
-        maxlength="200"
+        [attr.maxlength]="VALIDATION.SHOPPING.SHOPPING_LIST_TITLE.MAX_LENGTH"
       />
     </div>
 
@@ -43,11 +40,7 @@
         @for (ingredient of recipe.ingredients; track ingredient.name; let i = $index) {
           <li>
             <label class="ingredient-check">
-              <input
-                type="checkbox"
-                [checked]="ingredientSelections()[i]"
-                (change)="onToggleIngredient(i)"
-              />
+              <input type="checkbox" [checked]="ingredientSelections()[i]" (change)="onToggleIngredient(i)" />
               <span class="ingredient-text">
                 @if (ingredient.amount) {
                   <span class="ingredient-amount">{{ ingredient.amount }}</span>
@@ -64,11 +57,7 @@
     </section>
 
     <div class="actions-bar">
-      <button
-        class="create-button"
-        [disabled]="isCreating() || !hasSelectedIngredients()"
-        (click)="onCreateShoppingList()"
-      >
+      <button class="create-button" [disabled]="isCreating() || !hasSelectedIngredients()" (click)="onCreateShoppingList()">
         {{ isCreating() ? t('shopping.create.creating') : t('shopping.create.submit') }}
       </button>
     </div>

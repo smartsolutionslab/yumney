@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError, Subject } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ShoppingListComponent } from './shopping-list.component';
-import { ShoppingApiService, ShoppingListSummary } from '@yumney/shared/api-client';
+import { ShoppingApiService, ShoppingListSummary } from '../api';
+import { setupTranslocoTesting } from '@yumney/shared/models';
+import { provideYumneyIcons } from '@yumney/ui';
 
 const mockLists: ShoppingListSummary[] = [
   {
@@ -47,14 +48,8 @@ describe('ShoppingListComponent', () => {
     shoppingApiMock = { getShoppingLists: apiReturn };
 
     TestBed.configureTestingModule({
-      imports: [
-        ShoppingListComponent,
-        TranslocoTestingModule.forRoot({
-          langs: { en },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
-      ],
-      providers: [provideRouter([]), { provide: ShoppingApiService, useValue: shoppingApiMock }],
+      imports: [ShoppingListComponent, setupTranslocoTesting(en)],
+      providers: [provideYumneyIcons(), provideRouter([]), { provide: ShoppingApiService, useValue: shoppingApiMock }],
     });
 
     fixture = TestBed.createComponent(ShoppingListComponent);

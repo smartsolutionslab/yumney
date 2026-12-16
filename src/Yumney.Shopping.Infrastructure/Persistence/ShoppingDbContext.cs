@@ -1,59 +1,34 @@
 using Microsoft.EntityFrameworkCore;
+using SmartSolutionsLab.Yumney.Shared.Events;
 using SmartSolutionsLab.Yumney.Shared.Persistence;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
+using SmartSolutionsLab.Yumney.Shared.Persistence.EventStore;
+using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.EventStore;
+using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.Foods;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence;
 
 public sealed class ShoppingDbContext(DbContextOptions<ShoppingDbContext> options) : DbContext(options)
 {
-    public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
+	public DbSet<StoredEvent> ShoppingEvents => Set<StoredEvent>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<ShoppingList>(entity =>
-        {
-            entity.ToTable("ShoppingLists");
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.Id)
-                .HasConversion(v => v.Value, v => new ShoppingListIdentifier(v));
+	public DbSet<AggregateMetadata> ShoppingAggregates => Set<AggregateMetadata>();
 
-            entity.Property(e => e.Title)
-                .ConfigureRequiredStringValueObject(
-                    v => v.Value, v => new ShoppingListTitle(v), ShoppingListTitle.MaxLength);
+	public DbSet<ShoppingListStoredEvent> ShoppingListEvents => Set<ShoppingListStoredEvent>();
 
-            entity.Property(e => e.Owner)
-                .ConfigureRequiredStringValueObject(
-                    v => v.Value, v => OwnerIdentifier.From(v), OwnerIdentifier.MaxLength);
+	public DbSet<ShoppingListAggregateMetadata> ShoppingListAggregates => Set<ShoppingListAggregateMetadata>();
 
-            entity.Property(e => e.RecipeReference)
-                .HasConversion(
-                    v => v != null ? v.Value : (Guid?)null,
-                    v => RecipeReference.FromNullable(v))
-                .HasColumnName("RecipeIdentifier");
+	public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
-            entity.HasIndex(e => e.Owner);
-            entity.Property(e => e.CreatedAt).IsRequired();
+	public DbSet<FoodAliasRow> FoodAliases => Set<FoodAliasRow>();
 
-            entity.OwnsMany(e => e.Items, item =>
-            {
-                item.ToTable("ShoppingListItems");
-                item.WithOwner().HasForeignKey("ShoppingListId");
-                item.HasKey(nameof(ShoppingListItem.Id));
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShoppingDbContext).Assembly);
+		modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
 
-                item.Property(i => i.Name)
-                    .ConfigureRequiredStringValueObject(
-                        v => v.Value, v => new ItemName(v), ItemName.MaxLength);
-
-                item.Property(i => i.Amount)
-                    .ConfigureNullableDecimalValueObject(
-                        v => v.Value, Amount.FromNullable);
-
-                item.Property(i => i.Unit)
-                    .ConfigureNullableStringValueObject(
-                        v => v.Value, Unit.FromNullable, Unit.MaxLength);
-            });
-
-            entity.Ignore(e => e.DomainEvents);
-        });
-    }
+		// Wolverine's envelope tables (under the wolverine_shopping schema) are
+		// provisioned at API host startup by AutoBuildMessageStorageOnStartup —
+		// not via EF migrations — because Wolverine.EntityFrameworkCore marks
+		// those tables ExcludeFromMigrations() unconditionally.
+	}
 }

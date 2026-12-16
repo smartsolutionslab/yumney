@@ -1,77 +1,96 @@
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Paging;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Infrastructure.Persistence;
 
 public sealed class RecipeRepository(RecipesDbContext context) : IRecipeRepository
 {
-    private readonly DbSet<Recipe> recipes = context.Recipes;
+	private readonly DbSet<Recipe> recipes = context.Recipes;
 
-    public async Task AddAsync(Recipe recipe, CancellationToken cancellationToken = default)
-    {
-        await recipes.AddAsync(recipe, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
-    }
+	public async Task AddAsync(Recipe recipe, CancellationToken cancellationToken = default)
+	{
+		await recipes.AddAsync(recipe, cancellationToken);
+	}
 
-    public async Task<Recipe?> GetByIdAsync(RecipeIdentifier identifier, CancellationToken cancellationToken = default)
-    {
-        return await recipes
-            .Include(r => r.Ingredients)
-            .Include(r => r.Steps)
-            .FirstOrDefaultAsync(r => r.Id == identifier, cancellationToken);
-    }
+	public async Task<Recipe> GetByIdAsync(RecipeIdentifier identifier, CancellationToken cancellationToken = default)
+		=> await recipes
+			   .IncludeFullGraph()
+			   .AsNoTracking()
+			   .FirstOrDefaultAsync(recipe => recipe.Id == identifier, cancellationToken)
+		   ?? throw new EntityNotFoundException(nameof(Recipe), identifier.Value);
 
-    public async Task<bool> ExistsBySourceUrlAsync(RecipeUrl sourceUrl, OwnerIdentifier owner, CancellationToken cancellationToken = default)
-    {
-        return await recipes.AnyAsync(r => r.SourceUrl == sourceUrl && r.Owner == owner, cancellationToken);
-    }
+	public async Task<Recipe> GetByIdForUpdateAsync(RecipeIdentifier identifier, CancellationToken cancellationToken = default)
+		=> await recipes
+			   .IncludeFullGraph()
+			   .FirstOrDefaultAsync(recipe => recipe.Id == identifier, cancellationToken)
+		   ?? throw new EntityNotFoundException(nameof(Recipe), identifier.Value);
 
-    public async Task UpdateAsync(Recipe recipe, CancellationToken cancellationToken = default)
-    {
-        await context.SaveChangesAsync(cancellationToken);
-    }
+	public async Task<bool> ExistsBySourceUrlAsync(RecipeUrl sourceUrl, OwnerIdentifier owner, CancellationToken cancellationToken = default)
+	{
+		return await recipes.AnyAsync(recipe => recipe.SourceUrl == sourceUrl && recipe.Owner == owner, cancellationToken);
+	}
 
-    public async Task DeleteAsync(Recipe recipe, CancellationToken cancellationToken = default)
-    {
-        context.Recipes.Remove(recipe);
-        await context.SaveChangesAsync(cancellationToken);
-    }
+	public void Remove(Recipe recipe)
+	{
+		recipes.Remove(recipe);
+	}
 
-    public async Task<(IReadOnlyList<Recipe> Items, int TotalCount)> GetByOwnerAsync(
-        OwnerIdentifier owner,
-        PagingOptions paging,
-        SortingOptions<RecipeSortField> sorting,
-        SearchTerm? search = null,
-        CancellationToken cancellationToken = default)
-    {
-        var query = recipes.AsNoTracking().Where(r => r.Owner == owner);
+	public async Task<IReadOnlyList<Recipe>> GetRecentByOwnerWithIngredientsAsync(
+		OwnerIdentifier owner,
+		int maxResults,
+		CancellationToken cancellationToken = default)
+	{
+		return await recipes
+			.AsNoTracking()
+			.Where(recipe => recipe.Owner == owner)
+			.OrderByDescending(recipe => recipe.CreatedAt)
+			.Take(maxResults)
+			.Include(recipe => recipe.Ingredients)
+			.AsSplitQuery()
+			.ToListAsync(cancellationToken);
+	}
 
-        if (search is not null)
-        {
-            var pattern = $"%{search.Value}%";
-            query = query.Where(r =>
-                EF.Functions.ILike(r.Title.Value, pattern) ||
-                (r.Description != null && EF.Functions.ILike(r.Description.Value, pattern)) ||
-                r.Ingredients.Any(i => EF.Functions.ILike(i.Name.Value, pattern)));
-        }
+	public async Task<PagedResult<Recipe>> GetByOwnerAsync(
+		OwnerIdentifier owner,
+		PagingOptions paging,
+		SortingOptions<RecipeSortField> sorting,
+		SearchTerm? search = null,
+		RecipeFilter? filter = null,
+		CancellationToken cancellationToken = default)
+	{
+		var query = recipes.AsNoTracking().Where(recipe => recipe.Owner == owner);
 
-        query = (sorting.SortBy, sorting.Direction) switch
-        {
-            (RecipeSortField.Name, SortDirection.Ascending) => query.OrderBy(r => r.Title),
-            (RecipeSortField.Name, SortDirection.Descending) => query.OrderByDescending(r => r.Title),
-            (RecipeSortField.Date, SortDirection.Ascending) => query.OrderBy(r => r.CreatedAt),
-            (RecipeSortField.Date, SortDirection.Descending) => query.OrderByDescending(r => r.CreatedAt),
-            _ => throw new InvalidOperationException($"Unsupported sort combination: {sorting.SortBy}, {sorting.Direction}"),
-        };
+		query = query
+			.ApplySearch(search)
+			.ApplyFilter(filter, GetFavoriteRecipeIdsOfUserQuery(owner))
+			.ApplySorting(sorting);
 
-        var totalCount = await query.CountAsync(cancellationToken);
+		var (items, totalCount) = await query
+			.Include(recipe => recipe.Tags)
+			.AsSplitQuery()
+			.ToPagedListAsync(paging, cancellationToken);
 
-        var items = await query
-            .Skip(paging.Skip)
-            .Take(paging.PageSize.Value)
-            .ToListAsync(cancellationToken);
+		return items.AsPagedResult(totalCount, paging);
+	}
 
-        return (items, totalCount);
-    }
+	private IQueryable<RecipeIdentifier> GetFavoriteRecipeIdsOfUserQuery(OwnerIdentifier owner)
+	{
+		var favoriteRecipeIds = context.RecipeFavorites
+			.Where(favorite => favorite.Owner == owner)
+			.Select(favorite => favorite.Recipe);
+		return favoriteRecipeIds;
+	}
+}
+
+internal static class QueryExtensions
+{
+	public static IQueryable<Recipe> IncludeFullGraph(this IQueryable<Recipe> query)
+		=> query
+			.Include(recipe => recipe.Ingredients)
+			.Include(recipe => recipe.Steps.OrderBy(step => step.Number))
+			.Include(recipe => recipe.Tags)
+			.AsSplitQuery();
 }

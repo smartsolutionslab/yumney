@@ -1,19 +1,24 @@
 using System.Globalization;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Domain.Recipe;
 
-public sealed record Amount
+public sealed record Amount : IValueObject
 {
-    public decimal Value { get; }
+	public decimal Value { get; }
 
-    public Amount(decimal value)
-    {
-        Value = Ensure.That(value).IsNotNegative().AndReturn();
-    }
+	private Amount(decimal value)
+	{
+		Value = Ensure.That(value).IsNotNegative().AndReturn();
+	}
 
-    public static Amount? FromNullable(decimal? value) =>
-        value.HasValue ? new Amount(value.Value) : null;
+	public static Amount From(decimal value) => new(value);
 
-    public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
+	public static Amount? FromNullable(decimal? value) =>
+		value.HasValue ? new Amount(value.Value) : null;
+
+	public static implicit operator decimal(Amount obj) => obj.Value;
+
+	public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
 }

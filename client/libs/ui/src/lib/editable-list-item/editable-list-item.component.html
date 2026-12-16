@@ -6,29 +6,24 @@
   <div class="item-actions">
     <button
       type="button"
-      class="action-btn"
+      class="btn-icon"
       [disabled]="isFirst()"
       (click)="moveUp.emit()"
       [attr.aria-label]="t('shared.editableList.moveUp')"
     >
-      &#9650;
+      <lucide-icon name="chevron-up" [size]="18" />
     </button>
     <button
       type="button"
-      class="action-btn"
+      class="btn-icon"
       [disabled]="isLast()"
       (click)="moveDown.emit()"
       [attr.aria-label]="t('shared.editableList.moveDown')"
     >
-      &#9660;
+      <lucide-icon name="chevron-down" [size]="18" />
     </button>
-    <button
-      type="button"
-      class="action-btn remove-btn"
-      (click)="remove.emit()"
-      [attr.aria-label]="t('shared.editableList.remove')"
-    >
-      &times;
+    <button type="button" class="btn-icon btn-icon--danger" (click)="remove.emit()" [attr.aria-label]="t('shared.editableList.remove')">
+      <lucide-icon name="x" [size]="18" />
     </button>
   </div>
 </div>

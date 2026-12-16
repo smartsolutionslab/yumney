@@ -1,43 +1,28 @@
+%banner-base {
+  padding: var(--yn-space-4) var(--yn-space-5);
+  margin-bottom: var(--yn-space-5);
+  border-radius: var(--yn-radius-button);
+  font-size: var(--yn-text-base);
+  font-weight: var(--yn-font-medium);
+  backdrop-filter: blur(var(--yn-glass-blur-soft));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
+  animation: yn-slide-in-down var(--yn-duration-normal) var(--yn-ease-spring) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 .error-banner {
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  border-radius: 6px;
+  @extend %banner-base;
+  border-left: 3px solid var(--yn-danger);
   background: var(--yn-danger-light);
   color: var(--yn-danger);
-  font-size: 0.875rem;
 }
 
 .success-banner {
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  border-radius: 6px;
+  @extend %banner-base;
+  border-left: 3px solid var(--yn-success);
   background: var(--yn-success-light);
   color: var(--yn-success);
-  font-size: 0.875rem;
-}
-
-.loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 2rem;
-  color: var(--yn-text-muted);
-  font-size: 0.875rem;
-}
-
-.spinner {
-  display: inline-block;
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid var(--yn-spinner-track);
-  border-top-color: var(--yn-primary);
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }

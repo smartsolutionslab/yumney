@@ -1,0 +1,131 @@
+{
+  "placeholder": {
+    "title": "Konto-Einstellungen",
+    "message": "Verwaltungsfunktionen für Konten folgen demnächst."
+  },
+  "settings": {
+    "title": "Profil-Einstellungen",
+    "loading": "Profil wird geladen …",
+    "retry": "Erneut versuchen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "saved": "Gespeichert",
+    "none": "Keine",
+
+    "identity": "Identität",
+    "identityHint": "Dein Name und deine Kontakt-E-Mail.",
+    "displayName": "Anzeigename",
+    "email": "E-Mail",
+    "emailHint": "Die E-Mail wird über deinen Anmeldeanbieter verwaltet.",
+
+    "languageUnits": "Sprache & Einheiten",
+    "languageUnitsHint": "Passe die Oberfläche an deine Sprache und dein Einheitensystem an.",
+    "preferredLanguage": "Bevorzugte Sprache",
+    "preferredUnitSystem": "Einheitensystem",
+    "lang": {
+      "en": "Englisch",
+      "de": "Deutsch"
+    },
+    "unitSystem": {
+      "metric": "Metrisch (g, ml, °C)",
+      "imperial": "Imperial (oz, fl oz, °F)"
+    },
+
+    "appearance": "Erscheinungsbild",
+    "appearanceHint": "Wähle ein Theme oder folge deinem Betriebssystem.",
+    "theme": "Theme",
+    "themes": {
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "System"
+    },
+
+    "cooking": "Koch-Einstellungen",
+    "cookingHint": "Voreinstellungen für personalisierte Rezepte und Einkaufslisten.",
+    "household": "Haushalt",
+    "defaultServings": "Standard-Portionen",
+    "dietary": "Ernährungsweise",
+    "dietaryType": "Ernährungsform",
+    "dietaryTypes": {
+      "omnivore": "Allesesser",
+      "vegetarian": "Vegetarisch",
+      "vegan": "Vegan",
+      "pescatarian": "Pescetarisch",
+      "flexitarian": "Flexitarisch"
+    },
+    "restrictions": "Einschränkungen & Allergien",
+    "restriction": {
+      "gluten-free": "Glutenfrei",
+      "lactose-free": "Laktosefrei",
+      "nut-allergy": "Nussallergie",
+      "egg-free": "Eifrei",
+      "soy-free": "Sojafrei",
+      "shellfish-allergy": "Schalentier-Allergie",
+      "halal": "Halal",
+      "kosher": "Koscher"
+    },
+    "cookingEffort": "Aufwand beim Kochen",
+    "cookingEffortOption": {
+      "quick-weekdays": "Schnell unter der Woche",
+      "balanced": "Ausgewogen",
+      "elaborate-weekends": "Aufwendig am Wochenende"
+    },
+    "weeklyGoals": "Wochenziele",
+    "minVeggie": "Min. Gemüsemahlzeiten",
+    "maxMeat": "Max. Mahlzeiten mit rotem Fleisch",
+
+    "voice": "Sprachassistent",
+    "voiceHint": "Schritte vorlesen lassen und Sprachbefehle im Kochmodus verwenden.",
+    "voiceEnabled": "Sprachfunktionen aktivieren",
+    "voiceSpeed": "Sprechgeschwindigkeit",
+    "voiceSpeedOption": {
+      "slow": "Langsam",
+      "normal": "Normal",
+      "fast": "Schnell"
+    },
+    "voiceAutoRead": "Schritte im Kochmodus automatisch vorlesen",
+
+    "notifications": "Benachrichtigungen",
+    "notificationsHint": "Wie Timer dich auf sich aufmerksam machen.",
+    "timerHaptic": "Vibrieren, wenn ein Timer abläuft",
+    "timerSound": "Ton abspielen, wenn ein Timer abläuft",
+
+    "errors": {
+      "saveFailed": "Profil konnte nicht gespeichert werden.",
+      "loadFailed": "Profil konnte nicht geladen werden."
+    }
+  },
+  "danger": {
+    "title": "Gefahrenzone",
+    "lead": "Unumkehrbare Vorgänge an deinem Konto.",
+    "deleteAccount": "Konto löschen",
+    "deleteIntro": "Das Löschen deines Kontos ist endgültig. Folgende Daten werden sofort und unwiderruflich entfernt:",
+    "consequence": {
+      "recipes": "Alle gespeicherten und importierten Rezepte einschließlich Favoriten.",
+      "shoppingLists": "Jede angelegte Einkaufsliste und deine Kaufhistorie.",
+      "mealPlans": "Deine Wochenpläne und Kochhistorie.",
+      "profile": "Dein Profil, deine Präferenzen, Ernährungseinstellungen und das Aktivitätsprotokoll.",
+      "signIn": "Dein Anmeldekonto — du wirst abgemeldet und kannst dich nicht erneut anmelden."
+    },
+    "confirmInstruction": "Tippe {{token}} zum Bestätigen",
+    "confirmAria": "Bestätigungswort eingeben",
+    "deleting": "Wird gelöscht…",
+    "retry": "Erneut versuchen"
+  },
+  "activity": {
+    "title": "Aktivität",
+    "lead": "Alles, was du importiert, angesehen, gekocht, bearbeitet und gelöscht hast — neueste zuerst.",
+    "loading": "Aktivität wird geladen…",
+    "retry": "Erneut versuchen",
+    "loadMore": "Ältere laden",
+    "filterAria": "Aktivität nach Typ filtern",
+    "filter": {
+      "all": "Alle",
+      "imported": "Importiert",
+      "viewed": "Angesehen",
+      "cooked": "Gekocht",
+      "edited": "Bearbeitet",
+      "deleted": "Gelöscht"
+    }
+  }
+}

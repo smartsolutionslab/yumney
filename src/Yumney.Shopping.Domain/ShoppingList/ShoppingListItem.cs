@@ -1,40 +1,77 @@
-using SmartSolutionsLab.Yumney.Shared.Common;
+using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Quantities;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
-public sealed class ShoppingListItem : Entity<Guid>
+public sealed class ShoppingListItem : Entity<ShoppingListItemIdentifier>
 {
-    public ItemName Name { get; private set; } = default!;
+	public ItemName Name { get; private set; } = default!;
 
-    public Amount? Amount { get; private set; }
+	public Quantity? Quantity { get; private set; }
 
-    public Unit? Unit { get; private set; }
+	public IngredientCategory Category { get; private set; } = IngredientCategory.Other;
 
-    public bool IsChecked { get; private set; }
+	public bool IsChecked { get; private set; }
 
-    private ShoppingListItem()
-    {
-    }
+	private ShoppingListItem()
+	{
+	}
 
-    public static ShoppingListItem Create(ItemName name, Amount? amount, Unit? unit)
-    {
-        return new ShoppingListItem
-        {
-            Id = Guid.NewGuid(),
-            Name = name,
-            Amount = amount,
-            Unit = unit,
-            IsChecked = false,
-        };
-    }
+	public static ShoppingListItem Create(ItemName name, Quantity? quantity, IngredientCategory? category = null)
+	{
+		return new ShoppingListItem
+		{
+			Id = ShoppingListItemIdentifier.New(),
+			Name = name,
+			Quantity = quantity,
+			Category = category ?? IngredientCategory.Other,
+			IsChecked = false,
+		};
+	}
 
-    public void Check()
-    {
-        IsChecked = true;
-    }
+	internal static ShoppingListItem Hydrate(
+		ShoppingListItemIdentifier id,
+		ItemName name,
+		Quantity? quantity,
+		IngredientCategory? category = null)
+	{
+		return new ShoppingListItem
+		{
+			Id = id,
+			Name = name,
+			Quantity = quantity,
+			Category = category ?? IngredientCategory.Other,
+			IsChecked = false,
+		};
+	}
 
-    public void Uncheck()
-    {
-        IsChecked = false;
-    }
+	internal ShoppingListItem MarkChecked()
+	{
+		IsChecked = true;
+		return this;
+	}
+
+	internal ShoppingListItem MarkUnchecked()
+	{
+		IsChecked = false;
+		return this;
+	}
+
+	internal ShoppingListItem ChangeCategoryTo(IngredientCategory category)
+	{
+		Category = category;
+		return this;
+	}
+
+	internal void Deconstruct(
+		out ShoppingListItemIdentifier item,
+		out ItemName name,
+		out Quantity? quantity,
+		out IngredientCategory category)
+	{
+		item = Id;
+		name = Name;
+		quantity = Quantity;
+		category = Category;
+	}
 }
