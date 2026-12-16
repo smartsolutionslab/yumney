@@ -21,8 +21,8 @@ public static partial class IngredientLineParser
 		['⅞'] = 0.875m,
 	};
 
-	// Spellings seen in German and English recipes → one canonical unit, so "EL", "Esslöffel" and
-	// "Essl." merge on the shopping list. Units stay in the recipe's language; only the spelling is unified.
+	// Spellings seen in German and English recipes → the unit keys the app stores and translates for display
+	// (KNOWN_UNITS in the client: "tbsp" shows as "EL" in German). Units without such a key keep a single spelling.
 	private static readonly Dictionary<string, string> UnitAliases = BuildUnitAliases(
 		("g", ["g", "gr", "gramm", "gram", "grams"]),
 		("kg", ["kg", "kilo", "kilogramm", "kilogram", "kilograms"]),
@@ -31,39 +31,30 @@ public static partial class IngredientLineParser
 		("cl", ["cl", "zentiliter", "centiliter"]),
 		("dl", ["dl", "deziliter", "deciliter"]),
 		("l", ["l", "ltr", "liter", "litre", "liters", "litres"]),
-		("EL", ["el", "essl", "esslöffel", "eßlöffel"]),
-		("TL", ["tl", "teel", "teelöffel"]),
-		("tbsp", ["tbsp", "tbs", "tablespoon", "tablespoons"]),
-		("tsp", ["tsp", "teaspoon", "teaspoons"]),
-		("cup", ["cup", "cups"]),
+		("tbsp", ["el", "essl", "esslöffel", "eßlöffel", "tbsp", "tbs", "tablespoon", "tablespoons"]),
+		("tsp", ["tl", "teel", "teelöffel", "tsp", "teaspoon", "teaspoons"]),
+		("cup", ["tasse", "tassen", "cup", "cups"]),
 		("oz", ["oz", "ounce", "ounces"]),
 		("fl oz", ["fl oz", "fl. oz", "fluid ounce", "fluid ounces"]),
 		("lb", ["lb", "lbs", "pound", "pounds"]),
-		("Prise", ["prise", "prisen"]),
-		("pinch", ["pinch", "pinches"]),
+		("pinch", ["prise", "prisen", "pinch", "pinches"]),
+		("piece", ["stück", "stk", "st", "piece", "pieces", "pc", "pcs"]),
+		("clove", ["zehe", "zehen", "clove", "cloves"]),
+		("bunch", ["bund", "bünde", "bunch", "bunches"]),
+		("can", ["dose", "dosen", "can", "cans", "tin", "tins"]),
+		("pack", ["packung", "packungen", "pck", "pkg", "päckchen", "pack", "packs"]),
+		("slice", ["scheibe", "scheiben", "slice", "slices"]),
+		("sprig", ["zweig", "zweige", "sprig", "sprigs"]),
+		("sheet", ["blatt", "blätter", "sheet", "sheets"]),
+		("stalk", ["stange", "stangen", "stalk", "stalks"]),
+		("drop", ["tropfen", "drop", "drops"]),
+		("handful", ["handvoll", "handful", "handfuls"]),
+		("dash", ["spritzer", "dash", "dashes"]),
 		("Msp.", ["msp", "messerspitze", "messerspitzen"]),
-		("Stück", ["stück", "stk", "st"]),
-		("piece", ["piece", "pieces", "pc", "pcs"]),
-		("Zehe", ["zehe", "zehen"]),
-		("clove", ["clove", "cloves"]),
-		("Bund", ["bund", "bünde"]),
-		("bunch", ["bunch", "bunches"]),
-		("Dose", ["dose", "dosen"]),
-		("can", ["can", "cans", "tin", "tins"]),
-		("Packung", ["packung", "packungen", "pck", "pkg", "päckchen", "pack"]),
 		("Becher", ["becher"]),
 		("Glas", ["glas", "gläser"]),
 		("Flasche", ["flasche", "flaschen"]),
-		("Scheibe", ["scheibe", "scheiben"]),
-		("slice", ["slice", "slices"]),
-		("Tasse", ["tasse", "tassen"]),
-		("Zweig", ["zweig", "zweige"]),
-		("sprig", ["sprig", "sprigs"]),
-		("Blatt", ["blatt", "blätter"]),
-		("Würfel", ["würfel"]),
-		("Handvoll", ["handvoll", "handful", "handfuls"]),
-		("Spritzer", ["spritzer"]),
-		("dash", ["dash", "dashes"]));
+		("Würfel", ["würfel"]));
 
 	private static string? CanonicalUnit(string spelling)
 	{
