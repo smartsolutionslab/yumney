@@ -1,12 +1,16 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import angular from '@analogjs/vite-plugin-angular';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { workspaceAliases } from '../../vite.workspace-aliases.mjs';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
 export default defineConfig(() => ({
-  root: __dirname,
+  resolve: {
+    alias: workspaceAliases(),
+  },
+  root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/account',
-  plugins: [angular(), nxViteTsPaths()],
+  plugins: [angular(), nxReadySignal()],
   test: {
     name: 'account',
     watch: false,
