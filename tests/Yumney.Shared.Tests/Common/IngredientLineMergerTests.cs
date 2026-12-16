@@ -93,22 +93,53 @@ public class IngredientLineMergerTests
 			InputWithDesired(recipeServings: 4, desiredServings: 2, ("Eggs", 3m, null)),
 		]);
 
-		merged[0].Amount.Should().Be(2m); // Math.Round(1.5) = 2 (banker's rounding to even).
+		merged[0].Amount.Should().Be(2m); // 1.5 rounds half away from zero.
 	}
 
 	[Fact]
 	public void Merge_FractionalAmountRoundsToTwoDecimalPlaces()
 	{
-		// 2.5 cups × (4/2) = 5 — but the original amount is fractional so the
-		// rounding path uses 2 decimal places. Going the other way: 1.25 cups ×
-		// (3/2) = 1.875 → Math.Round(1.875, 2) = 1.88 (banker's-rounding
-		// rounds-half-to-even still rounds the trailing .005 to .88).
+		// 1.25 cups × (3/2) = 1.875 → two decimals, half away from zero → 1.88.
 		var merged = IngredientLineMerger.Merge(
 		[
 			InputWithDesired(recipeServings: 2, desiredServings: 3, ("Milk", 1.25m, "cup")),
 		]);
 
 		merged[0].Amount.Should().Be(1.88m);
+	}
+
+	[Fact]
+	public void Merge_WholeTeaspoonScaledDown_KeepsQuarterInsteadOfZero()
+	{
+		var merged = IngredientLineMerger.Merge(
+		[
+			InputWithDesired(recipeServings: 4, desiredServings: 1, ("Salt", 1m, "tsp")),
+		]);
+
+		merged[0].Amount.Should().Be(0.25m);
+	}
+
+	[Fact]
+	public void Merge_SingleEggHalved_KeepsHalfInsteadOfZero()
+	{
+		var merged = IngredientLineMerger.Merge(
+		[
+			InputWithDesired(recipeServings: 4, desiredServings: 2, ("Egg", 1m, null)),
+		]);
+
+		merged[0].Amount.Should().Be(0.5m);
+	}
+
+	[Fact]
+	public void Merge_IntegerOriginalMidpoint_RoundsHalfAwayFromZero()
+	{
+		// 5 eggs × (2/4) = 2.5 → 3, the same as the client's Math.round (banker's rounding would give 2).
+		var merged = IngredientLineMerger.Merge(
+		[
+			InputWithDesired(recipeServings: 4, desiredServings: 2, ("Eggs", 5m, null)),
+		]);
+
+		merged[0].Amount.Should().Be(3m);
 	}
 
 	[Fact]
