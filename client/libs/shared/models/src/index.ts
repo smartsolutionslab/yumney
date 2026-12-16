@@ -7,6 +7,7 @@ export { type PaginationParams } from './lib/pagination-params';
 export { urlValidator, passwordsMatchValidator } from './lib/validators';
 export { VALIDATION } from './lib/validation-constants';
 export { scaleIngredients, type ScalableIngredient } from './lib/scale-ingredients';
+export { roundScaledAmount, roundUpForPurchase, purchaseStep, roundHalfAwayFromZero } from './lib/quantity-rounding';
 export {
   toImperial,
   toMetric,

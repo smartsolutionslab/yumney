@@ -51,6 +51,30 @@ describe('scaleIngredients', () => {
     expect(result[0].amount).toBe(1.13);
   });
 
+  it('should keep a quarter teaspoon when a whole teaspoon is scaled down (4->1)', () => {
+    const ingredients: ScalableIngredient[] = [{ name: 'Salt', amount: 1, unit: 'tsp' }];
+
+    const result = scaleIngredients(ingredients, 4, 1);
+
+    expect(result[0].amount).toBe(0.25);
+  });
+
+  it('should keep half an egg when a single egg is halved (4->2)', () => {
+    const ingredients: ScalableIngredient[] = [{ name: 'Egg', amount: 1, unit: null }];
+
+    const result = scaleIngredients(ingredients, 4, 2);
+
+    expect(result[0].amount).toBe(0.5);
+  });
+
+  it('should keep spoon fractions when the original is a whole number (1 tbsp, 2->3)', () => {
+    const ingredients: ScalableIngredient[] = [{ name: 'Oil', amount: 1, unit: 'tbsp' }];
+
+    const result = scaleIngredients(ingredients, 2, 3);
+
+    expect(result[0].amount).toBe(1.5);
+  });
+
   it('should preserve ingredient names and units', () => {
     const result = scaleIngredients(baseIngredients, 4, 8);
 
