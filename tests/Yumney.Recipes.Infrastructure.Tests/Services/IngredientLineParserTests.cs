@@ -10,16 +10,18 @@ public class IngredientLineParserTests
 	[Theory]
 	[InlineData("200 g Mehl", "Mehl", 200, "g")]
 	[InlineData("500g Pellkartoffeln", "Pellkartoffeln", 500, "g")]
-	[InlineData("3 EL Essig", "Essig", 3, "EL")]
-	[InlineData("2 Esslöffel Olivenöl", "Olivenöl", 2, "EL")]
-	[InlineData("1 TL Salz", "Salz", 1, "TL")]
-	[InlineData("1 Prise Zucker", "Zucker", 1, "Prise")]
+	[InlineData("3 EL Essig", "Essig", 3, "tbsp")]
+	[InlineData("2 Esslöffel Olivenöl", "Olivenöl", 2, "tbsp")]
+	[InlineData("1 Messerspitze Muskat", "Muskat", 1, "Msp.")]
+	[InlineData("1 Becher Sahne", "Sahne", 1, "Becher")]
+	[InlineData("1 TL Salz", "Salz", 1, "tsp")]
+	[InlineData("1 Prise Zucker", "Zucker", 1, "pinch")]
 	[InlineData("0,5 l Milch", "Milch", 0.5, "l")]
 	[InlineData("1.5 kg Rindfleisch", "Rindfleisch", 1.5, "kg")]
-	[InlineData("2 Zehen Knoblauch", "Knoblauch", 2, "Zehe")]
-	[InlineData("1 Dose gehackte Tomaten", "gehackte Tomaten", 1, "Dose")]
-	[InlineData("1 Bund Petersilie", "Petersilie", 1, "Bund")]
-	[InlineData("1 Pck. Backpulver", "Backpulver", 1, "Packung")]
+	[InlineData("2 Zehen Knoblauch", "Knoblauch", 2, "clove")]
+	[InlineData("1 Dose gehackte Tomaten", "gehackte Tomaten", 1, "can")]
+	[InlineData("1 Bund Petersilie", "Petersilie", 1, "bunch")]
+	[InlineData("1 Pck. Backpulver", "Backpulver", 1, "pack")]
 	[InlineData("2 cups of flour", "flour", 2, "cup")]
 	[InlineData("1 fl oz cream", "cream", 1, "fl oz")]
 	[InlineData("3 tablespoons olive oil", "olive oil", 3, "tbsp")]
@@ -63,7 +65,7 @@ public class IngredientLineParserTests
 	{
 		var result = IngredientLineParser.Parse(line);
 
-		result.Should().Be(new ExtractedIngredientDto("Knoblauch", 3m, "Zehe"));
+		result.Should().Be(new ExtractedIngredientDto("Knoblauch", 3m, "clove"));
 	}
 
 	[Theory]
@@ -83,7 +85,7 @@ public class IngredientLineParserTests
 	{
 		var result = IngredientLineParser.Parse("1 Dose (400 g) Kichererbsen");
 
-		result.Should().Be(new ExtractedIngredientDto("Kichererbsen (400 g)", 1m, "Dose"));
+		result.Should().Be(new ExtractedIngredientDto("Kichererbsen (400 g)", 1m, "can"));
 	}
 
 	[Fact]

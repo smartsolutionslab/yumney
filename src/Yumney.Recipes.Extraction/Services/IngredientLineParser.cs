@@ -46,7 +46,7 @@ public static partial class IngredientLineParser
 		return ingredient with { Unit = NormalizeUnit(unit) };
 	}
 
-	/// <summary>Map a unit spelling to its canonical form ("Esslöffel" → "EL", "Gramm" → "g"); unknown units are kept trimmed.</summary>
+	/// <summary>Map a unit spelling to the stored unit key ("Esslöffel" → "tbsp", "Gramm" → "g"); unknown units are kept trimmed.</summary>
 	/// <param name="unit">The unit as written.</param>
 	/// <returns>The canonical unit, the trimmed input when it is unknown, or null when empty.</returns>
 	public static string? NormalizeUnit(string? unit)
