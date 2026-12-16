@@ -108,6 +108,11 @@
     "terser@npm:5.46.0": "5.51.4",
     "ws@npm:8.18.0": "8.23.3",
     "http-proxy-middleware@npm:3.0.7": "3.0.11",
-    "compression@npm:1.8.1": "1.8.2"
+    "compression@npm:1.8.1": "1.8.2",
+    "semver@npm:7.7.4": "7.8.6",
+    "qs@npm:~6.14.0": "6.16.1",
+    "semver@npm:7.6.3": "7.8.6",
+    "qs@npm:6.15.1": "6.16.1",
+    "semver@npm:~7.7.0": "7.8.6"
   }
 }
