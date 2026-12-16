@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
 using Xunit;
@@ -129,7 +130,7 @@ public class UnitConversionTests
 	[Theory]
 	[InlineData(0.34, 0.25)]
 	[InlineData(0.13, 0.25)]
-	[InlineData(0.05, 0)]
+	[InlineData(0.05, 0.05)]
 	[InlineData(1.2, 1)]
 	[InlineData(2.4, 2.5)]
 	[InlineData(7.8, 8)]
@@ -138,8 +139,35 @@ public class UnitConversionTests
 	[InlineData(127.4, 125)]
 	[InlineData(503.2, 505)]
 	[InlineData(1234.7, 1230)]
-	public void SmartRound_RoundsToCookingFriendlyValues(decimal input, decimal expected)
+	public void SmartRound_RoundsToCookingFriendlyValues(double input, double expected)
 	{
-		UnitConversion.SmartRound(input).Should().Be(expected);
+		UnitConversion.SmartRound(Exact(input)).Should().Be(Exact(expected));
 	}
+
+	[Theory]
+	[InlineData(0.1)]
+	[InlineData(0.05)]
+	public void SmartRound_TinyNonZeroValue_NeverBecomesZero(decimal input)
+	{
+		UnitConversion.SmartRound(input).Should().BeGreaterThan(0m);
+	}
+
+	[Fact]
+	public void ToImperial_TwoGrams_DoesNotRoundToZeroOunces()
+	{
+		UnitConversion.ToImperial(2m, "g").Should().Be(new ConvertedAmount(0.07m, "oz"));
+	}
+
+	[Theory]
+	[InlineData(2.25)]
+	[InlineData(0.1)]
+	[InlineData(1.7)]
+	public void ToImperial_NoUnit_KeepsStoredAmount(decimal input)
+	{
+		UnitConversion.ToImperial(input, null).Should().Be(new ConvertedAmount(input, string.Empty));
+	}
+
+	// InlineData can only carry doubles; going through the shortest string form keeps 0.3 as 0.3m.
+	private static decimal Exact(double value) =>
+		decimal.Parse(value.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 }

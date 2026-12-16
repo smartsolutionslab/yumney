@@ -36,11 +36,14 @@ describe('unit-conversion', () => {
       expect(result.amount).toBe(3);
     });
 
-    it('treats empty unit as countable and only smart-rounds', () => {
-      // 1.7 falls in the absolute<10 bucket → rounds to nearest 0.5.
-      const result = toImperial(1.7, null);
-      expect(result.unit).toBe('');
-      expect(result.amount).toBe(1.5);
+    it('should keep the stored amount when the ingredient has no unit', () => {
+      expect(toImperial(1.7, null)).toEqual({ amount: 1.7, unit: '' });
+      expect(toImperial(2.25, null)).toEqual({ amount: 2.25, unit: '' });
+      expect(toImperial(0.1, null)).toEqual({ amount: 0.1, unit: '' });
+    });
+
+    it('should not round two grams down to zero ounces', () => {
+      expect(toImperial(2, 'g')).toEqual({ amount: 0.07, unit: 'oz' });
     });
   });
 
@@ -84,6 +87,12 @@ describe('unit-conversion', () => {
     it('rounds tiny values to nearest 0.25', () => {
       expect(smartRound(0.34)).toBe(0.25);
       expect(smartRound(0.4)).toBe(0.5);
+    });
+
+    it('should keep two decimals when the quarter step would round a value to zero', () => {
+      expect(smartRound(0.05)).toBe(0.05);
+      expect(smartRound(0.1)).toBe(0.1);
+      expect(smartRound(0.001)).toBe(0.01);
     });
 
     it('rounds small values to nearest 0.5', () => {
