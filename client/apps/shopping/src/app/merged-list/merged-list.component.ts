@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { ShoppingApiService, type AddedItem, type MergedShoppingItem, type MergedShoppingList } from '../api';
 import { createAsyncState, ERROR_MAPS, groupByCategory, type CategoryGroup, ToastService } from '@yumney/shared/models';
 import {
@@ -13,6 +12,7 @@ import {
   type CategoryKey,
   EmptyStateComponent,
   normalizeCategory,
+  IconComponent,
 } from '@yumney/ui';
 import {
   applyOptimisticAdd,
@@ -26,15 +26,7 @@ import {
 @Component({
   selector: 'yn-merged-list',
   standalone: true,
-  imports: [
-    DatePipe,
-    FormsModule,
-    TranslocoModule,
-    LucideAngularModule,
-    AsyncStateComponent,
-    CategorySectionComponent,
-    EmptyStateComponent,
-  ],
+  imports: [DatePipe, FormsModule, TranslocoModule, IconComponent, AsyncStateComponent, CategorySectionComponent, EmptyStateComponent],
   templateUrl: './merged-list.component.html',
   styleUrl: './merged-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -61,6 +61,24 @@ export default [
     },
   },
   {
+    files: ['apps/**/*.ts', 'libs/**/*.ts'],
+    ignores: ['libs/ui/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['lucide-angular', 'lucide-angular/*'],
+              message:
+                'Use <yn-icon> (IconComponent from @yumney/ui) and register new icons in libs/ui/src/lib/icons/yn-icons.ts: lucide-angular is not shared between MFEs, so a direct import ships a second copy with its own icon registry.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/recipes/src/**/*.ts', 'apps/shopping/src/**/*.ts', 'apps/account/src/**/*.ts'],
     ignores: ['apps/*/src/app/api.ts'],
     rules: {
@@ -68,6 +86,11 @@ export default [
         'error',
         {
           patterns: [
+            {
+              group: ['lucide-angular', 'lucide-angular/*'],
+              message:
+                'Use <yn-icon> (IconComponent from @yumney/ui) and register new icons in libs/ui/src/lib/icons/yn-icons.ts: lucide-angular is not shared between MFEs, so a direct import ships a second copy with its own icon registry.',
+            },
             {
               group: ['@yumney/shared/api-*', '@yumney/shared/chat-api'],
               message:

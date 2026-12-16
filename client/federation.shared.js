@@ -13,8 +13,11 @@ const sharedPackages = {
   '@angular/platform-browser': singleton,
   '@jsverse/transloco': singleton,
   'angular-oauth2-oidc': singleton,
-  'lucide-angular': singleton,
   rxjs: singleton,
+  // lucide-angular is deliberately NOT shared: a shared package is bundled
+  // whole, which shipped all ~1,500 icons (626 KB) to every visitor. Apps
+  // render icons with <yn-icon> from @yumney/ui instead, so the single,
+  // tree-shaken copy lives in the shared @yumney/ui bundle.
 };
 
 const skipPackages = [

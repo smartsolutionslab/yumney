@@ -18,7 +18,7 @@
       [attr.aria-label]="selected() ? t('recipes.list.multiSelect.deselectAriaLabel') : t('recipes.list.multiSelect.selectAriaLabel')"
     >
       @if (selected()) {
-        <i-lucide name="check" size="20" aria-hidden="true"></i-lucide>
+        <yn-icon name="check" size="20" aria-hidden="true"></yn-icon>
       }
     </div>
     <div class="recipe-info">
@@ -85,7 +85,7 @@
         }
         @if (recipe().rating) {
           <span class="meta-item meta-item--rating" [attr.aria-label]="t('recipes.list.ratingAria', { value: recipe().rating })">
-            <i-lucide name="star" size="14" aria-hidden="true"></i-lucide>
+            <yn-icon name="star" size="14" aria-hidden="true"></yn-icon>
             {{ recipe().rating }}
           </span>
         }

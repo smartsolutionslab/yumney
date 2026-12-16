@@ -1,7 +1,6 @@
 import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { RecipeApiService, type CookableRecipeListItem, type GetCookableRecipesParams } from '../api';
 import { createAsyncState, ERROR_MAPS, ROUTES, UI } from '@yumney/shared/models';
 import {
@@ -10,6 +9,7 @@ import {
   InfiniteScrollDirective,
   MessageBannerComponent,
   StaggerNewItemsDirective,
+  IconComponent,
 } from '@yumney/ui';
 
 @Component({
@@ -17,7 +17,7 @@ import {
   imports: [
     TranslocoModule,
     RouterLink,
-    LucideAngularModule,
+    IconComponent,
     InfiniteScrollDirective,
     StaggerNewItemsDirective,
     ButtonComponent,

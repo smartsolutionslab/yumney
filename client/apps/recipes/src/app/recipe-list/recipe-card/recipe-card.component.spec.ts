@@ -187,12 +187,12 @@ describe('RecipeCardComponent', () => {
     host.multiSelectMode.set(true);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.select-indicator i-lucide')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.select-indicator yn-icon')).toBeNull();
 
     host.selected.set(true);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.select-indicator i-lucide')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.select-indicator yn-icon')).toBeTruthy();
   });
 
   it('should emit toggleSelect with recipe identifier on click in multi-select mode', () => {

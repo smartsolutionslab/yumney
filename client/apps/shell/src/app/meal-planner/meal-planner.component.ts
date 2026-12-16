@@ -1,10 +1,9 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, inject, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { MealPlanApiService, type WeeklyPlan, type MealSlot, type GenerateShoppingListResult } from '@yumney/shared/api-meal-plan';
 import { injectAsyncStates, ERROR_MAPS, UI } from '@yumney/shared/models';
-import { AsyncStateComponent } from '@yumney/ui';
+import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 import { MealSuggestionPanelComponent } from './meal-suggestion-panel/meal-suggestion-panel.component';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
 import { DAY_NAMES, getCurrentWeek, isToday } from './meal-planner-dates';
@@ -14,7 +13,7 @@ const WEEKS_PER_YEAR = 52;
 @Component({
   selector: 'yn-meal-planner',
   standalone: true,
-  imports: [TranslocoModule, LucideAngularModule, AsyncStateComponent, MealSuggestionPanelComponent],
+  imports: [TranslocoModule, IconComponent, AsyncStateComponent, MealSuggestionPanelComponent],
   templateUrl: './meal-planner.component.html',
   styleUrl: './meal-planner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,5 @@
 import { Component, ChangeDetectionStrategy, computed, inject, OnInit, DestroyRef, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { RecipeApiService, GetRecipesParams } from '../api';
 import { debouncedEffect, ROUTES, UI, toggleFavoriteInList } from '@yumney/shared/models';
 import { RouterLink } from '@angular/router';
@@ -13,6 +12,7 @@ import {
   MessageBannerComponent,
   type RecipeFilterValue,
   StaggerNewItemsDirective,
+  IconComponent,
 } from '@yumney/ui';
 import { RecipeCardComponent } from './recipe-card/recipe-card.component';
 import { SortMenuComponent, SortMenuOption } from './sort-menu/sort-menu.component';
@@ -32,7 +32,7 @@ interface SortOption extends SortMenuOption {
   imports: [
     TranslocoModule,
     RouterLink,
-    LucideAngularModule,
+    IconComponent,
     InfiniteScrollDirective,
     StaggerNewItemsDirective,
     ButtonComponent,

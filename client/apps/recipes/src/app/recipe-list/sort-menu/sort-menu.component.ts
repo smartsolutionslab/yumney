@@ -1,7 +1,6 @@
 import { Component, ChangeDetectionStrategy, input, output, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
-import { ClickOutsideDirective } from '@yumney/ui';
+import { ClickOutsideDirective, IconComponent } from '@yumney/ui';
 
 export interface SortMenuOption {
   value: string;
@@ -10,7 +9,7 @@ export interface SortMenuOption {
 
 @Component({
   selector: 'yn-sort-menu',
-  imports: [TranslocoModule, LucideAngularModule, ClickOutsideDirective],
+  imports: [TranslocoModule, IconComponent, ClickOutsideDirective],
   templateUrl: './sort-menu.component.html',
   styleUrl: './sort-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
