@@ -15,7 +15,7 @@
   gap: var(--yn-space-2);
   font-size: var(--yn-text-sm);
   font-weight: var(--yn-font-bold);
-  color: var(--yn-primary);
+  color: var(--yn-text);
 }
 
 .mode-btn {
@@ -42,12 +42,9 @@
 .mode-btn.end {
   @include glass.glass-surface(1);
   border: 1px solid var(--yn-primary);
-  color: var(--yn-primary);
+  color: var(--yn-text);
 }
 
 .mode-error {
   width: 100%;
-  margin: 0;
-  font-size: var(--yn-text-sm);
-  color: var(--yn-danger);
 }

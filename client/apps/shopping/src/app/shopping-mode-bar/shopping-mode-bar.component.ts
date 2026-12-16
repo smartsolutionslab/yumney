@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { TranslocoModule } from '@jsverse/transloco';
 import { type Observable, switchMap } from 'rxjs';
 import { createAsyncState, ERROR_MAPS, ToastService } from '@yumney/shared/models';
-import { IconComponent } from '@yumney/ui';
+import { IconComponent, MessageBannerComponent } from '@yumney/ui';
 import { ShoppingApiService, type ShoppingMode } from '../api';
 
 /**
@@ -13,7 +13,7 @@ import { ShoppingApiService, type ShoppingMode } from '../api';
 @Component({
   selector: 'yn-shopping-mode-bar',
   standalone: true,
-  imports: [DatePipe, TranslocoModule, IconComponent],
+  imports: [DatePipe, TranslocoModule, IconComponent, MessageBannerComponent],
   templateUrl: './shopping-mode-bar.component.html',
   styleUrl: './shopping-mode-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
