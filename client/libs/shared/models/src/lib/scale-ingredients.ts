@@ -1,14 +1,9 @@
+import { roundScaledAmount } from './quantity-rounding';
+
 export interface ScalableIngredient {
   name: string;
   amount: number | null;
   unit: string | null;
-}
-
-function roundAmount(scaled: number, original: number): number {
-  if (Number.isInteger(original)) {
-    return Math.round(scaled);
-  }
-  return Math.round(scaled * 100) / 100;
 }
 
 export function scaleIngredients(
@@ -22,6 +17,6 @@ export function scaleIngredients(
   const ratio = desiredServings / originalServings;
   return ingredients.map((ingredient) => ({
     ...ingredient,
-    amount: ingredient.amount !== null ? roundAmount(ingredient.amount * ratio, ingredient.amount) : null,
+    amount: ingredient.amount !== null ? roundScaledAmount(ingredient.amount * ratio, ingredient.amount, ingredient.unit) : null,
   }));
 }
