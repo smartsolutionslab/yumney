@@ -18,7 +18,7 @@ is selected, so deploy pipelines keep building everything.
 Writes GitHub Actions outputs when GITHUB_OUTPUT is set, and prints a
 summary to stdout.
 
-Usage: ci-affected.py [--base <sha>] [--head <sha>]
+Usage: ci-affected.py [--base <sha>] [--head <sha>] [--working-tree]
 """
 
 from __future__ import annotations
@@ -73,9 +73,13 @@ def project_references(project: str) -> list[str]:
     return references
 
 
-def changed_files(base: str, head: str) -> list[str]:
+def changed_files(base: str, head: str, working_tree: bool = False) -> list[str]:
     output = run_git("diff", "--name-only", f"{base}...{head}")
-    return [line.strip() for line in output.splitlines() if line.strip()]
+    if working_tree:
+        # Local runs (/verify): uncommitted and untracked files count as changed too.
+        output += run_git("diff", "--name-only", "HEAD")
+        output += run_git("ls-files", "--others", "--exclude-standard")
+    return sorted({line.strip() for line in output.splitlines() if line.strip()})
 
 
 def owning_project(file_path: str, projects: set[str]) -> str | None:
@@ -116,7 +120,7 @@ def reverse_closure(seeds: set[str], dependents: dict[str, set[str]]) -> set[str
     return affected
 
 
-def select(base: str, head: str) -> dict[str, object]:
+def select(base: str, head: str, working_tree: bool = False) -> dict[str, object]:
     projects = solution_projects()
     project_set = set(projects)
 
@@ -133,7 +137,7 @@ def select(base: str, head: str) -> dict[str, object]:
         changed_csharp = "ALL"
         full_run = True
     else:
-        files = changed_files(base, head)
+        files = changed_files(base, head, working_tree)
         frontend_affected = any(file.startswith("client/") for file in files) or is_global(files)
         changed_csharp = " ".join(file for file in files if file.endswith(".cs") and Path(file).exists())
         full_run = is_global(files)
@@ -198,9 +202,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="")
     parser.add_argument("--head", default="HEAD")
+    parser.add_argument(
+        "--working-tree",
+        action="store_true",
+        help="also treat uncommitted and untracked files as changed (local runs)",
+    )
     arguments = parser.parse_args()
 
-    result = select(arguments.base, arguments.head)
+    result = select(arguments.base, arguments.head, arguments.working_tree)
     print(f"reason: {result['reason']}")
     print(f"affected projects: {len(result['affected_projects'])}")
     write_outputs(result)

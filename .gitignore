@@ -67,7 +67,8 @@ yarn-error.log*
 *.pem
 
 # Claude Code
-.claude/
+.claude/settings.local.json
+.claude/worktrees/
 
 # Docs (local only)
 Yumney-Spezifikation.docx
