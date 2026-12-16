@@ -3,6 +3,8 @@
 // imperial recipes and normalising shopping-list ingredients. Keep the two in
 // lockstep when adding new rules.
 
+import { roundHalfAwayFromZero } from './quantity-rounding';
+
 export type UnitSystem = 'metric' | 'imperial';
 
 export interface ConvertedAmount {
@@ -58,6 +60,9 @@ export function fahrenheitToCelsius(fahrenheit: number): number {
 // ingredient list and a client-converted one agree to the rounded unit.
 export function smartRound(value: number): number {
   const absolute = Math.abs(value);
+  if (absolute === 0) return value;
+  // The 0.25 step would turn these into zero; keep two decimals so a non-zero amount never disappears.
+  if (absolute < 0.125) return Math.sign(value) * Math.max(roundHalfAwayFromZero(absolute, 2), 0.01);
   if (absolute < 1) return roundToStep(value, 0.25);
   if (absolute < 10) return roundToStep(value, 0.5);
   if (absolute < 100) return Math.round(value);
@@ -68,7 +73,7 @@ export function smartRound(value: number): number {
 function apply(amount: number, unit: string | null, table: Map<string, ConversionRule>): ConvertedAmount {
   const normalized = (unit ?? '').trim();
   if (normalized.length === 0) {
-    return { amount: smartRound(amount), unit: '' };
+    return { amount, unit: '' };
   }
 
   const rule = table.get(normalized.toLowerCase());
