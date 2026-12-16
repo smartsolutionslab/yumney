@@ -26,7 +26,7 @@ internal sealed record RecipeExtractionResponse(
 		? null
 		: new ExtractedRecipeDto(
 			Title,
-			Ingredients ?? [],
+			Ingredients?.Select(IngredientLineParser.Normalize).ToList() ?? [],
 			Steps ?? [],
 			Description,
 			Language,

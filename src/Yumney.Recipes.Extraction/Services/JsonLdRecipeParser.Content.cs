@@ -20,7 +20,7 @@ public static partial class JsonLdRecipeParser
 			var text = item.ValueKind == JsonValueKind.String ? item.GetString() : null;
 			if (string.IsNullOrWhiteSpace(text)) continue;
 
-			list.Add(new ExtractedIngredientDto(text.Trim(), null, null));
+			list.Add(IngredientLineParser.Parse(text));
 		}
 
 		return list;
