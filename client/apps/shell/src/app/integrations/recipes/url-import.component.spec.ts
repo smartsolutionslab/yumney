@@ -358,6 +358,21 @@ describe('UrlImportComponent', () => {
     expect(failedSpy).toHaveBeenCalledWith('dashboard.import.errors.generic');
   }));
 
+  it('should emit noRecipe and not extracted when the done event carries the no-recipe sentinel', fakeAsync(() => {
+    recipeApiMock.importRecipeStream.mockReturnValue(of({ type: 'done' as const, data: '{"error":"NO_RECIPE_FOUND"}' }));
+    const failedSpy = vi.fn();
+    const extractedSpy = vi.fn();
+    component.failed.subscribe(failedSpy);
+    component.extracted.subscribe(extractedSpy);
+
+    component.form.controls.url.setValue('https://example.com/collection');
+    component.onSubmit();
+    tick();
+
+    expect(failedSpy).toHaveBeenCalledWith('dashboard.import.errors.noRecipe');
+    expect(extractedSpy).not.toHaveBeenCalled();
+  }));
+
   it('should set the URL and submit when importUrl is called', fakeAsync(() => {
     recipeApiMock.importRecipeStream.mockReturnValue(successStream());
 
