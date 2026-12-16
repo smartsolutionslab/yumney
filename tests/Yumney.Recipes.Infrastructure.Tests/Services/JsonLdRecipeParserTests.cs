@@ -1,4 +1,5 @@
 using FluentAssertions;
+using SmartSolutionsLab.Yumney.Recipes.Application.DTOs;
 using SmartSolutionsLab.Yumney.Recipes.Extraction.Services;
 using Xunit;
 
@@ -34,7 +35,8 @@ public class JsonLdRecipeParserTests
 		result.Should().NotBeNull();
 		result!.Title.Should().Be("Pancakes");
 		result.Ingredients.Should().HaveCount(3);
-		result.Ingredients[0].Name.Should().Be("200 g flour");
+		result.Ingredients[0].Should().Be(new ExtractedIngredientDto("flour", 200m, "g"));
+		result.Ingredients[1].Should().Be(new ExtractedIngredientDto("eggs", 2m, null));
 		result.Steps.Should().ContainSingle();
 	}
 
