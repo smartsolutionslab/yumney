@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject, OnInit, DestroyRef, signal, computed } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -57,7 +57,12 @@ export class RecipeDetailComponent implements OnInit {
   private preferences = inject(UserPreferencesService);
 
   recipe = signal<RecipeDetail | null>(null);
-  recipeStats = signal<RecipeActivityStats | null>(null);
+  // Stats can fail silently: the page is still useful without the badge.
+  private readonly statsResource = rxResource({
+    params: () => this.route.snapshot.paramMap.get('identifier') ?? undefined,
+    stream: ({ params: identifier }) => this.activityApi.getRecipeStats(identifier),
+  });
+  recipeStats = computed<RecipeActivityStats | null>(() => (this.statsResource.hasValue() ? this.statsResource.value() : null));
   isLoading = this.loadState.isLoading;
   isDeleting = this.deleteState.isLoading;
   isCreatingShoppingList = this.createShoppingList.isCreating;
@@ -108,15 +113,6 @@ export class RecipeDetailComponent implements OnInit {
     // `unitSystem` computed re-evaluates when the signal lands.
     this.preferences.ensureLoaded();
     this.scaling.attach(this.recipe);
-
-    // Stats can fail silently — the page is still useful without the badge.
-    this.activityApi
-      .getRecipeStats(identifier)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (stats) => this.recipeStats.set(stats),
-        error: () => this.recipeStats.set(null),
-      });
 
     this.loadState.execute(
       this.recipeApi.getRecipeById(identifier),

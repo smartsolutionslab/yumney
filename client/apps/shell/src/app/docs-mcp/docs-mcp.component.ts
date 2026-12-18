@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
 import { DiscoveredCapabilitiesService } from './discovered-capabilities.service';
 import { DiscoveredCapability } from './discovered-capability';
@@ -15,7 +15,7 @@ const CHATGPT_GPT_URL = 'https://chatgpt.com/g/yumney';
   styleUrl: './docs-mcp.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DocsMcpComponent implements OnInit {
+export class DocsMcpComponent {
   protected readonly mcpUrl = MCP_PUBLIC_URL;
   protected readonly claudeAiAddUrl = CLAUDE_AI_ADD_URL;
   protected readonly chatGptGptUrl = CHATGPT_GPT_URL;
@@ -33,19 +33,12 @@ export class DocsMcpComponent implements OnInit {
     2,
   );
 
-  protected readonly tools = signal<DiscoveredCapability[] | null>(null);
-  protected readonly copied = signal(false);
-  protected readonly toolsLoading = computed(() => this.tools() === null);
-
   private readonly capabilitiesService = inject(DiscoveredCapabilitiesService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly toolsResource = rxResource({ stream: () => this.capabilitiesService.fetchMcpTools() });
 
-  ngOnInit(): void {
-    this.capabilitiesService
-      .fetchMcpTools()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((tools) => this.tools.set(tools));
-  }
+  protected readonly tools = computed<DiscoveredCapability[]>(() => (this.toolsResource.hasValue() ? this.toolsResource.value() : []));
+  protected readonly toolsLoading = this.toolsResource.isLoading;
+  protected readonly copied = signal(false);
 
   copyDesktopConfig(): void {
     navigator.clipboard

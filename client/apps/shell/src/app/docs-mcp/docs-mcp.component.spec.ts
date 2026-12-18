@@ -43,7 +43,7 @@ describe('DocsMcpComponent', () => {
     expect(html.textContent).toContain('/mcp');
   });
 
-  it('filters discovered capabilities to the MCP surface', () => {
+  it('filters discovered capabilities to the MCP surface', async () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').flush({
       serviceCount: 1,
@@ -55,17 +55,17 @@ describe('DocsMcpComponent', () => {
         { name: 'chat_only', description: 'Chat only', httpMethod: 'POST', routePattern: '/c', surfaces: 'Chat' },
       ],
     });
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(html).toContain('search_recipes');
     expect(html).not.toContain('chat_only');
   });
 
-  it('falls back to an empty list when discovery fails', () => {
+  it('falls back to an empty list when discovery fails', async () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').error(new ProgressEvent('Network error'));
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     // Stub Transloco loader leaves keys untranslated, so assert against the
     // structural marker (the empty-state paragraph) instead of the message text.
