@@ -52,7 +52,6 @@ const recipeApiStub = {
 // renders, so each story gets a fresh, deterministic state.
 @Component({
   selector: 'yn-chat-panel-story-host',
-  standalone: true,
   imports: [ChatPanelComponent],
   template: '<yn-chat-panel />',
 })

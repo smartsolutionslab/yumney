@@ -13,7 +13,6 @@ const RESULTS_PAGE_SIZE = 50;
 
 @Component({
   selector: 'yn-meal-history',
-  standalone: true,
   imports: [TranslocoModule, ReactiveFormsModule, RouterLink, IconComponent, AsyncStateComponent],
   templateUrl: './meal-history.component.html',
   styleUrl: './meal-history.component.scss',

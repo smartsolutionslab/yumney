@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { type LanguageCode, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from './language-code';
 
@@ -10,12 +10,12 @@ function isSupportedLanguage(lang: string): lang is LanguageCode {
 
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
+  private transloco = inject(TranslocoService);
+
   // Mirrors transloco's active language as a signal so components can react
   // via computed() without RxJS subscriptions. Updated in initialize() and
   // switchTo().
   readonly activeLangSignal = signal<LanguageCode>(DEFAULT_LANGUAGE);
-
-  constructor(private transloco: TranslocoService) {}
 
   initialize(): void {
     const lang = this.getStoredLanguage() ?? this.detectBrowserLanguage();

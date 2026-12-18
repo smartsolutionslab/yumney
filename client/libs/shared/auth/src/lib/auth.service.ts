@@ -38,8 +38,7 @@ export class AuthService {
 
   private destroyRef = inject(DestroyRef);
   private appConfig = inject(AppConfigService);
-
-  constructor(private oauthService: OAuthService) {}
+  private oauthService = inject(OAuthService);
 
   async initialize(): Promise<void> {
     // AppConfigService is loaded via APP_INITIALIZER before this runs, so

@@ -14,7 +14,6 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
 @Component({
   selector: 'yn-meal-analytics',
-  standalone: true,
   imports: [TranslocoModule, IconComponent, RouterLink, AsyncStateComponent],
   templateUrl: './meal-analytics.component.html',
   styleUrl: './meal-analytics.component.scss',

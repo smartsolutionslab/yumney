@@ -3,7 +3,6 @@ import { prefersReducedMotion, staggerFadeIn } from '../animation/gsap-utils';
 
 @Directive({
   selector: '[ynStaggerNewItems]',
-  standalone: true,
 })
 export class StaggerNewItemsDirective implements AfterViewInit, OnDestroy {
   private host = inject(ElementRef<HTMLElement>);

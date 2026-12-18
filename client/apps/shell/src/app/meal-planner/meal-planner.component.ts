@@ -12,7 +12,6 @@ const WEEKS_PER_YEAR = 52;
 
 @Component({
   selector: 'yn-meal-planner',
-  standalone: true,
   imports: [TranslocoModule, IconComponent, AsyncStateComponent, MealSuggestionPanelComponent],
   templateUrl: './meal-planner.component.html',
   styleUrl: './meal-planner.component.scss',

@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-banner-docs',
-  standalone: true,
   template: `
     <div class="banner-docs">
       <div class="error-banner">Something went wrong. Please try again.</div>

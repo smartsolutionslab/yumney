@@ -19,7 +19,6 @@ import { ChatHintService, ChatMessageDispatcher, ChatStateService, ROUTES, Voice
 
 @Component({
   selector: 'yn-chat-panel',
-  standalone: true,
   imports: [FormsModule, RouterLink, TranslocoModule, LucideAngularModule],
   templateUrl: './chat-panel.component.html',
   styleUrl: './chat-panel.component.scss',

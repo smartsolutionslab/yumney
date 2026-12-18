@@ -5,7 +5,6 @@ import { InfiniteScrollDirective } from './infinite-scroll.directive';
 
 @Component({
   selector: 'yn-infinite-scroll-demo',
-  standalone: true,
   imports: [InfiniteScrollDirective],
   template: `
     <div style="height: 240px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">

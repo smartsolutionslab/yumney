@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from './language.service';
 
 describe('LanguageService', () => {
@@ -16,7 +18,10 @@ describe('LanguageService', () => {
       }),
     };
 
-    service = new LanguageService(mockTransloco as any);
+    TestBed.configureTestingModule({
+      providers: [LanguageService, { provide: TranslocoService, useValue: mockTransloco }],
+    });
+    service = TestBed.inject(LanguageService);
   });
 
   afterEach(() => {
