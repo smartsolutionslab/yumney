@@ -329,7 +329,7 @@ describe('MealPlannerComponent', () => {
 
     const clearBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('.clear-btn');
     expect(clearBtn).toBeTruthy();
-    clearBtn!.click();
+    clearBtn?.click();
 
     expect(apiMock.clearSlot).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), {
       day: 'Monday',

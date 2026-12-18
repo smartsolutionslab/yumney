@@ -53,7 +53,7 @@ test.describe('Favorite Recipes — Optimistic Rollback (#409)', () => {
           return route.continue();
         }
         handlerFireCount += 1;
-        // eslint-disable-next-line no-console
+
         console.log(`[#409 mock] intercepted POST ${route.request().url()}`);
         await new Promise((resolve) => setTimeout(resolve, 800));
         return route.fulfill({
@@ -92,7 +92,7 @@ test.describe('Favorite Recipes — Optimistic Rollback (#409)', () => {
     // Wait for the server response (500), then verify the rollback.
     const response = await favoritePost;
     // Diagnostic: confirm the response was actually our mock.
-    // eslint-disable-next-line no-console
+
     console.log(`[#409 mock] favorite response status=${response.status()} handlerFireCount=${handlerFireCount}`);
     expect(handlerFireCount, 'route handler should have intercepted the POST').toBeGreaterThan(0);
     expect(response.status(), 'mocked response should be 500').toBe(500);

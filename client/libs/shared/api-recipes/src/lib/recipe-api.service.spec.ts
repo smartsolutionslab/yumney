@@ -1,6 +1,6 @@
 import { ReadableStream } from 'node:stream/web';
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from '@yumney/shared/auth';
 import { RecipeApiService } from './recipe-api.service';
@@ -362,7 +362,7 @@ describe('RecipeApiService', () => {
       // arrived in different network frames. The pre-fix parser dropped it.
       const chunkEvent = received.find((evt) => evt.type === 'chunk');
       expect(chunkEvent).toBeDefined();
-      expect(chunkEvent!.data).toBe('{"title":"Bolognese","ingredients":[]}');
+      expect(chunkEvent?.data).toBe('{"title":"Bolognese","ingredients":[]}');
 
       const doneEvent = received.find((evt) => evt.type === 'done');
       expect(doneEvent).toBeDefined();

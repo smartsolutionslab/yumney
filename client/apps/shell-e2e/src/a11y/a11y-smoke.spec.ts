@@ -47,7 +47,7 @@ async function runAxe(page: import('@playwright/test').Page): Promise<void> {
       sample: violation.nodes[0]?.target,
     }));
     // Surface the violations in the test failure context.
-    // eslint-disable-next-line no-console
+
     console.log('axe violations (serious/critical):', JSON.stringify(summary, null, 2));
   }
 
