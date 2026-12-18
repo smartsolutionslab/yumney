@@ -22,12 +22,12 @@ export class WakeLockService {
   private releaseListener: (() => void) | null = null;
 
   async acquire(): Promise<void> {
-    if (!this.supported() || this.sentinel !== null) {
+    const wakeLock = (navigator as unknown as WakeLockNavigator).wakeLock;
+    if (!this.supported() || !wakeLock || this.sentinel !== null) {
       return;
     }
     try {
-      const nav = navigator as unknown as WakeLockNavigator;
-      const sentinel = await nav.wakeLock!.request('screen');
+      const sentinel = await wakeLock.request('screen');
       this.sentinel = sentinel;
       this.active.set(true);
       this.releaseListener = () => {

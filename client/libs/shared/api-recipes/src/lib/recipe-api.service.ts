@@ -196,10 +196,12 @@ export class RecipeApiService {
   }
 
   getRecipeById(identifier: string): Observable<RecipeDetail> {
-    if (!this.recipeCache.has(identifier)) {
-      this.recipeCache.set(identifier, this.http.get<RecipeDetail>(API_ENDPOINTS.recipes.byIdentifier(identifier)).pipe(shareReplay(1)));
+    let recipe = this.recipeCache.get(identifier);
+    if (!recipe) {
+      recipe = this.http.get<RecipeDetail>(API_ENDPOINTS.recipes.byIdentifier(identifier)).pipe(shareReplay(1));
+      this.recipeCache.set(identifier, recipe);
     }
-    return this.recipeCache.get(identifier)!;
+    return recipe;
   }
 
   invalidateRecipeCache(identifier: string): void {

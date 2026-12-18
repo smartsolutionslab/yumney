@@ -17,7 +17,7 @@ describe('toggleFavoriteOnItem', () => {
 
     toggleFavoriteOnItem(state, noopDestroyRef, api);
 
-    expect(state()!.isFavorite).toBe(true);
+    expect(state()?.isFavorite).toBe(true);
     expect(api).toHaveBeenCalledWith('a');
   });
 
@@ -27,7 +27,7 @@ describe('toggleFavoriteOnItem', () => {
 
     toggleFavoriteOnItem(state, noopDestroyRef, api);
 
-    expect(state()!.isFavorite).toBe(true);
+    expect(state()?.isFavorite).toBe(true);
   });
 
   it('rolls back the optimistic flip on error', () => {
@@ -36,7 +36,7 @@ describe('toggleFavoriteOnItem', () => {
 
     toggleFavoriteOnItem(state, noopDestroyRef, api);
 
-    expect(state()!.isFavorite).toBe(true);
+    expect(state()?.isFavorite).toBe(true);
   });
 
   it('does nothing when the signal holds null', () => {
@@ -57,8 +57,8 @@ describe('toggleFavoriteOnItem', () => {
     state.set({ identifier: 'b', isFavorite: false });
     pending.next({ isFavorite: true });
 
-    expect(state()!.identifier).toBe('b');
-    expect(state()!.isFavorite).toBe(false);
+    expect(state()?.identifier).toBe('b');
+    expect(state()?.isFavorite).toBe(false);
   });
 });
 

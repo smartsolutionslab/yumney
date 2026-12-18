@@ -7,7 +7,7 @@ import { ToastService } from './toast.service';
 describe('globalErrorInterceptor', () => {
   let toastError: ReturnType<typeof vi.fn>;
 
-  const runThrough = <T>(next: () => ReturnType<typeof throwError | typeof of>) => {
+  const runThrough = (next: () => ReturnType<typeof throwError | typeof of>) => {
     return TestBed.runInInjectionContext(() => {
       const req = new HttpRequest('GET', '/api/whatever');
       return firstValueFrom(globalErrorInterceptor(req, next as never));
