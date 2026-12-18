@@ -508,8 +508,10 @@ jobs:
           keep = lambda uris: [uri for uri in uris if "localhost" in uri]
           client["redirectUris"] = keep(client.get("redirectUris", [])) + [target]
           attributes = client.setdefault("attributes", {})
-          logout = attributes.get("post.logout.redirect.uris", "").split()
-          attributes["post.logout.redirect.uris"] = " ".join(keep(logout) + [target])
+          # Keycloak separates post-logout redirect URIs with "##"; older realms
+          # stored them space-separated, which Keycloak 26.6 rejects (#829).
+          logout = attributes.get("post.logout.redirect.uris", "").replace("##", " ").split()
+          attributes["post.logout.redirect.uris"] = "##".join(keep(logout) + [target])
           json.dump(client, sys.stdout)
           ' > /tmp/yumney-web.json
           curl -sS -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
