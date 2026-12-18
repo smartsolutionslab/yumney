@@ -30,7 +30,7 @@
       "options": {
         "outputPath": "dist/apps/account",
         "browser": "apps/account/src/main.ts",
-        "polyfills": ["zone.js", "es-module-shims"],
+        "polyfills": ["es-module-shims"],
         "tsConfig": "apps/account/tsconfig.app.json",
         "assets": [
           {
