@@ -9,7 +9,6 @@ import { Directive, ElementRef, OnDestroy, AfterViewInit, inject, output, input 
  */
 @Directive({
   selector: '[ynInfiniteScroll]',
-  standalone: true,
 })
 export class InfiniteScrollDirective implements AfterViewInit, OnDestroy {
   enabled = input<boolean>(true);

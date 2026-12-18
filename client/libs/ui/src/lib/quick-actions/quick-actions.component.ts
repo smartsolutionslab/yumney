@@ -8,7 +8,6 @@ export interface QuickAction {
 
 @Component({
   selector: 'yn-quick-actions',
-  standalone: true,
   imports: [TranslocoModule],
   template: `
     <div class="quick-actions" *transloco="let t">

@@ -6,7 +6,6 @@ import { setupTranslocoTesting } from '@yumney/shared/models';
 const en = { common: { loading: 'Loading...', retry: 'Retry' } };
 
 @Component({
-  standalone: true,
   imports: [AsyncStateComponent],
   template: `
     <yn-async-state

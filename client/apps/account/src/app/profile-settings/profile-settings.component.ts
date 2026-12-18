@@ -17,7 +17,6 @@ const AUTOSAVE_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'yn-profile-settings',
-  standalone: true,
   imports: [FormsModule, TranslocoModule, AsyncStateComponent, SettingsCardComponent],
   templateUrl: './profile-settings.component.html',
   styleUrl: './profile-settings.component.scss',

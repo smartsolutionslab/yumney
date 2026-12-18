@@ -5,7 +5,6 @@ import { ChatStateService } from '@yumney/shared/models';
 
 @Component({
   selector: 'yn-command-fab',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './command-fab.component.html',
   styleUrl: './command-fab.component.scss',

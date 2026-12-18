@@ -17,7 +17,6 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'yn-activity-page',
-  standalone: true,
   imports: [TranslocoModule, AsyncStateComponent, ActivityTimelineComponent],
   templateUrl: './activity.component.html',
   styleUrl: './activity.component.scss',

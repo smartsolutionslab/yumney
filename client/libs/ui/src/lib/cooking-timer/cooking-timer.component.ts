@@ -7,7 +7,6 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 @Component({
   selector: 'yn-cooking-timer',
-  standalone: true,
   imports: [TranslocoModule],
   templateUrl: './cooking-timer.component.html',
   styleUrl: './cooking-timer.component.scss',

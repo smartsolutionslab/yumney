@@ -8,7 +8,6 @@ import type { UserActivityItem } from '@yumney/shared/api-dashboard';
 
 @Component({
   selector: 'yn-recent-activity',
-  standalone: true,
   imports: [TranslocoModule, RouterLink, DatePipe, LucideAngularModule],
   template: `
     <div class="recent-activity" *transloco="let t">

@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-form-docs',
-  standalone: true,
   template: `
     <div class="form-docs">
       <div class="form-field">

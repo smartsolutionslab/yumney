@@ -10,7 +10,6 @@ const CONFIRMATION_TOKEN = 'DELETE';
 
 @Component({
   selector: 'yn-danger-zone',
-  standalone: true,
   imports: [FormsModule, TranslocoModule, AsyncStateComponent],
   templateUrl: './danger-zone.component.html',
   styleUrl: './danger-zone.component.scss',

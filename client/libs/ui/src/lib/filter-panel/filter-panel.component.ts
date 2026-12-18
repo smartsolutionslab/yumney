@@ -23,7 +23,6 @@ const DIFFICULTY_OPTIONS: RecipeDifficulty[] = ['easy', 'medium', 'hard'];
 
 @Component({
   selector: 'yn-filter-panel',
-  standalone: true,
   imports: [TranslocoModule],
   templateUrl: './filter-panel.component.html',
   styleUrl: './filter-panel.component.scss',

@@ -28,7 +28,6 @@ import {
 
 @Component({
   selector: 'yn-merged-list',
-  standalone: true,
   imports: [
     DatePipe,
     FormsModule,

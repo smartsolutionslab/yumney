@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-glass-docs',
-  standalone: true,
   template: `
     <div class="glass-docs">
       <section>

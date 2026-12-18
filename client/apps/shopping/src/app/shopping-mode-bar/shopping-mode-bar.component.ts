@@ -12,7 +12,6 @@ import { ShoppingApiService, type ShoppingMode } from '../api';
  */
 @Component({
   selector: 'yn-shopping-mode-bar',
-  standalone: true,
   imports: [DatePipe, TranslocoModule, IconComponent, MessageBannerComponent],
   templateUrl: './shopping-mode-bar.component.html',
   styleUrl: './shopping-mode-bar.component.scss',
