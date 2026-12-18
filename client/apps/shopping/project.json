@@ -30,7 +30,7 @@
       "options": {
         "outputPath": "dist/apps/shopping",
         "browser": "apps/shopping/src/main.ts",
-        "polyfills": ["zone.js", "es-module-shims"],
+        "polyfills": ["es-module-shims"],
         "tsConfig": "apps/shopping/tsconfig.app.json",
         "assets": [
           {
