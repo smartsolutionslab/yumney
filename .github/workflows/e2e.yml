@@ -182,13 +182,23 @@ jobs:
           stamp "=== aspire describe (after polling) ==="
           aspire describe 2>&1 | tee /tmp/diag/aspire-describe-final.log
 
-          stamp "=== docker ps (final) ==="
-          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>&1 | tee /tmp/diag/docker-ps-final.log
+          stamp "=== docker ps -a (final) ==="
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>&1 | tee /tmp/diag/docker-ps-final.log
 
+          # -a includes exited containers: a container that dies during startup
+          # (see #829) is exactly the one whose logs are needed.
           stamp "=== docker logs (last 200 lines per container) ==="
-          for c in $(docker ps -q); do
+          for c in $(docker ps -aq); do
             name=$(docker inspect --format '{{.Name}}' "$c" | sed 's#^/##')
             docker logs --tail 200 "$c" > "/tmp/diag/docker-${name}.log" 2>&1 || true
+          done
+
+          stamp "=== logs of exited containers (inline) ==="
+          for c in $(docker ps -aq -f status=exited); do
+            name=$(docker inspect --format '{{.Name}} (exit {{.State.ExitCode}})' "$c" | sed 's#^/##')
+            echo "::group::$name"
+            docker logs --tail 200 "$c" 2>&1 || true
+            echo "::endgroup::"
           done
 
           stamp "=== Aspire CLI + resource logs copy ==="

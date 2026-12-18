@@ -91,12 +91,8 @@ var messaging = builder
 	.WithImageTag("4-management-alpine")
 	.WithManagementPlugin();
 
-// Aspire.Hosting.Keycloak 13.6 moved its default image to 26.6, which exits
-// during startup (cause not yet diagnosed). Stay on 26.5 until that is
-// resolved — see issue #829.
 var keycloak = builder
-	.AddKeycloak("keycloak", port: 8080, adminPassword: keycloakPassword)
-	.WithImageTag("26.5");
+	.AddKeycloak("keycloak", port: 8080, adminPassword: keycloakPassword);
 
 // Aspire serves Keycloak over HTTPS with the developer certificate when one is
 // trusted, which turns http://localhost:8080 into an HTTPS-only port. The
