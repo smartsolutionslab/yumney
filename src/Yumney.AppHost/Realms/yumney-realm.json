@@ -47,7 +47,8 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "defaultClientScopes": ["basic", "profile", "email", "roles", "kc-admin-api"]
     },
     {
       "clientId": "yumney-web",
@@ -61,7 +62,7 @@
         "http://localhost:*",
         "__GATEWAY_URL__/*"
       ],
-      "webOrigins": ["+"],
+      "webOrigins": ["+", "http://localhost:4200"],
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
