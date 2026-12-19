@@ -91,8 +91,13 @@ var messaging = builder
 	.WithImageTag("4-management-alpine")
 	.WithManagementPlugin();
 
+// Pinned so a new Aspire.Hosting.Keycloak default cannot move Keycloak under
+// us. Since 26.8.2 the Admin REST API only accepts tokens carrying the
+// kc-admin-api client scope: the realm and the deploy workflow give it to the
+// yumney-api service account (registration, account deletion).
 var keycloak = builder
-	.AddKeycloak("keycloak", port: 8080, adminPassword: keycloakPassword);
+	.AddKeycloak("keycloak", port: 8080, adminPassword: keycloakPassword)
+	.WithImageTag("26.8.3");
 
 // Aspire serves Keycloak over HTTPS with the developer certificate when one is
 // trusted, which turns http://localhost:8080 into an HTTPS-only port. The

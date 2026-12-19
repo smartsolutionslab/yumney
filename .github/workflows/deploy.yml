@@ -525,14 +525,33 @@ jobs:
             -H "Content-Type: application/json" --data @/tmp/yumney-api.json -w "  yumney-api PUT: HTTP %{http_code}\n"
           rm -f /tmp/yumney-web.json /tmp/yumney-api.json
 
-          status=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
-            --data-urlencode grant_type=client_credentials --data-urlencode client_id=yumney-api \
-            --data-urlencode "client_secret=$API_CLIENT_SECRET")
-          if [ "$status" != "200" ]; then
-            echo "::error::yumney-api client_credentials grant returned HTTP $status after aligning the secret"
+          # yumney-api: since Keycloak 26.8.2 the Admin REST API rejects tokens
+          # without the kc-admin-api client scope (401). Keycloak creates the
+          # scope on upgrade but only assigns it to its own admin clients.
+          admin_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$KEYCLOAK_URL/admin/realms/yumney/client-scopes" \
+            | python3 -c "import json,sys; print(next((scope['id'] for scope in json.load(sys.stdin) if scope['name']=='kc-admin-api'),''))")
+          if [ -z "$admin_scope_id" ]; then
+            echo "::error::kc-admin-api client scope missing in realm yumney"
             exit 1
           fi
-          echo "  ✓ yumney-web redirects point at $GATEWAY_URL, yumney-api secret matches the Users API"
+          curl -sS -X PUT "$clients/$api_id/default-client-scopes/$admin_scope_id" -H "Authorization: Bearer $token" \
+            -w "  yumney-api kc-admin-api scope PUT: HTTP %{http_code}\n"
+
+          api_token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
+            --data-urlencode grant_type=client_credentials --data-urlencode client_id=yumney-api \
+            --data-urlencode "client_secret=$API_CLIENT_SECRET" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+          if [ -z "$api_token" ]; then
+            echo "::error::yumney-api client_credentials grant failed after aligning the secret"
+            exit 1
+          fi
+          status=$(curl -sS -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $api_token" \
+            "$KEYCLOAK_URL/admin/realms/yumney/users/count")
+          if [ "$status" != "200" ]; then
+            echo "::error::yumney-api service account got HTTP $status from the Admin REST API"
+            exit 1
+          fi
+          echo "  ✓ yumney-web redirects point at $GATEWAY_URL, yumney-api secret matches and reaches the Admin API"
 
       - name: Run EF migrations
         # yumney-migrations is published as a Container Apps Job (manual
