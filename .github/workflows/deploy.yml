@@ -488,12 +488,32 @@ jobs:
         run: |
           set -e
           admin_pass=$(az containerapp secret show -g "$RG" -n keycloak --secret-name kc-bootstrap-admin-password --query value -o tsv)
-          token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
-            --data-urlencode grant_type=password --data-urlencode client_id=admin-cli \
-            --data-urlencode username=admin --data-urlencode "password=$admin_pass" \
-            | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+          # After an image upgrade the previous Keycloak revision keeps serving
+          # until the new one is ready, and only Keycloak 26.8.2+ knows the
+          # kc-admin-api scope assigned below. Wait until the realm has it,
+          # with a fresh admin token each try (the new revision rejects tokens
+          # the old one issued).
+          admin_scope_id=""
+          for attempt in $(seq 1 30); do
+            token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
+              --data-urlencode grant_type=password --data-urlencode client_id=admin-cli \
+              --data-urlencode username=admin --data-urlencode "password=$admin_pass" \
+              | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null || true)
+            if [ -n "$token" ]; then
+              admin_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$KEYCLOAK_URL/admin/realms/yumney/client-scopes" \
+                | python3 -c "import json,sys; print(next((scope['id'] for scope in json.load(sys.stdin) if scope['name']=='kc-admin-api'),''))" \
+                2>/dev/null || true)
+            fi
+            [ -n "$admin_scope_id" ] && break
+            echo "  waiting for Keycloak with the kc-admin-api scope (attempt $attempt/30)"
+            sleep 10
+          done
           if [ -z "$token" ]; then
             echo "::error::could not obtain Keycloak master admin token"
+            exit 1
+          fi
+          if [ -z "$admin_scope_id" ]; then
+            echo "::error::kc-admin-api client scope missing in realm yumney after 5 minutes"
             exit 1
           fi
           clients="$KEYCLOAK_URL/admin/realms/yumney/clients"
@@ -528,12 +548,6 @@ jobs:
           # yumney-api: since Keycloak 26.8.2 the Admin REST API rejects tokens
           # without the kc-admin-api client scope (401). Keycloak creates the
           # scope on upgrade but only assigns it to its own admin clients.
-          admin_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$KEYCLOAK_URL/admin/realms/yumney/client-scopes" \
-            | python3 -c "import json,sys; print(next((scope['id'] for scope in json.load(sys.stdin) if scope['name']=='kc-admin-api'),''))")
-          if [ -z "$admin_scope_id" ]; then
-            echo "::error::kc-admin-api client scope missing in realm yumney"
-            exit 1
-          fi
           curl -sS -X PUT "$clients/$api_id/default-client-scopes/$admin_scope_id" -H "Authorization: Bearer $token" \
             -w "  yumney-api kc-admin-api scope PUT: HTTP %{http_code}\n"
 
