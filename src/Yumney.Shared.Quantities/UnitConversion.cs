@@ -5,8 +5,8 @@ namespace SmartSolutionsLab.Yumney.Shared.Quantities;
 /// and imperial. Rounding is intentionally coarse — kitchens don't measure
 /// <c>1.7834 oz</c>. See <see cref="SmartRound(decimal)"/>.
 ///
-/// Unknown / count units (pinch, slice, clove, "to taste", …) are returned
-/// unchanged so callers can pipe every ingredient through this service
+/// Unknown / count units (pinch, slice, clove, "to taste", …) and amounts
+/// without a unit are returned unchanged so callers can pipe every ingredient through this service
 /// without filtering first.
 /// </summary>
 public static class UnitConversion
@@ -57,13 +57,17 @@ public static class UnitConversion
 	/// <summary>
 	/// Coerce a converted amount to a number a cook can actually measure.
 	/// The thresholds mirror what real cookbooks do — no <c>0.34 oz</c>,
-	/// no <c>127.4 g</c>. Exposed for spec coverage.
+	/// no <c>127.4 g</c>. Values that the 0.25 step would turn into zero keep
+	/// two decimals instead, so a non-zero amount never disappears.
+	/// Exposed for spec coverage.
 	/// </summary>
 	/// <param name="value">Raw decimal amount, typically the product of a unit conversion.</param>
 	/// <returns>The cooking-friendly rounded amount.</returns>
 	public static decimal SmartRound(decimal value)
 	{
 		var absolute = Math.Abs(value);
+		if (absolute == 0m) return value;
+		if (absolute < 0.125m) return Math.Sign(value) * Math.Max(Math.Round(absolute, 2, MidpointRounding.AwayFromZero), 0.01m);
 		if (absolute < 1m) return RoundToStep(value, 0.25m);
 		if (absolute < 10m) return RoundToStep(value, 0.5m);
 		if (absolute < 100m) return Math.Round(value, MidpointRounding.AwayFromZero);
@@ -74,7 +78,7 @@ public static class UnitConversion
 	private static ConvertedAmount Apply(decimal amount, string? unit, IReadOnlyDictionary<string, ConversionRule> table)
 	{
 		var normalized = (unit ?? string.Empty).Trim();
-		if (normalized.Length == 0) return new ConvertedAmount(SmartRound(amount), string.Empty);
+		if (normalized.Length == 0) return new ConvertedAmount(amount, string.Empty);
 
 		if (!table.TryGetValue(normalized, out var rule)) return new ConvertedAmount(amount, normalized);
 

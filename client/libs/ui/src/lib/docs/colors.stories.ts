@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-color-swatches',
-  standalone: true,
   template: `
     <div class="color-docs">
       @for (group of colorGroups; track group.name) {

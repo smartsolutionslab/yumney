@@ -4,7 +4,6 @@ import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'yn-share-toast',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './share-toast.component.html',
   styleUrl: './share-toast.component.scss',

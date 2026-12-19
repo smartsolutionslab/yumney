@@ -5,7 +5,6 @@ import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
 
 @Component({
   selector: 'yn-ingredients-toast',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './ingredients-toast.component.html',
   styleUrl: './ingredients-toast.component.scss',

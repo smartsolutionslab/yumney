@@ -1,3 +1,4 @@
+import { roundUpForPurchase } from '@yumney/shared/models';
 import type { AddedItem, ItemSource, MergedShoppingItem, MergedShoppingList } from '../api';
 
 export function expandKey(item: MergedShoppingItem): string {
@@ -30,10 +31,12 @@ export function applyOptimisticAdd(list: MergedShoppingList | null, added: Added
 
   if (matchIndex >= 0) {
     const matched = current.items[matchIndex];
+    // Float addition (0.2 + 0.11 = 0.31000000000000005) would leak into the UI; 12 digits are plenty for amounts.
+    const totalQuantity = Number((matched.totalQuantity + added.quantity).toPrecision(12));
     const merged: MergedShoppingItem = {
       ...matched,
-      totalQuantity: matched.totalQuantity + added.quantity,
-      displayQuantity: matched.displayQuantity + added.quantity,
+      totalQuantity,
+      displayQuantity: roundUpForPurchase(totalQuantity, matched.unit),
     };
     return { ...current, items: current.items.map((item, index) => (index === matchIndex ? merged : item)) };
   }
@@ -45,7 +48,7 @@ export function applyOptimisticAdd(list: MergedShoppingList | null, added: Added
       {
         itemName: added.itemName,
         totalQuantity: added.quantity,
-        displayQuantity: added.quantity,
+        displayQuantity: roundUpForPurchase(added.quantity, added.unit),
         unit: added.unit,
         category: added.category,
         isBought: false,

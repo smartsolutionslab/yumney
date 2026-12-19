@@ -7,9 +7,10 @@
   "implicitDependencies": ["shell", "recipes", "shopping", "account"],
   "targets": {
     "pwa-e2e": {
-      "executor": "@nx/playwright:playwright",
+      "executor": "nx:run-commands",
       "options": {
-        "config": "apps/shell-e2e/playwright.pwa.config.ts"
+        "cwd": "apps/shell-e2e",
+        "command": "playwright test --config playwright.pwa.config.ts"
       }
     }
   }

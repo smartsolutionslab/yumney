@@ -4,7 +4,6 @@ import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'yn-favorite-button',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   template: `
     <button

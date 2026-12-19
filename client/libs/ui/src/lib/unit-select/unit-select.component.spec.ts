@@ -50,7 +50,7 @@ const mockUnitGroups: UnitGroupInfo[] = [
 class TestHostComponent {
   unitGroups = signal<UnitGroupInfo[]>(mockUnitGroups);
   placeholder = signal('');
-  unitSelect = viewChild(UnitSelectComponent);
+  unitSelect = viewChild.required(UnitSelectComponent);
 }
 
 describe('UnitSelectComponent', () => {
@@ -137,7 +137,7 @@ describe('UnitSelectComponent', () => {
   });
 
   it('should show clear button when a value is selected', () => {
-    const component = host.unitSelect()!;
+    const component = host.unitSelect();
     component.selectUnit(mockUnitGroups[0].units[0]);
     fixture.detectChanges();
 
@@ -146,7 +146,7 @@ describe('UnitSelectComponent', () => {
   });
 
   it('should clear selection when clear button is clicked', () => {
-    const component = host.unitSelect()!;
+    const component = host.unitSelect();
     component.selectUnit(mockUnitGroups[0].units[0]);
     fixture.detectChanges();
 
@@ -160,7 +160,7 @@ describe('UnitSelectComponent', () => {
   });
 
   it('should not open dropdown when disabled', () => {
-    const component = host.unitSelect()!;
+    const component = host.unitSelect();
     component.setDisabledState(true);
     fixture.detectChanges();
 

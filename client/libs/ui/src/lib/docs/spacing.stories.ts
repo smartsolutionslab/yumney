@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-spacing-docs',
-  standalone: true,
   template: `
     <div class="spacing-docs">
       <section>

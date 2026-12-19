@@ -64,7 +64,9 @@ export default defineConfig({
     // animations under @media (prefers-reduced-motion: reduce), so things
     // like the confirm-dialog overlay render at static opacity:1 instead of
     // racing through a fade-in that Playwright sometimes catches at opacity:0.
-    reducedMotion: 'reduce',
+    // It is a browser-context option, so it belongs under contextOptions; as a
+    // direct `use` key Playwright silently ignored it.
+    contextOptions: { reducedMotion: 'reduce' },
     // OIDC redirects go to Aspire's Keycloak container on a dynamically-mapped
     // HTTPS port with a self-signed dev cert. Without this, Chromium aborts
     // the navigation with net::ERR_EMPTY_RESPONSE and the login flow tests

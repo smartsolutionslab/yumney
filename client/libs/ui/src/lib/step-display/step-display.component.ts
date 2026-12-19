@@ -3,7 +3,6 @@ import { TranslocoModule } from '@jsverse/transloco';
 
 @Component({
   selector: 'yn-step-display',
-  standalone: true,
   imports: [TranslocoModule],
   templateUrl: './step-display.component.html',
   styleUrl: './step-display.component.scss',

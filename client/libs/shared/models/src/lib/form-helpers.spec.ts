@@ -19,8 +19,8 @@ describe('ensureFormValid', () => {
     const result = ensureFormValid(form);
 
     expect(result).toBe(false);
-    expect(form.get('email')!.touched).toBe(true);
-    expect(form.get('name')!.touched).toBe(true);
+    expect(form.get('email')?.touched).toBe(true);
+    expect(form.get('name')?.touched).toBe(true);
   });
 
   it('does not alter touched state on a valid form', () => {
@@ -28,10 +28,10 @@ describe('ensureFormValid', () => {
       email: new FormControl('ok@example.com', Validators.required),
     });
     // starts pristine/untouched
-    expect(form.get('email')!.touched).toBe(false);
+    expect(form.get('email')?.touched).toBe(false);
 
     ensureFormValid(form);
 
-    expect(form.get('email')!.touched).toBe(false);
+    expect(form.get('email')?.touched).toBe(false);
   });
 });

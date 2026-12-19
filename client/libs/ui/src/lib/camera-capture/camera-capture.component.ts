@@ -24,7 +24,6 @@ interface CapturedPhoto {
 
 @Component({
   selector: 'yn-camera-capture',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './camera-capture.component.html',
   styleUrl: './camera-capture.component.scss',

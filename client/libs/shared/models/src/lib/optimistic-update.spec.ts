@@ -20,7 +20,7 @@ describe('optimisticSignalUpdate', () => {
     optimisticSignalUpdate(state, noopDestroyRef, apply, rollback, () => of(undefined));
 
     expect(apply).toHaveBeenCalled();
-    expect(state()!.count).toBe(2);
+    expect(state()?.count).toBe(2);
   });
 
   it('does nothing when the state signal holds null', () => {
@@ -48,7 +48,7 @@ describe('optimisticSignalUpdate', () => {
     optimisticSignalUpdate(state, noopDestroyRef, apply, rollback, () => throwError(() => new Error('boom')));
 
     expect(rollback).toHaveBeenCalled();
-    expect(state()!.count).toBe(1);
+    expect(state()?.count).toBe(1);
   });
 
   it('does not roll back on success', () => {
@@ -62,6 +62,6 @@ describe('optimisticSignalUpdate', () => {
     optimisticSignalUpdate(state, noopDestroyRef, apply, rollback, () => of(undefined));
 
     expect(rollback).not.toHaveBeenCalled();
-    expect(state()!.count).toBe(2);
+    expect(state()?.count).toBe(2);
   });
 });

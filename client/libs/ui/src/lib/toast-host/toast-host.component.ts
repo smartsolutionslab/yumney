@@ -5,7 +5,6 @@ import { ToastService } from '@yumney/shared/models';
 
 @Component({
   selector: 'yn-toast-host',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './toast-host.component.html',
   styleUrl: './toast-host.component.scss',
