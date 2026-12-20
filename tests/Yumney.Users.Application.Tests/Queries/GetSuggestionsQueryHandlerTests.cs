@@ -19,7 +19,7 @@ public class GetSuggestionsQueryHandlerTests
 		currentUser.UserId.Returns("user-123");
 		activities.GetRecentAsync(Arg.Any<OwnerIdentifier>(), Arg.Any<ActivityLimit>(), Arg.Any<CancellationToken>())
 			.Returns([]);
-		handler = new GetSuggestionsQueryHandler(activities, currentUser);
+		handler = new GetSuggestionsQueryHandler(activities, currentUser, TimeProvider.System);
 	}
 
 	[Fact]
