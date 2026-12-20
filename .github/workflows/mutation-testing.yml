@@ -3,10 +3,14 @@ name: Mutation Testing
 # Mutation testing is the most expensive workflow (one job per test project),
 # so pull requests run it only when they carry the `mutation` label. The
 # weekly schedule keeps the scores visible on the default branch.
+#
+# The `Mutation Gate` job runs on every pull request so branch protection can
+# require it: without the label it passes and says so; with the label it
+# fails when any backend project drops below its `break` threshold.
 on:
   pull_request:
     branches: [main, develop]
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
     - cron: '0 4 * * 0'
   workflow_dispatch:
@@ -99,9 +103,8 @@ jobs:
         working-directory: tests/${{ matrix.project }}
         # Stryker exits non-zero when the mutation score drops below the
         # `break` threshold declared in stryker-config.json. Let that exit
-        # code propagate so the matrix cell — and therefore the workflow —
-        # fails. Add this workflow as a required check on develop to
-        # actually block merges.
+        # code propagate so the matrix cell fails; the `Mutation Gate` job
+        # turns that into the single status branch protection requires.
         run: dotnet stryker
 
       - name: Upload HTML report
@@ -169,6 +172,28 @@ jobs:
           name: stryker-json-frontend
           path: client/reports/mutation/mutation.json
           retention-days: 14
+
+  gate:
+    name: Mutation Gate
+    runs-on: ubuntu-latest
+    if: always() && github.event_name == 'pull_request'
+    needs: [backend]
+
+    steps:
+      - name: Check backend mutation results
+        env:
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'mutation') }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+        run: |
+          if [ "$LABELED" != "true" ]; then
+            echo "No \`mutation\` label: mutation tests not run, gate passes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Backend mutation result: $BACKEND_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BACKEND_RESULT" != "success" ]; then
+            echo "::error::Backend mutation testing did not succeed ($BACKEND_RESULT): a project is below its break threshold in stryker-config.json, or a job failed."
+            exit 1
+          fi
 
   summary:
     name: Summary
@@ -267,7 +292,7 @@ jobs:
             }
 
             body += '\n> **Thresholds:** 🟢 ≥ 80% | 🟡 ≥ 60% | 🔴 < 60%\n';
-            body += '> Per-project `break` thresholds in `stryker-config.json` gate the matrix cells; once branch protection lists `Mutation Testing` as required, low scores will block merge.\n';
+            body += '> Per-project `break` thresholds in `stryker-config.json` gate the matrix cells; branch protection requires `Mutation Gate`, so a labeled PR with low scores cannot merge.\n';
 
             // Find existing comment to update
             const { data: comments } = await github.rest.issues.listComments({
