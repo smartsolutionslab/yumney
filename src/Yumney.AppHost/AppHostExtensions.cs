@@ -30,6 +30,20 @@ internal static class AppHostExtensions
 			.WithReference(messaging)
 			.WithUrls(AddScalarAndOpenApiUrls);
 
+		// Container Apps only route to a replica once /ready (its database and
+		// Redis) answers, and restart it when /alive stops answering. Without
+		// these the platform's default probes only check the port.
+		configured
+			.WithHttpProbe(ProbeType.Readiness, "/ready", periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 3, endpointName: "http")
+			.WithHttpProbe(
+				ProbeType.Liveness,
+				"/alive",
+				initialDelaySeconds: 10,
+				periodSeconds: 30,
+				timeoutSeconds: 3,
+				failureThreshold: 3,
+				endpointName: "http");
+
 		if (options.E2ETests) configured.WithEnvironment("E2ETests", "true");
 
 		return configured;

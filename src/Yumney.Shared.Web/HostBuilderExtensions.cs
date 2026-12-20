@@ -48,8 +48,12 @@ public static partial class HostBuilderExtensions
 		builder.Services.AddQueryCounting();
 		builder.Services.TryAddSingleton(TimeProvider.System);
 		builder.Services.AddHttpClient();
+
+		// Keycloak stays out of /ready: tokens are validated against cached signing
+		// keys, so a Keycloak restart must not take every replica out of the load
+		// balancer at once. /health still reports it.
 		builder.Services.AddHealthChecks()
-			.AddCheck<HealthChecks.KeycloakHealthCheck>("keycloak", tags: ["ready"])
+			.AddCheck<HealthChecks.KeycloakHealthCheck>("keycloak")
 			.AddCheck<HealthChecks.RedisHealthCheck>("redis", tags: ["ready"]);
 
 		return builder

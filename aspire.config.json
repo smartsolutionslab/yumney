@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/Yumney.AppHost/Yumney.AppHost.csproj"
+  }
+}
