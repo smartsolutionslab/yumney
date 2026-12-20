@@ -87,6 +87,60 @@ public class WeekIdentifierTests
 		current.WeekNumber.Should().BeInRange(1, 53);
 	}
 
+	[Theory]
+	[InlineData("2026-W15", 2026, 15)]
+	[InlineData("2026-W03", 2026, 3)]
+	[InlineData("2026-W53", 2026, 53)]
+	public void From_CanonicalString_ParsesYearAndWeek(string value, int year, int weekNumber)
+	{
+		var week = WeekIdentifier.From(value);
+
+		week.Year.Should().Be(year);
+		week.WeekNumber.Should().Be(weekNumber);
+		week.Value.Should().Be(value);
+	}
+
+	[Theory]
+	[InlineData("2026-15")]
+	[InlineData("2026W15")]
+	[InlineData("2026-W15-W2")]
+	[InlineData("abcd-W15")]
+	[InlineData("2026-Wxx")]
+	public void From_MalformedString_ThrowsFormatException(string value)
+	{
+		var act = () => WeekIdentifier.From(value);
+
+		act.Should().Throw<FormatException>().WithMessage($"*'{value}'*");
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("   ")]
+	public void From_BlankString_ThrowsGuardException(string value)
+	{
+		var act = () => WeekIdentifier.From(value);
+
+		act.Should().Throw<GuardException>();
+	}
+
+	[Theory]
+	[InlineData(2025, 12, 29, 2026, 1)] // Monday: ISO week 1 of 2026 starts in December
+	[InlineData(2026, 12, 31, 2026, 53)] // Thursday: 2026 has 53 ISO weeks
+	[InlineData(2027, 1, 1, 2026, 53)] // Friday: still the last week of 2026
+	[InlineData(2027, 1, 3, 2026, 53)] // Sunday: still the last week of 2026
+	[InlineData(2027, 1, 4, 2027, 1)] // Monday: first week of 2027
+	[InlineData(2022, 1, 2, 2021, 52)] // Sunday: last week of 2021 (52 weeks)
+	[InlineData(2026, 1, 1, 2026, 1)] // Thursday: first week of its own year
+	[InlineData(2026, 6, 15, 2026, 25)] // mid-year, no year adjustment
+	public void FromDate_AroundYearBoundaries_AssignsTheWeekToTheRightYear(
+		int year, int month, int day, int expectedYear, int expectedWeek)
+	{
+		var week = WeekIdentifier.FromDate(new DateOnly(year, month, day));
+
+		week.Year.Should().Be(expectedYear);
+		week.WeekNumber.Should().Be(expectedWeek);
+	}
+
 	[Fact]
 	public void FromDate_ReturnsCorrectWeek()
 	{
