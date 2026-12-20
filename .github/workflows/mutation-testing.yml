@@ -238,8 +238,11 @@ jobs:
                   }
                 }
 
+                // Same formula Stryker gates on: ignored and non-compiling
+                // mutants are not part of the score.
                 const detected = killed + timeout;
-                const score = total > 0 ? ((detected / total) * 100).toFixed(1) : 'N/A';
+                const scored = detected + survived + noCoverage;
+                const score = scored > 0 ? ((detected / scored) * 100).toFixed(1) : 'N/A';
                 const name = artifact.replace('stryker-json-', '');
 
                 results.push({ name, score, killed, survived, timeout, noCoverage, total });
