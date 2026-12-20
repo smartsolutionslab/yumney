@@ -45,17 +45,13 @@ public class McpWriteToolBehaviorTests(AspireFixture fixture)
 
 		assignResult.IsError.Should().BeFalse(because: GetText(assignResult));
 
-		var planResult = await client.CallToolAsync("get_weekly_plan", new Dictionary<string, object?>
+		await Eventually.AssertAsync(async () =>
 		{
-			["year"] = FutureYear,
-			["weekNumber"] = week,
+			var planText = await GetWeeklyPlanTextAsync(client, week);
+			planText.Should().Contain(recipeId.ToString().ToLowerInvariant());
+			planText.Should().Contain(recipeTitle);
+			planText.Should().Contain("Wednesday");
 		});
-
-		planResult.IsError.Should().BeFalse();
-		var planText = GetText(planResult);
-		planText.Should().Contain(recipeId.ToString().ToLowerInvariant());
-		planText.Should().Contain(recipeTitle);
-		planText.Should().Contain("Wednesday");
 	}
 
 	[Fact]
@@ -86,19 +82,16 @@ public class McpWriteToolBehaviorTests(AspireFixture fixture)
 
 		confirmResult.IsError.Should().BeFalse(because: GetText(confirmResult));
 
-		var planResult = await client.CallToolAsync("get_weekly_plan", new Dictionary<string, object?>
+		await Eventually.AssertAsync(async () =>
 		{
-			["year"] = FutureYear,
-			["weekNumber"] = week,
+			using var planJson = JsonDocument.Parse(await GetWeeklyPlanTextAsync(client, week));
+			var slots = planJson.RootElement.GetProperty("slots").EnumerateArray();
+			var fridaySlot = slots.Single(slot =>
+				slot.GetProperty("day").GetString() == "Friday"
+				&& slot.GetProperty("mealType").GetString() == "Dinner");
+			fridaySlot.GetProperty("recipeIdentifier").GetGuid().Should().Be(recipeId);
+			fridaySlot.GetProperty("state").GetString().Should().Be("Cooked");
 		});
-
-		planResult.IsError.Should().BeFalse();
-		var planJson = JsonDocument.Parse(GetText(planResult));
-		var slots = planJson.RootElement.GetProperty("slots").EnumerateArray();
-		var fridaySlot = slots.Single(slot =>
-			slot.GetProperty("day").GetString() == "Friday"
-			&& slot.GetProperty("mealType").GetString() == "Dinner");
-		fridaySlot.GetProperty("recipeIdentifier").GetGuid().Should().Be(recipeId);
 	}
 
 	[Fact]
@@ -162,6 +155,21 @@ public class McpWriteToolBehaviorTests(AspireFixture fixture)
 		var text = GetText(result);
 		var failed = (result.IsError ?? false) || text.Contains("Couldn't plan", StringComparison.OrdinalIgnoreCase);
 		failed.Should().BeTrue($"expected either IsError=true or a Couldn't-plan message; got: {text}");
+	}
+
+	// get_weekly_plan reads the read model, which a Wolverine handler projects
+	// asynchronously: a read straight after a write can still see the old plan.
+	private static async Task<string> GetWeeklyPlanTextAsync(McpClient client, int week)
+	{
+		var planResult = await client.CallToolAsync("get_weekly_plan", new Dictionary<string, object?>
+		{
+			["year"] = FutureYear,
+			["weekNumber"] = week,
+		});
+
+		var planText = GetText(planResult);
+		planResult.IsError.Should().NotBe(true, because: planText);
+		return planText;
 	}
 
 	private static string GetText(CallToolResult result) =>
