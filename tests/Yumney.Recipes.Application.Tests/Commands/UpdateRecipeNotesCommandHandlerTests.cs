@@ -33,6 +33,7 @@ public class UpdateRecipeNotesCommandHandlerTests
 
 		result.ShouldSucceed();
 		recipe.Notes!.Value.Should().Be("Used less salt");
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
