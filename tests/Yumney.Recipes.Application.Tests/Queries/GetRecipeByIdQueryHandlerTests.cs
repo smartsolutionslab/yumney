@@ -35,6 +35,7 @@ public class GetRecipeByIdQueryHandlerTests
 		var result = await handler.HandleAsync(new(recipeId));
 
 		result.ShouldSucceed();
+		await viewTracker.Received(1).TrackAsync(Arg.Any<OwnerIdentifier>(), recipe, Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
