@@ -79,6 +79,7 @@ public class DeleteAccountCommandHandlerTests
 		await profiles.Received(1).DeleteByKeycloakUserIdAsync(
 			Arg.Is<KeycloakUserId>(id => id.Value == KeycloakId),
 			Arg.Any<CancellationToken>());
+		await users.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
 	[Fact]

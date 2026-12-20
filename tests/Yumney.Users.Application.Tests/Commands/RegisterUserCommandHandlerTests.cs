@@ -46,6 +46,7 @@ public class RegisterUserCommandHandlerTests
 				p.KeycloakUserId == keycloakUserId &&
 				p.DisplayName == TestDisplayName),
 			Arg.Any<CancellationToken>());
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
