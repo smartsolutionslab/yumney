@@ -19,7 +19,7 @@ public sealed class CheckOffAllItemsCommandHandler(
 		var shoppingList = await eventStore.LoadAsync(listIdentifier, cancellationToken);
 		var owner = currentUser.AsOwner();
 
-		if (shoppingList.Owner != owner) return Result.Failure(CheckOffItemErrors.AccessDenied);
+		if (shoppingList.Owner != owner) return CheckOffItemErrors.AccessDenied;
 
 		var purchases = shoppingList.Items.PurchasesChangedBy(isChecked);
 
@@ -35,6 +35,6 @@ public sealed class CheckOffAllItemsCommandHandler(
 		await eventStore.SaveAsync(shoppingList, cancellationToken);
 		await purchaseRecorder.RecordAsync(owner, purchases, isChecked, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

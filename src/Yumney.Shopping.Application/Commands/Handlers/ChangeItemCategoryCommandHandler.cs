@@ -13,12 +13,12 @@ public sealed class ChangeItemCategoryCommandHandler(IShoppingListEventStore eve
 		var (listIdentifier, itemId, category) = command;
 		var shoppingList = await eventStore.LoadAsync(listIdentifier, cancellationToken);
 
-		if (shoppingList.Owner != currentUser.AsOwner()) return Result.Failure(CheckOffItemErrors.AccessDenied);
+		if (shoppingList.Owner != currentUser.AsOwner()) return CheckOffItemErrors.AccessDenied;
 
 		shoppingList.ChangeItemCategory(itemId, category);
 
 		await eventStore.SaveAsync(shoppingList, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

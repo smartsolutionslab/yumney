@@ -26,7 +26,7 @@ public class RecognizeIngredientsCommandHandlerTests
 		var expected = new RecognizedIngredientsResponseDto([new RecognizedIngredientDto("Tomato", 0.9, "produce")]);
 
 		recognitionService.RecognizeAsync(photo, Arg.Any<CancellationToken>())
-			.Returns(Result<RecognizedIngredientsResponseDto>.Success(expected));
+			.Returns(expected);
 
 		var result = await handler.HandleAsync(new RecognizeIngredientsCommand(photo));
 
@@ -41,7 +41,7 @@ public class RecognizeIngredientsCommandHandlerTests
 		var error = new ApiError("RECOGNITION_FAILED", "Failed to recognize", 500);
 
 		recognitionService.RecognizeAsync(photo, Arg.Any<CancellationToken>())
-			.Returns(Result<RecognizedIngredientsResponseDto>.Failure(error));
+			.Returns(error);
 
 		var result = await handler.HandleAsync(new RecognizeIngredientsCommand(photo));
 
@@ -56,7 +56,7 @@ public class RecognizeIngredientsCommandHandlerTests
 		recognitionService.RecognizeAsync(
 				Arg.Any<PhotoData>(),
 				Arg.Any<CancellationToken>())
-			.Returns(Result<RecognizedIngredientsResponseDto>.Success(new RecognizedIngredientsResponseDto([])));
+			.Returns(new RecognizedIngredientsResponseDto([]));
 
 		await handler.HandleAsync(new RecognizeIngredientsCommand(photo));
 

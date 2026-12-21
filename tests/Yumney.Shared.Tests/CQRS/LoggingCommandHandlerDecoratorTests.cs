@@ -19,7 +19,7 @@ public class LoggingCommandHandlerDecoratorTests
 	[Fact]
 	public async Task HandleAsync_Success_DelegatesAndReturnsResult()
 	{
-		var expected = Result<string>.Success("ok");
+		Result<string> expected = "ok";
 		inner.HandleAsync(Arg.Any<TestCommand>(), Arg.Any<CancellationToken>()).Returns(expected);
 		var decorator = new LoggingCommandHandlerDecorator<TestCommand, Result<string>>(inner, logger, metrics);
 
@@ -33,7 +33,7 @@ public class LoggingCommandHandlerDecoratorTests
 	public async Task HandleAsync_Failure_DelegatesAndReturnsResult()
 	{
 		var error = new ApiError("TEST_ERROR", "Something went wrong", 400);
-		var expected = Result<string>.Failure(error);
+		Result<string> expected = error;
 		inner.HandleAsync(Arg.Any<TestCommand>(), Arg.Any<CancellationToken>()).Returns(expected);
 		var decorator = new LoggingCommandHandlerDecorator<TestCommand, Result<string>>(inner, logger, metrics);
 
@@ -59,7 +59,7 @@ public class LoggingCommandHandlerDecoratorTests
 	{
 		var error = new ApiError("CONFLICT", "Duplicate", 409);
 		inner.HandleAsync(Arg.Any<TestCommand>(), Arg.Any<CancellationToken>())
-			.Returns(Result<string>.Failure(error));
+			.Returns(error);
 		var decorator = new LoggingCommandHandlerDecorator<TestCommand, Result<string>>(inner, logger, metrics);
 
 		var result = await decorator.HandleAsync(new TestCommand());

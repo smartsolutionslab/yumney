@@ -15,13 +15,13 @@ public sealed class RemoveShoppingItemCommandHandler(IShoppingEventStore eventSt
 		var owner = currentUser.AsOwner();
 
 		var ledger = await eventStore.FindAsync(owner, cancellationToken);
-		if (ledger is null) return Result.Success();
+		if (ledger is null) return Result.Ok;
 
 		var quantity = explicitQuantity ?? DefaultQuantityResolver.Resolve(itemName.Value);
 		ledger.RemoveItem(itemName, quantity, reason);
 
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

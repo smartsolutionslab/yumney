@@ -14,11 +14,11 @@ public sealed class MarkAsFrozenCommandHandler(IShoppingEventStore eventStore, I
 		var owner = currentUser.AsOwner();
 
 		var ledger = await eventStore.FindAsync(owner, cancellationToken);
-		if (ledger is null) return Result.Success();
+		if (ledger is null) return Result.Ok;
 
 		ledger.MarkAsFrozen(itemName, unit);
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

@@ -17,7 +17,7 @@ public sealed class ResendVerificationEmailCommandHandler(IKeycloakAdminService 
 		if (findResult is not KeycloakUserId keycloakUserId)
 		{
 			var findError = findResult.AsError();
-			if (findError == VerificationErrors.UserNotFound) return Result.Success();
+			if (findError == VerificationErrors.UserNotFound) return Result.Ok;
 
 			return findError;
 		}

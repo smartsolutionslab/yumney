@@ -18,6 +18,6 @@ public sealed class SearchMealHistoryQueryHandler(IMealPlanReadModelRepository r
 
 		var owner = currentUser.AsOwner();
 		var page = await readModel.SearchCookedHistoryAsync(owner, term, paging, cancellationToken);
-		return Result<PagedResult<MealHistoryEntryDto>>.Success(page);
+		return page;
 	}
 }

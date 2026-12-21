@@ -17,7 +17,7 @@ public sealed class DeleteRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, IC
 
 		var recipe = await unitOfWork.Recipes.GetByIdForUpdateAsync(identifier, cancellationToken);
 
-		if (recipe.Owner != owner) return Result.Failure(DeleteRecipeErrors.AccessDenied);
+		if (recipe.Owner != owner) return DeleteRecipeErrors.AccessDenied;
 
 		recipe.MarkAsDeleted();
 
@@ -30,6 +30,6 @@ public sealed class DeleteRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, IC
 		await eventBus.PublishAsync(new RecipeDeletedIntegrationEvent(owner.Value, identifier.Value), cancellationToken);
 		await unitOfWork.SaveChangesAsync(cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

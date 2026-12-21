@@ -12,7 +12,7 @@ public sealed class EnsureUserProfileCommandHandler(IUsersUnitOfWork unitOfWork,
 	{
 		var keycloakId = KeycloakUserId.From(currentUser.UserId);
 		var existing = await unitOfWork.Profiles.FindByKeycloakUserIdAsync(keycloakId, cancellationToken);
-		if (existing is not null) return Result.Success();
+		if (existing is not null) return Result.Ok;
 
 		// JIT-provision from JWT claims. Users authenticated via Keycloak
 		// (realm-seeded test users, SSO providers, admin-created users) may
@@ -23,6 +23,6 @@ public sealed class EnsureUserProfileCommandHandler(IUsersUnitOfWork unitOfWork,
 		await unitOfWork.Profiles.AddAsync(profile, cancellationToken);
 		await unitOfWork.SaveChangesAsync(cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

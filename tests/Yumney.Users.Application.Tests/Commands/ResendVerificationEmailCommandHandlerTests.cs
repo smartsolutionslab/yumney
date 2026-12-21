@@ -31,11 +31,11 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Success(keycloakUserId));
+			.Returns(keycloakUserId);
 
 		keycloakAdmin
 			.SendVerificationEmailAsync(keycloakUserId, Arg.Any<CancellationToken>())
-			.Returns(Result.Success());
+			.Returns(Result.Ok);
 
 		var result = await handler.HandleAsync(command);
 
@@ -53,7 +53,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(VerificationErrors.UserNotFound));
+			.Returns(VerificationErrors.UserNotFound);
 
 		var result = await handler.HandleAsync(command);
 
@@ -67,7 +67,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(VerificationErrors.UserNotFound));
+			.Returns(VerificationErrors.UserNotFound);
 
 		await handler.HandleAsync(command);
 
@@ -83,7 +83,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(VerificationErrors.IdentityProviderUnavailable));
+			.Returns(VerificationErrors.IdentityProviderUnavailable);
 
 		var result = await handler.HandleAsync(command);
 
@@ -97,7 +97,7 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(VerificationErrors.IdentityProviderUnavailable));
+			.Returns(VerificationErrors.IdentityProviderUnavailable);
 
 		await handler.HandleAsync(command);
 
@@ -114,11 +114,11 @@ public class ResendVerificationEmailCommandHandlerTests
 
 		keycloakAdmin
 			.FindUserByEmailAsync(command.Email, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Success(keycloakUserId));
+			.Returns(keycloakUserId);
 
 		keycloakAdmin
 			.SendVerificationEmailAsync(keycloakUserId, Arg.Any<CancellationToken>())
-			.Returns(Result.Failure(VerificationErrors.SendFailed));
+			.Returns(VerificationErrors.SendFailed);
 
 		var result = await handler.HandleAsync(command);
 

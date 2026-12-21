@@ -24,7 +24,7 @@ public class ImportRecipeFromTextCommandHandlerTests
 	{
 		var expected = new ExtractedRecipeDto("Pasta Carbonara", [], [], Description: "Classic Italian");
 		extraction.ExtractAsync(Arg.Any<ScrapedContent>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(expected));
+			.Returns(expected);
 
 		var command = new ImportRecipeFromTextCommand("Pasta Carbonara\n200g spaghetti\nMix with eggs and cheese");
 
@@ -51,7 +51,7 @@ public class ImportRecipeFromTextCommandHandlerTests
 	{
 		var expected = new ExtractedRecipeDto("Test", [], []);
 		extraction.ExtractAsync(Arg.Any<ScrapedContent>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(expected));
+			.Returns(expected);
 
 		var recipeText = "My recipe\nIngredients: flour, eggs";
 		var command = new ImportRecipeFromTextCommand(recipeText);

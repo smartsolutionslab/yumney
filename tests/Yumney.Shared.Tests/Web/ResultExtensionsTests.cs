@@ -14,7 +14,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToOk_Success_ReturnsOkResult()
 	{
-		var success = Result<string>.Success("hello");
+		Result<string> success = "hello";
 
 		var result = success.ToOk();
 
@@ -26,7 +26,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToOk_Failure_ReturnsProblemResult()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 
 		var result = failure.ToOk();
 
@@ -36,7 +36,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToCreated_Success_ReturnsCreatedResult()
 	{
-		var success = Result<string>.Success("new-item");
+		Result<string> success = "new-item";
 
 		var result = success.ToCreated("/api/v1/items/1");
 
@@ -49,7 +49,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToCreated_Failure_ReturnsProblemResult()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 
 		var result = failure.ToCreated("/api/v1/items/1");
 
@@ -59,7 +59,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToCreated_LocationFactorySuccess_ReturnsCreatedAtBuiltLocation()
 	{
-		var success = Result<string>.Success("new-item");
+		Result<string> success = "new-item";
 
 		var result = success.ToCreated(item => $"/api/v1/items/{item}");
 
@@ -69,7 +69,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToCreated_LocationFactoryFailure_ReturnsProblemResult()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 
 		var result = failure.ToCreated(item => $"/api/v1/items/{item}");
 
@@ -79,7 +79,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToCreated_LocationFactoryFailure_DoesNotInvokeFactory()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 		var invoked = false;
 
 		failure.ToCreated(item =>
@@ -94,7 +94,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToResult_Success_ReturnsMappedResult()
 	{
-		var success = Result<string>.Success("line one");
+		Result<string> success = "line one";
 
 		var result = success.ToResult(text => Results.Text(text, "text/plain"));
 
@@ -104,7 +104,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToResult_Failure_ReturnsProblemResult()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 
 		var result = failure.ToResult(text => Results.Text(text, "text/plain"));
 
@@ -138,7 +138,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToOk_Failure_IncludesErrorCodeExtension()
 	{
-		var failure = Result<string>.Failure(TestError);
+		Result<string> failure = TestError;
 
 		var result = failure.ToOk();
 
@@ -148,7 +148,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToNoContent_Success_ReturnsNoContentResult()
 	{
-		var success = Result.Success();
+		Result success = Result.Ok;
 
 		var result = success.ToNoContent();
 
@@ -158,7 +158,7 @@ public class ResultExtensionsTests
 	[Fact]
 	public void ToNoContent_Failure_ReturnsProblemResult()
 	{
-		var failure = Result.Failure(TestError);
+		Result failure = TestError;
 
 		var result = failure.ToNoContent();
 

@@ -23,7 +23,7 @@ public sealed class StubWeekSuggestionService : IWeekSuggestionService
 	{
 		if (catalog.Count == 0)
 		{
-			return Task.FromResult(Result<IReadOnlyList<WeekSuggestionEntryDto>>.Success([]));
+			return Task.FromResult<Result<IReadOnlyList<WeekSuggestionEntryDto>>>(Array.Empty<WeekSuggestionEntryDto>());
 		}
 
 		var entries = days
@@ -36,6 +36,6 @@ public sealed class StubWeekSuggestionService : IWeekSuggestionService
 				"Stub suggestion"))
 			.ToList();
 
-		return Task.FromResult(Result<IReadOnlyList<WeekSuggestionEntryDto>>.Success(entries));
+		return Task.FromResult<Result<IReadOnlyList<WeekSuggestionEntryDto>>>(entries);
 	}
 }

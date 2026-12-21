@@ -21,7 +21,7 @@ public sealed class CheckOffItemCommandHandler(
 
 		var owner = currentUser.AsOwner();
 
-		if (shoppingList.Owner != owner) return Result.Failure(CheckOffItemErrors.AccessDenied);
+		if (shoppingList.Owner != owner) return CheckOffItemErrors.AccessDenied;
 
 		var purchases = shoppingList.Items.Where(item => item.Id == itemId).PurchasesChangedBy(isChecked);
 
@@ -37,6 +37,6 @@ public sealed class CheckOffItemCommandHandler(
 		await eventStore.SaveAsync(shoppingList, cancellationToken);
 		await purchaseRecorder.RecordAsync(owner, purchases, isChecked, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

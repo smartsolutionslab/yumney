@@ -29,7 +29,7 @@ public class SearchRecipesToolTests
 			Page: 1,
 			PageSize: 10);
 		handler.HandleAsync(Arg.Any<GetRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<RecipeListItemDto>>.Success(page));
+			.Returns(page);
 
 		var tool = new SearchRecipesTool(handler, context);
 
@@ -46,7 +46,7 @@ public class SearchRecipesToolTests
 	public async Task SearchAsync_HandlerFails_ReturnsEmptyAndDoesNotTouchContext()
 	{
 		handler.HandleAsync(Arg.Any<GetRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<RecipeListItemDto>>.Failure(new ApiError("FAIL", "boom", 500)));
+			.Returns(new ApiError("FAIL", "boom", 500));
 
 		var tool = new SearchRecipesTool(handler, context);
 
@@ -60,7 +60,7 @@ public class SearchRecipesToolTests
 	public async Task SearchAsync_PassesQueryAsSearchTerm()
 	{
 		handler.HandleAsync(Arg.Any<GetRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<RecipeListItemDto>>.Success(EmptyPage()));
+			.Returns(EmptyPage());
 
 		var tool = new SearchRecipesTool(handler, context);
 

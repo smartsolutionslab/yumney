@@ -72,7 +72,7 @@ public sealed class GetMealAnalyticsQueryHandler(
 				.ToList(),
 			BuildCategoryDistribution(cooked, tagsByRecipe));
 
-		return Result<MealAnalyticsDto>.Success(dto);
+		return dto;
 	}
 
 	private static (DateOnly Start, DateOnly EndExclusive) PeriodBounds(int year, int? month)

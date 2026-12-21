@@ -118,11 +118,11 @@ public sealed partial class KeycloakAdminService(
 			var body = await response.Content.ReadAsStringAsync(cancellationToken);
 			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
 			LogSendVerificationFailed(response.StatusCode, body);
-			return Result.Failure(VerificationErrors.SendFailed);
+			return VerificationErrors.SendFailed;
 		}
 
 		activity?.SetStatus(ActivityStatusCode.Ok);
-		return Result.Success();
+		return Result.Ok;
 	}
 
 	private static object BuildUserPayload(Email email, Password password, DisplayName displayName)

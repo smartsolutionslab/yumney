@@ -8,8 +8,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.TestStubs;
 internal sealed class StubWebScraper : IWebScraper
 {
 	public Task<Result<ScrapedContent>> ScrapeAsync(RecipeUrl url, CancellationToken cancellationToken = default) =>
-		Task.FromResult(Result<ScrapedContent>.Success(new ScrapedContent(
+		Task.FromResult<Result<ScrapedContent>>(new ScrapedContent(
 			CleanedText: "Stub scraped page content for E2E tests.",
 			SourceUrl: url,
-			StructuredRecipe: null)));
+			StructuredRecipe: null));
 }

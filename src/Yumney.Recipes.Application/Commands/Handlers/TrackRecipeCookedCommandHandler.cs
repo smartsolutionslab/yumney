@@ -14,7 +14,7 @@ public sealed class TrackRecipeCookedCommandHandler(IRecipesUnitOfWork unitOfWor
 	{
 		var recipe = await unitOfWork.Recipes.GetByIdAsync(command.Identifier, cancellationToken);
 
-		if (recipe.Owner != currentUser.AsOwner()) return Result.Failure(TrackRecipeCookedErrors.AccessDenied);
+		if (recipe.Owner != currentUser.AsOwner()) return TrackRecipeCookedErrors.AccessDenied;
 
 		// PublishAsync stages on the outbox; SaveChangesAsync commits the
 		// staged row even though no entity changes occurred. Without the save,
@@ -23,6 +23,6 @@ public sealed class TrackRecipeCookedCommandHandler(IRecipesUnitOfWork unitOfWor
 
 		await unitOfWork.SaveChangesAsync(cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

@@ -13,10 +13,10 @@ public sealed class RateRecipeCommandHandler(IRecipesUnitOfWork unitOfWork, ICur
 		var (identifier, rating) = command;
 		var recipe = await unitOfWork.Recipes.GetByIdForUpdateAsync(identifier, cancellationToken);
 
-		if (recipe.Owner != currentUser.AsOwner()) return Result.Failure(RateRecipeErrors.AccessDenied);
+		if (recipe.Owner != currentUser.AsOwner()) return RateRecipeErrors.AccessDenied;
 
 		recipe.RateAs(rating);
 		await unitOfWork.SaveChangesAsync(cancellationToken);
-		return Result.Success();
+		return Result.Ok;
 	}
 }

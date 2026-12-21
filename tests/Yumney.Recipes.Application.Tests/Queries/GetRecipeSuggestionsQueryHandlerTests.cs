@@ -51,7 +51,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success([]));
+			.Returns(Array.Empty<ExtractedRecipeDto>());
 
 		await handler.HandleAsync(new GetRecipeSuggestionsQuery(Count: 3));
 
@@ -73,7 +73,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success([]));
+			.Returns(Array.Empty<ExtractedRecipeDto>());
 
 		await handler.HandleAsync(new GetRecipeSuggestionsQuery(Count: 999));
 
@@ -95,7 +95,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success([]));
+			.Returns(Array.Empty<ExtractedRecipeDto>());
 
 		await handler.HandleAsync(new GetRecipeSuggestionsQuery(Count: 0));
 
@@ -119,7 +119,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success([]));
+			.Returns(Array.Empty<ExtractedRecipeDto>());
 
 		await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
@@ -162,7 +162,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success(suggestions));
+			.Returns(suggestions);
 
 		var result = await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
@@ -179,7 +179,7 @@ public class GetRecipeSuggestionsQueryHandlerTests
 			Arg.Any<IReadOnlyCollection<string>>(),
 			Arg.Any<int>(),
 			Arg.Any<CancellationToken>())
-			.Returns(Result<IReadOnlyList<ExtractedRecipeDto>>.Success([]));
+			.Returns(Array.Empty<ExtractedRecipeDto>());
 
 		await handler.HandleAsync(new GetRecipeSuggestionsQuery());
 
