@@ -99,7 +99,7 @@ public sealed partial class LlmWeekSuggestionService(IChatClient chatClient, ILo
 				return SuggestWeekPlanErrors.SuggestionFailed;
 			}
 
-			return Result<IReadOnlyList<WeekSuggestionEntryDto>>.Success(orderedEntries);
+			return orderedEntries;
 		}
 		catch (JsonException ex)
 		{

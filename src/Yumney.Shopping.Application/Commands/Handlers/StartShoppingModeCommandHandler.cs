@@ -17,6 +17,6 @@ public sealed class StartShoppingModeCommandHandler(IShoppingEventStore eventSto
 
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

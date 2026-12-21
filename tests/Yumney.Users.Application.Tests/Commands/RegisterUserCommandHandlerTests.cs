@@ -35,7 +35,7 @@ public class RegisterUserCommandHandlerTests
 
 		keycloakAdmin
 			.CreateUserAsync(command.Email, command.Password, command.DisplayName, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Success(keycloakUserId));
+			.Returns(keycloakUserId);
 
 		var result = await handler.HandleAsync(command);
 
@@ -56,7 +56,7 @@ public class RegisterUserCommandHandlerTests
 
 		keycloakAdmin
 			.CreateUserAsync(command.Email, command.Password, command.DisplayName, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(RegistrationErrors.EmailAlreadyExists));
+			.Returns(RegistrationErrors.EmailAlreadyExists);
 
 		var result = await handler.HandleAsync(command);
 
@@ -74,7 +74,7 @@ public class RegisterUserCommandHandlerTests
 
 		keycloakAdmin
 			.CreateUserAsync(command.Email, command.Password, command.DisplayName, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(RegistrationErrors.IdentityProviderUnavailable));
+			.Returns(RegistrationErrors.IdentityProviderUnavailable);
 
 		var result = await handler.HandleAsync(command);
 
@@ -88,7 +88,7 @@ public class RegisterUserCommandHandlerTests
 
 		keycloakAdmin
 			.CreateUserAsync(command.Email, command.Password, command.DisplayName, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(RegistrationErrors.UserCreationFailed));
+			.Returns(RegistrationErrors.UserCreationFailed);
 
 		var result = await handler.HandleAsync(command);
 
@@ -102,7 +102,7 @@ public class RegisterUserCommandHandlerTests
 
 		keycloakAdmin
 			.CreateUserAsync(command.Email, command.Password, command.DisplayName, Arg.Any<CancellationToken>())
-			.Returns(Result<KeycloakUserId>.Failure(RegistrationErrors.IdentityProviderUnavailable));
+			.Returns(RegistrationErrors.IdentityProviderUnavailable);
 
 		await handler.HandleAsync(command);
 

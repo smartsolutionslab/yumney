@@ -18,13 +18,13 @@ internal sealed class StubIntentParserService : IIntentParserService
 		var target = ResolveNavigateTarget(userInput);
 		if (target is not null)
 		{
-			return Task.FromResult(Result<ParsedIntentDto>.Success(new ParsedIntentDto(
+			return Task.FromResult<Result<ParsedIntentDto>>(new ParsedIntentDto(
 				"navigate",
 				new Dictionary<string, string> { ["target"] = target },
-				null)));
+				null));
 		}
 
-		return Task.FromResult(Result<ParsedIntentDto>.Success(new ParsedIntentDto("general_chat", [], null)));
+		return Task.FromResult<Result<ParsedIntentDto>>(new ParsedIntentDto("general_chat", [], null));
 	}
 
 	private static string? ResolveNavigateTarget(string input)

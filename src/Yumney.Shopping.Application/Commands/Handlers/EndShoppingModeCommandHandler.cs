@@ -11,12 +11,12 @@ public sealed class EndShoppingModeCommandHandler(IShoppingEventStore eventStore
 	public async Task<Result> HandleAsync(EndShoppingModeCommand command, CancellationToken cancellationToken = default)
 	{
 		var ledger = await eventStore.FindAsync(currentUser.AsOwner(), cancellationToken);
-		if (ledger is null) return Result.Success();
+		if (ledger is null) return Result.Ok;
 
 		ledger.EndShoppingMode(command.AcceptPendingChanges);
 
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

@@ -658,8 +658,16 @@ public async Task<Result<ExtractedRecipeDto>> Handle(ImportRecipeCommand cmd)
 
 `Result` and `Result<T>` are C# union types (`Yumney.Shared.Outcomes`):
 `union Result<T>(T, ApiError)` and `union Result(Success, ApiError)`. A value
-and an `ApiError` convert implicitly. There is no `IsSuccess` / `IsFailure` /
+and an `ApiError` convert implicitly, so there are no `Success(...)` / `Failure(...)`
+factories — return the case itself. There is no `IsSuccess` / `IsFailure` /
 `Error` and no typed `Value` — consumers match on the case:
+
+```csharp
+return recipe;                          // Result<RecipeDto>: the value
+return Errors.Recipe.NotFound;          // either result: the ApiError
+return Result.Ok;                       // Result without a value
+return Task.FromResult<Result<ScrapedContent>>(content);   // name the result type where nothing else does
+```
 
 ```csharp
 // ✅ REQUIRED — match the success case, pass the failure on

@@ -29,13 +29,13 @@ public sealed partial class KeycloakAdminService
 		if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
 		{
 			activity?.SetStatus(ActivityStatusCode.Ok);
-			return Result.Success();
+			return Result.Ok;
 		}
 
 		var body = await response.Content.ReadAsStringAsync(cancellationToken);
 		activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
 		LogDeleteUserFailed(response.StatusCode, body);
-		return Result.Failure(VerificationErrors.IdentityProviderUnavailable);
+		return VerificationErrors.IdentityProviderUnavailable;
 	}
 
 	[LoggerMessage(Level = LogLevel.Error, Message = "Failed to delete Keycloak user. Status: {StatusCode}, Body: {Body}")]

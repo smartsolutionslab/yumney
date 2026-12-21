@@ -78,7 +78,7 @@ public sealed partial class LlmRecipeSuggestionService(IChatClient chatClient, I
 				return RecipeSuggestionErrors.SuggestionFailed;
 			}
 
-			return Result<IReadOnlyList<ExtractedRecipeDto>>.Success(usable);
+			return usable;
 		}
 		catch (JsonException ex)
 		{

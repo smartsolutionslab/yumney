@@ -13,10 +13,10 @@ public sealed class UpdateRecipeNotesCommandHandler(IRecipesUnitOfWork unitOfWor
 		var (identifier, notes) = command;
 		var recipe = await unitOfWork.Recipes.GetByIdForUpdateAsync(identifier, cancellationToken);
 
-		if (recipe.Owner != currentUser.AsOwner()) return Result.Failure(UpdateRecipeNotesErrors.AccessDenied);
+		if (recipe.Owner != currentUser.AsOwner()) return UpdateRecipeNotesErrors.AccessDenied;
 
 		recipe.UpdateNotes(notes);
 		await unitOfWork.SaveChangesAsync(cancellationToken);
-		return Result.Success();
+		return Result.Ok;
 	}
 }

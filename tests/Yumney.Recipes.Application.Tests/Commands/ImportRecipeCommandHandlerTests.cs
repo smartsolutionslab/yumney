@@ -21,7 +21,7 @@ public class ImportRecipeCommandHandlerTests
 	{
 		// Default: save succeeds. Individual tests can override.
 		saveHandler.HandleAsync(Arg.Any<SaveRecipeCommand>(), Arg.Any<CancellationToken>())
-			.Returns(Result<SavedRecipeDto>.Success(new SavedRecipeDto(Guid.NewGuid(), "Pasta Carbonara", DateTime.UtcNow)));
+			.Returns(new SavedRecipeDto(Guid.NewGuid(), "Pasta Carbonara", DateTime.UtcNow));
 	}
 
 	[Fact]
@@ -32,9 +32,9 @@ public class ImportRecipeCommandHandlerTests
 		var extracted = CreateExtractedRecipe("Pasta Carbonara");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(extracted));
+			.Returns(extracted);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -62,14 +62,14 @@ public class ImportRecipeCommandHandlerTests
 			ImageUrl: "https://example.com/banana.jpg");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(extracted));
+			.Returns(extracted);
 
 		SaveRecipeCommand? captured = null;
 		saveHandler
 			.HandleAsync(Arg.Do<SaveRecipeCommand>(command => captured = command), Arg.Any<CancellationToken>())
-			.Returns(Result<SavedRecipeDto>.Success(new SavedRecipeDto(Guid.NewGuid(), "Banana Bread", DateTime.UtcNow)));
+			.Returns(new SavedRecipeDto(Guid.NewGuid(), "Banana Bread", DateTime.UtcNow));
 
 		var handler = CreateHandler();
 		await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -91,7 +91,7 @@ public class ImportRecipeCommandHandlerTests
 		var url = RecipeUrl.From("https://example.com/recipe");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Failure(ImportRecipeErrors.PageUnreachable));
+			.Returns(ImportRecipeErrors.PageUnreachable);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -107,9 +107,9 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Some content", url);
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Failure(ImportRecipeErrors.NoRecipeFound));
+			.Returns(ImportRecipeErrors.NoRecipeFound);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -125,11 +125,11 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Content", url);
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(CreateExtractedRecipe()));
+			.Returns(CreateExtractedRecipe());
 		saveHandler.HandleAsync(Arg.Any<SaveRecipeCommand>(), Arg.Any<CancellationToken>())
-			.Returns(Result<SavedRecipeDto>.Failure(SaveRecipeErrors.AlreadyImported));
+			.Returns(SaveRecipeErrors.AlreadyImported);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -143,7 +143,7 @@ public class ImportRecipeCommandHandlerTests
 		var url = RecipeUrl.From("https://example.com/recipe");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Failure(ImportRecipeErrors.PageUnreachable));
+			.Returns(ImportRecipeErrors.PageUnreachable);
 
 		var handler = CreateHandler();
 		await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -157,7 +157,7 @@ public class ImportRecipeCommandHandlerTests
 		var url = RecipeUrl.From("https://example.com/recipe");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Failure(ImportRecipeErrors.ScrapeTimeout));
+			.Returns(ImportRecipeErrors.ScrapeTimeout);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -173,9 +173,9 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Content", url);
 
 		scraper.ScrapeAsync(url, cts.Token)
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, cts.Token)
-			.Returns(Result<ExtractedRecipeDto>.Success(CreateExtractedRecipe()));
+			.Returns(CreateExtractedRecipe());
 
 		var handler = CreateHandler();
 		await handler.HandleAsync(new ImportRecipeCommand(url), cts.Token);
@@ -191,9 +191,9 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Content", url);
 
 		scraper.ScrapeAsync(url, cts.Token)
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, cts.Token)
-			.Returns(Result<ExtractedRecipeDto>.Success(CreateExtractedRecipe()));
+			.Returns(CreateExtractedRecipe());
 
 		var handler = CreateHandler();
 		await handler.HandleAsync(new ImportRecipeCommand(url), cts.Token);
@@ -209,9 +209,9 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Content", url);
 
 		scraper.ScrapeAsync(url, cts.Token)
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, cts.Token)
-			.Returns(Result<ExtractedRecipeDto>.Success(CreateExtractedRecipe()));
+			.Returns(CreateExtractedRecipe());
 
 		var handler = CreateHandler();
 		await handler.HandleAsync(new ImportRecipeCommand(url), cts.Token);
@@ -225,7 +225,7 @@ public class ImportRecipeCommandHandlerTests
 		var url = RecipeUrl.From("https://example.com/recipe");
 
 		scraper.ScrapeAsync(url, Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Failure(ImportRecipeErrors.ContentTooLarge));
+			.Returns(ImportRecipeErrors.ContentTooLarge);
 
 		var handler = CreateHandler();
 		var result = await handler.HandleAsync(new ImportRecipeCommand(url));
@@ -259,7 +259,7 @@ public class ImportRecipeCommandHandlerTests
 		var scrapedContent = new ScrapedContent("Content", url);
 
 		scraper.ScrapeAsync(url, cts.Token)
-			.Returns(Result<ScrapedContent>.Success(scrapedContent));
+			.Returns(scrapedContent);
 		extraction.ExtractAsync(scrapedContent, cts.Token)
 			.Returns<Result<ExtractedRecipeDto>>(_ => throw new OperationCanceledException(cts.Token));
 

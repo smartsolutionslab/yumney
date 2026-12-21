@@ -15,7 +15,7 @@ public sealed class GetSuggestionsQueryHandler(IUserActivityRepository activitie
 		var recentActivities = await activities.GetRecentAsync(owner, ActivityLimit.From(10), cancellationToken);
 		var quickActions = BuildQuickActions(recentActivities, timeProvider.GetUtcNow().UtcDateTime);
 
-		return Result.Success(new SuggestionsResponseDto(Suggestions: [], QuickActions: quickActions));
+		return new SuggestionsResponseDto(Suggestions: [], QuickActions: quickActions);
 	}
 
 	private static class MealHours

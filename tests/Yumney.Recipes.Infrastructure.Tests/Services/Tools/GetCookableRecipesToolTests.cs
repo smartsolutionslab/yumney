@@ -23,8 +23,8 @@ public class GetCookableRecipesToolTests
 	{
 		var id = Guid.NewGuid();
 		handler.HandleAsync(Arg.Any<GetCookableRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<CookableRecipeDto>>.Success(BuildPage(
-				BuildCookable(id, "Risotto", CookableRecipeMatchTier.Full, []))));
+			.Returns(BuildPage(
+				BuildCookable(id, "Risotto", CookableRecipeMatchTier.Full, [])));
 
 		var tool = new GetCookableRecipesTool(handler, context);
 
@@ -42,8 +42,8 @@ public class GetCookableRecipesToolTests
 	{
 		var id = Guid.NewGuid();
 		handler.HandleAsync(Arg.Any<GetCookableRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<CookableRecipeDto>>.Success(BuildPage(
-				BuildCookable(id, "Carbonara", CookableRecipeMatchTier.Near, ["guanciale", "pecorino"]))));
+			.Returns(BuildPage(
+				BuildCookable(id, "Carbonara", CookableRecipeMatchTier.Near, ["guanciale", "pecorino"])));
 
 		var tool = new GetCookableRecipesTool(handler, context);
 
@@ -56,7 +56,7 @@ public class GetCookableRecipesToolTests
 	public async Task GetCookableAsync_EmptyResult_DoesNotMarkCookable()
 	{
 		handler.HandleAsync(Arg.Any<GetCookableRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<CookableRecipeDto>>.Success(BuildPage()));
+			.Returns(BuildPage());
 
 		var tool = new GetCookableRecipesTool(handler, context);
 
@@ -70,7 +70,7 @@ public class GetCookableRecipesToolTests
 	public async Task GetCookableAsync_FullMatchOnlyParam_ForwardedToHandler()
 	{
 		handler.HandleAsync(Arg.Any<GetCookableRecipesQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<PagedResult<CookableRecipeDto>>.Success(BuildPage()));
+			.Returns(BuildPage());
 
 		var tool = new GetCookableRecipesTool(handler, context);
 

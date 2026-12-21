@@ -20,7 +20,7 @@ public class ImportRecipeFromPhotosCommandHandlerTests
 		var expected = CreateExtractedRecipe();
 
 		extraction.ExtractFromPhotosAsync(Arg.Any<IReadOnlyList<PhotoData>>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Success(expected));
+			.Returns(expected);
 
 		var result = await CreateHandler().HandleAsync(new ImportRecipeFromPhotosCommand(photos));
 
@@ -37,7 +37,7 @@ public class ImportRecipeFromPhotosCommandHandlerTests
 			.Returns(callInfo =>
 			{
 				capturedPhotos = callInfo.ArgAt<IReadOnlyList<PhotoData>>(0);
-				return Result<ExtractedRecipeDto>.Success(CreateExtractedRecipe());
+				return CreateExtractedRecipe();
 			});
 
 		await CreateHandler().HandleAsync(new ImportRecipeFromPhotosCommand(photos));
@@ -51,7 +51,7 @@ public class ImportRecipeFromPhotosCommandHandlerTests
 		var photos = new[] { CreatePhoto() };
 
 		extraction.ExtractFromPhotosAsync(Arg.Any<IReadOnlyList<PhotoData>>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ExtractedRecipeDto>.Failure(ImportRecipeErrors.ExtractionFailed));
+			.Returns(ImportRecipeErrors.ExtractionFailed);
 
 		var result = await CreateHandler().HandleAsync(new ImportRecipeFromPhotosCommand(photos));
 

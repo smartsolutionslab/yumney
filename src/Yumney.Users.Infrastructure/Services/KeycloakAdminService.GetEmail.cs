@@ -31,7 +31,7 @@ public sealed partial class KeycloakAdminService
 		{
 			activity?.SetStatus(ActivityStatusCode.Error, "user not found");
 			LogGetEmailUserMissing(keycloakUserId.Value);
-			return Result<Email>.Failure(VerificationErrors.IdentityProviderUnavailable);
+			return VerificationErrors.IdentityProviderUnavailable;
 		}
 
 		if (!response.IsSuccessStatusCode)
@@ -39,7 +39,7 @@ public sealed partial class KeycloakAdminService
 			var body = await response.Content.ReadAsStringAsync(cancellationToken);
 			activity?.SetStatus(ActivityStatusCode.Error, $"HTTP {response.StatusCode}");
 			LogGetEmailFailed(response.StatusCode, body);
-			return Result<Email>.Failure(VerificationErrors.IdentityProviderUnavailable);
+			return VerificationErrors.IdentityProviderUnavailable;
 		}
 
 		var representation = await response.Content.ReadFromJsonAsync<KeycloakUserEmailRepresentation>(jsonOptions, cancellationToken);
@@ -47,11 +47,11 @@ public sealed partial class KeycloakAdminService
 		{
 			activity?.SetStatus(ActivityStatusCode.Error, "email missing on Keycloak user");
 			LogGetEmailMissing(keycloakUserId.Value);
-			return Result<Email>.Failure(VerificationErrors.IdentityProviderUnavailable);
+			return VerificationErrors.IdentityProviderUnavailable;
 		}
 
 		activity?.SetStatus(ActivityStatusCode.Ok);
-		return Result<Email>.Success(Email.From(representation.Email));
+		return Email.From(representation.Email);
 	}
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "Keycloak user {KeycloakUserId} not found while reading email")]

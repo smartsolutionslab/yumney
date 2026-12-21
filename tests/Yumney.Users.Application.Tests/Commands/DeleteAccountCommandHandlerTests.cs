@@ -36,7 +36,7 @@ public class DeleteAccountCommandHandlerTests
 	{
 		currentUser.UserId.Returns(KeycloakId);
 		keycloak.DeleteUserAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
-			.Returns(Result.Success());
+			.Returns(Result.Ok);
 		users.Profiles.Returns(profiles);
 		users.Activities.Returns(activities);
 		users.StaplesLists.Returns(staplesLists);
@@ -47,7 +47,7 @@ public class DeleteAccountCommandHandlerTests
 		profiles.FindByKeycloakUserIdAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
 			.Returns(AppUserProfile.Create(KeycloakUserId.From(KeycloakId), DisplayName.From("Test User")));
 		keycloak.GetEmailAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
-			.Returns(Result<Email>.Success(Email.From("user@example.com")));
+			.Returns(Email.From("user@example.com"));
 
 		handler = new DeleteAccountCommandHandler(
 			users, keycloak, eventBus, currentUser, emailSender, NullLogger<DeleteAccountCommandHandler>.Instance);
@@ -104,7 +104,7 @@ public class DeleteAccountCommandHandlerTests
 	public async Task HandleAsync_KeycloakFails_StillDeletedLocalDataAndReturnsIdpUnavailable()
 	{
 		keycloak.DeleteUserAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
-			.Returns(Result.Failure(new ApiError("KC_DOWN", "Keycloak unavailable", 503)));
+			.Returns(new ApiError("KC_DOWN", "Keycloak unavailable", 503));
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
@@ -185,7 +185,7 @@ public class DeleteAccountCommandHandlerTests
 	public async Task HandleAsync_KeycloakEmailLookupFails_SkipsEmailButCompletesDeletion()
 	{
 		keycloak.GetEmailAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
-			.Returns(Result<Email>.Failure(new ApiError("KC_LOOKUP", "Lookup failed", 503)));
+			.Returns(new ApiError("KC_LOOKUP", "Lookup failed", 503));
 
 		var result = await handler.HandleAsync(new DeleteAccountCommand());
 
@@ -200,7 +200,7 @@ public class DeleteAccountCommandHandlerTests
 		// (local data gone, Keycloak account intact). Don't tell them it
 		// succeeded — surface the failure to support.
 		keycloak.DeleteUserAsync(Arg.Any<KeycloakUserId>(), Arg.Any<CancellationToken>())
-			.Returns(Result.Failure(new ApiError("KC_DOWN", "Keycloak unavailable", 503)));
+			.Returns(new ApiError("KC_DOWN", "Keycloak unavailable", 503));
 
 		await handler.HandleAsync(new DeleteAccountCommand());
 

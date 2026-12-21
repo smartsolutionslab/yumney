@@ -24,7 +24,7 @@ public class ParseIntentCommandHandlerTests
 	{
 		var expected = new ParsedIntentDto("add_to_list", new Dictionary<string, string> { ["item"] = "milk" }, null);
 		intentParser.ParseAsync("Add milk", null, Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(expected));
+			.Returns(expected);
 
 		var command = new ParseIntentCommand("Add milk", null);
 
@@ -39,7 +39,7 @@ public class ParseIntentCommandHandlerTests
 	{
 		var expected = new ParsedIntentDto("add_to_list", new Dictionary<string, string> { ["item"] = "milk" }, null);
 		intentParser.ParseAsync("Add milk", "shopping-list", Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(expected));
+			.Returns(expected);
 
 		var command = new ParseIntentCommand("Add milk", "shopping-list");
 
@@ -70,7 +70,7 @@ public class ParseIntentCommandHandlerTests
 			new Dictionary<string, string>(),
 			"Search for pasta recipes or add pasta to your shopping list?");
 		intentParser.ParseAsync("pasta", null, Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(expected));
+			.Returns(expected);
 
 		var command = new ParseIntentCommand("pasta", null);
 
