@@ -16,7 +16,7 @@
  *         ├── remoteEntry.json
  *         └── ...
  */
-import { cpSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +42,27 @@ for (const remote of remotes) {
   cpSync(src, dest, { recursive: true });
   console.log(`✓ Copied ${remote} → ${dest}`);
 }
+
+// Fail the build when a remote shares a library the shell does not provide. The
+// remote would run on its own copy of it and of every library in the same scope,
+// so state in root services (toasts, language, auth) would no longer be shared.
+const sharedLibraries = (dir) =>
+  JSON.parse(readFileSync(join(dir, 'remoteEntry.json'), 'utf8')).shared.filter(({ singleton }) => singleton);
+
+const providedByShell = new Set(sharedLibraries(shellBrowser).map(({ packageName }) => packageName));
+const missing = remotes
+  .filter((remote) => existsSync(join(shellBrowser, remote, 'remoteEntry.json')))
+  .flatMap((remote) =>
+    sharedLibraries(join(shellBrowser, remote))
+      .filter(({ packageName }) => !providedByShell.has(packageName))
+      .map(({ packageName }) => `${remote} needs ${packageName}`),
+  );
+if (missing.length > 0) {
+  console.error(`✗ The shell does not share every library its remotes need:\n  ${missing.join('\n  ')}`);
+  console.error('  See sharedMappings in apps/shell/federation.config.js.');
+  process.exit(1);
+}
+console.log('✓ The shell shares every library its remotes need');
 
 // Replace dev manifest with production manifest
 const prodManifest = join(root, 'apps', 'shell', 'src', 'assets', 'federation.manifest.prod.json');
