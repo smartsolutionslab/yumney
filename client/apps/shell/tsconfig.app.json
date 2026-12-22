@@ -4,7 +4,7 @@
     "outDir": "../../dist/out-tsc",
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["../../libs/shared/*/src/index.ts", "../../libs/ui/src/index.ts", "src/**/*.ts"],
   "exclude": [
     "jest.config.ts",
     "src/test-setup.ts",
