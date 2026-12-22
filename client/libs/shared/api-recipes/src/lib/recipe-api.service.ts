@@ -16,6 +16,7 @@ import type { GetRecipesParams } from './get-recipes-params';
 import type { CookableRecipeListResponse, GetCookableRecipesParams } from './cookable-recipe';
 import type { RecognizedIngredientsResponse } from './recognized-ingredient';
 import type { FavoriteState } from './favorite-state';
+import { toQueryParams } from './query-params';
 
 interface SseParserState {
   eventType: string | null;
@@ -209,30 +210,11 @@ export class RecipeApiService {
   }
 
   getCookableRecipes(params: GetCookableRecipesParams = {}): Observable<CookableRecipeListResponse> {
-    return this.http.get<CookableRecipeListResponse>(API_ENDPOINTS.recipes.whatCanICook, {
-      params: {
-        ...(params.page != null && { page: params.page }),
-        ...(params.pageSize != null && { pageSize: params.pageSize }),
-        ...(params.fullMatchOnly === true && { fullMatchOnly: true }),
-      },
-    });
+    return this.http.get<CookableRecipeListResponse>(API_ENDPOINTS.recipes.whatCanICook, { params: toQueryParams({ ...params }) });
   }
 
   getRecipes(params: GetRecipesParams = {}): Observable<RecipeListResponse> {
-    return this.http.get<RecipeListResponse>(API_ENDPOINTS.recipes.base, {
-      params: {
-        ...(params.page != null && { page: params.page }),
-        ...(params.pageSize != null && { pageSize: params.pageSize }),
-        ...(params.sortBy != null && { sortBy: params.sortBy }),
-        ...(params.sortDirection != null && { sortDirection: params.sortDirection }),
-        ...(params.search != null && params.search !== '' && { search: params.search }),
-        ...(params.tags != null && params.tags.length > 0 && { tags: params.tags.join(',') }),
-        ...(params.difficulty != null && { difficulty: params.difficulty }),
-        ...(params.maxPrepTime != null && { maxPrepTime: params.maxPrepTime }),
-        ...(params.maxCookTime != null && { maxCookTime: params.maxCookTime }),
-        ...(params.favorites === true && { favorites: true }),
-      },
-    });
+    return this.http.get<RecipeListResponse>(API_ENDPOINTS.recipes.base, { params: toQueryParams({ ...params }) });
   }
 
   // Records a cook-mode completion (US-121). The server publishes a
