@@ -24,7 +24,7 @@ public class AssignMealToolTests
 				return true;
 			});
 
-		var tool = new AssignMealTool(scheduler, context);
+		var tool = new AssignMealTool(scheduler, context, TimeProvider.System);
 		var reply = await tool.AssignAsync("Wednesday", recipe.ToString(), "Carbonara", "Dinner", 2026, 19, servings: 4);
 
 		reply.Should().Contain("Carbonara");
@@ -45,7 +45,7 @@ public class AssignMealToolTests
 	[Fact]
 	public async Task AssignAsync_InvalidGuid_ReturnsErrorWithoutCallingScheduler()
 	{
-		var tool = new AssignMealTool(scheduler, context);
+		var tool = new AssignMealTool(scheduler, context, TimeProvider.System);
 		var reply = await tool.AssignAsync("Wednesday", "not-a-guid", "Carbonara");
 
 		reply.Should().Contain("Invalid recipe identifier");
@@ -59,7 +59,7 @@ public class AssignMealToolTests
 		scheduler.AssignAsync(Arg.Any<AssignMealRequest>(), Arg.Any<CancellationToken>())
 			.Returns(false);
 
-		var tool = new AssignMealTool(scheduler, context);
+		var tool = new AssignMealTool(scheduler, context, TimeProvider.System);
 		var reply = await tool.AssignAsync("Friday", Guid.NewGuid().ToString(), "Pizza");
 
 		reply.Should().Contain("Couldn't plan");
@@ -77,7 +77,7 @@ public class AssignMealToolTests
 				return true;
 			});
 
-		var tool = new AssignMealTool(scheduler, context);
+		var tool = new AssignMealTool(scheduler, context, TimeProvider.System);
 		await tool.AssignAsync("Monday", Guid.NewGuid().ToString(), "Stew", year: 0, weekNumber: 0);
 
 		captured.Should().NotBeNull();

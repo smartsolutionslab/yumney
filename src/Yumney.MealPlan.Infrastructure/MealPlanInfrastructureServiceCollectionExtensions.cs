@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartSolutionsLab.Yumney.MealPlan.Application.Interfaces;
 using SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan;
 using SmartSolutionsLab.Yumney.MealPlan.Infrastructure.ExternalServices;
@@ -19,6 +20,8 @@ public static class MealPlanInfrastructureServiceCollectionExtensions
 {
 	public static IServiceCollection AddMealPlanInfrastructure(this IServiceCollection services, IConfiguration configuration)
 	{
+		services.TryAddSingleton(TimeProvider.System);
+
 		services.AddYumneyNpgsqlDbContextWithOutbox<MealPlanDbContext>(
 			configuration,
 			"mealplandb",

@@ -12,7 +12,8 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 /// replay produces the same final state.
 /// </summary>
 /// <param name="context">Shopping database holding the shopping list read model.</param>
-public sealed class ShoppingListProjection(ShoppingDbContext context)
+/// <param name="timeProvider">Clock for the read model's timestamps.</param>
+public sealed class ShoppingListProjection(ShoppingDbContext context, TimeProvider timeProvider)
 	: IModuleEventHandler<ShoppingListCreatedModuleEvent>,
 	  IModuleEventHandler<ListItemAddedModuleEvent>,
 	  IModuleEventHandler<ListItemCheckedModuleEvent>,
@@ -76,7 +77,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		// produced the first full projection (insert OR stub-fill) — that's
 		// what gates the summary's ItemCount bump. No RETURNING row → no count
 		// drift on redelivery.
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		const string upsertSql = """
 			INSERT INTO "ShoppingListItemReadItems"
 				("Id", "ListId", "OwnerId", "Name", "QuantityAmount", "QuantityUnit", "Category", "IsChecked", "CreatedAt", "LastUpdated")
@@ -173,7 +174,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		// UPSERT pattern matches ListItemAdded — a category change can race
 		// ListItemAdded on the wire; if it lands first, drop a stub so the
 		// category isn't lost when ListItemAdded later fills the rest in.
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		const string sql = """
 			INSERT INTO "ShoppingListItemReadItems"
 				("Id", "ListId", "OwnerId", "Name", "QuantityAmount", "QuantityUnit", "Category", "IsChecked", "CreatedAt", "LastUpdated")
@@ -202,7 +203,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		if (summary is null) return;
 
 		summary.RecipeIdentifier = null;
-		summary.LastUpdated = DateTime.UtcNow;
+		summary.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
@@ -219,7 +220,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		// IsChecked signal isn't dropped; ListItemAdded later fills the rest in
 		// while preserving IsChecked (its UPSERT touches Name/Quantity/Category
 		// only).
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		const string sql = """
 			INSERT INTO "ShoppingListItemReadItems"
 				("Id", "ListId", "OwnerId", "Name", "QuantityAmount", "QuantityUnit", "Category", "IsChecked", "CreatedAt", "LastUpdated")
@@ -247,7 +248,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		// transaction (ExecuteUpdateAsync doesn't enlist the change tracker)
 		// which is fine here because the surrounding handler does its own
 		// SaveChangesAsync only to commit the touched summary row.
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		await context.Set<ShoppingListItemReadItem>()
 			.Where(item => item.ListId == listId)
 			.ExecuteUpdateAsync(
@@ -262,6 +263,6 @@ public sealed class ShoppingListProjection(ShoppingDbContext context)
 		var summary = await context.Set<ShoppingListSummaryReadItem>()
 			.FirstOrDefaultAsync(row => row.Id == listId, cancellationToken);
 		if (summary is null) return;
-		summary.LastUpdated = DateTime.UtcNow;
+		summary.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
 	}
 }

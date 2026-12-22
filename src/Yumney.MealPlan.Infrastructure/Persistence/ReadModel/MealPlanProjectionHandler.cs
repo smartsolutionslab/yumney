@@ -10,7 +10,8 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel
 /// integration events published by the event store.
 /// </summary>
 /// <param name="context">Meal plan read-model database the projection writes to.</param>
-public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
+/// <param name="timeProvider">Clock for the read model's timestamps.</param>
+public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context, TimeProvider timeProvider)
 	: IModuleEventHandler<WeeklyPlanCreatedModuleEvent>,
 	  IModuleEventHandler<ExtendedModeEnabledModuleEvent>,
 	  IModuleEventHandler<ExtendedModeDisabledModuleEvent>,
@@ -34,7 +35,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 				OwnerId = moduleEvent.OwnerId,
 				Week = moduleEvent.Week,
 				IsExtendedMode = false,
-				LastUpdated = DateTime.UtcNow,
+				LastUpdated = timeProvider.GetUtcNow().UtcDateTime,
 			});
 			await context.SaveChangesAsync(cancellationToken);
 		}
@@ -117,7 +118,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 
 		first.SwapContentWith(second);
 
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		first.LastUpdated = now;
 		second.LastUpdated = now;
 		await context.SaveChangesAsync(cancellationToken);
@@ -129,7 +130,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 		if (weekItem is null) return;
 
 		weekItem.IsExtendedMode = isExtendedMode;
-		weekItem.LastUpdated = DateTime.UtcNow;
+		weekItem.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
@@ -155,7 +156,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 	{
 		var slot = await GetOrCreateTrackedSlotAsync(coordinate, cancellationToken);
 		apply(slot);
-		slot.LastUpdated = DateTime.UtcNow;
+		slot.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
@@ -169,7 +170,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 		var newId = Guid.CreateVersion7();
 		var emptyContent = SlotContentType.Empty.ToString();
 		var plannedState = MealState.Planned.ToString();
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		var ownerValue = slot.OwnerValue;
 		var weekValue = slot.WeekValue;
 		var dayName = slot.DayName;

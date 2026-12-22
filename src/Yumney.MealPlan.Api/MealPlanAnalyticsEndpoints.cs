@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using SmartSolutionsLab.Yumney.MealPlan.Application.DTOs;
 using SmartSolutionsLab.Yumney.MealPlan.Application.Queries;
 using SmartSolutionsLab.Yumney.Shared.Capabilities;
@@ -25,11 +26,12 @@ public static class MealPlanAnalyticsEndpoints
 
 		static async Task<IResult> GetAnalytics(
 			IQueryHandler<GetMealAnalyticsQuery, Result<MealAnalyticsDto>> handler,
+			[FromServices] TimeProvider timeProvider,
 			CancellationToken cancellationToken,
 			int? year = null,
 			int? month = null)
 		{
-			var resolvedYear = year ?? DateTime.UtcNow.Year;
+			var resolvedYear = year ?? timeProvider.GetUtcNow().Year;
 			var query = new GetMealAnalyticsQuery(resolvedYear, month);
 			var result = await handler.HandleAsync(query, cancellationToken);
 			return result.ToOk();

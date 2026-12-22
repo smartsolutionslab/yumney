@@ -13,6 +13,7 @@ public static class ExtractionServiceCollectionExtensions
 	public static IServiceCollection AddRecipeExtraction(this IServiceCollection services, IConfiguration configuration)
 	{
 		services.TryAddSingleton<IExtractionResultCache, DistributedExtractionResultCache>();
+		services.TryAddSingleton(TimeProvider.System);
 
 		if (configuration.GetValue<bool>("E2ETests"))
 		{

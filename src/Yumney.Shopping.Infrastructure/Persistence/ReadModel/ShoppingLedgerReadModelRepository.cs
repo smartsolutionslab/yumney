@@ -7,14 +7,14 @@ using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 
-public sealed class ShoppingLedgerReadModelRepository(ShoppingReadDbContext context) : IShoppingLedgerReadModelRepository
+public sealed class ShoppingLedgerReadModelRepository(ShoppingReadDbContext context, TimeProvider timeProvider) : IShoppingLedgerReadModelRepository
 {
 	public async Task<MergedShoppingListDto> GetByOwnerAsync(
 		OwnerIdentifier owner,
 		bool includePastBought = false,
 		CancellationToken cancellationToken = default)
 	{
-		var today = DateTime.UtcNow.Date;
+		var today = timeProvider.GetUtcNow().UtcDateTime.Date;
 		var ownerValue = owner.Value;
 
 		var query = context.ShoppingLedgerReadItems

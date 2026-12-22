@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Microsoft.Extensions.AI;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 
@@ -13,7 +12,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// </summary>
 /// <param name="lookup">Consumer-defined weekly-plan lookup.</param>
 /// <param name="context">Per-request collector for downstream suggestion / action emission.</param>
-public sealed class GetWeeklyPlanTool(IWeeklyPlanLookup lookup, ChatToolContext context)
+/// <param name="timeProvider">Clock for resolving the current ISO week.</param>
+public sealed class GetWeeklyPlanTool(IWeeklyPlanLookup lookup, ChatToolContext context, TimeProvider timeProvider)
 	: IChatTool
 {
 	/// <inheritdoc/>
@@ -30,7 +30,7 @@ public sealed class GetWeeklyPlanTool(IWeeklyPlanLookup lookup, ChatToolContext 
 		[Description("ISO week number 1-53, or 0 for the current week")] int weekNumber,
 		CancellationToken cancellationToken = default)
 	{
-		var (resolvedYear, resolvedWeek) = ResolveWeek(year, weekNumber);
+		var (resolvedYear, resolvedWeek) = IsoWeekResolver.Resolve(year, weekNumber, timeProvider);
 		var plan = await lookup.GetForWeekAsync(resolvedYear, resolvedWeek, cancellationToken);
 		if (plan is null) return null;
 
@@ -43,14 +43,5 @@ public sealed class GetWeeklyPlanTool(IWeeklyPlanLookup lookup, ChatToolContext 
 		}
 
 		return plan;
-	}
-
-	private static (int Year, int Week) ResolveWeek(int year, int weekNumber)
-	{
-		var now = DateTimeOffset.UtcNow;
-		var resolvedYear = year > 0 ? year : ISOWeek.GetYear(now.DateTime);
-		var resolvedWeek = weekNumber > 0 ? weekNumber : ISOWeek.GetWeekOfYear(now.DateTime);
-
-		return (resolvedYear, resolvedWeek);
 	}
 }
