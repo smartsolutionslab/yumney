@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Observable, from, throwError } from 'rxjs';
+import { Observable, filter, from, throwError } from 'rxjs';
 
 export type FacingMode = 'user' | 'environment';
 
@@ -8,13 +8,18 @@ export class CameraService {
   readonly cameraSupported = signal(this.detectSupport());
 
   private currentStream: MediaStream | null = null;
+  private latestRequest = 0;
 
+  /**
+   * Emits the stream once the user allowed access. Completes without a value when
+   * the camera was stopped or opened again in the meantime.
+   */
   openCamera(facingMode: FacingMode = 'environment'): Observable<MediaStream> {
     if (!this.cameraSupported()) {
       return throwError(() => new Error('Camera not supported'));
     }
 
-    return from(this.requestStream(facingMode));
+    return from(this.requestStream(facingMode)).pipe(filter((stream) => stream !== null));
   }
 
   captureFrame(video: HTMLVideoElement): Promise<Blob> {
@@ -43,8 +48,9 @@ export class CameraService {
   }
 
   stopCamera(): void {
+    this.latestRequest++;
     if (this.currentStream) {
-      this.currentStream.getTracks().forEach((track) => track.stop());
+      this.stopTracks(this.currentStream);
       this.currentStream = null;
     }
   }
@@ -53,14 +59,24 @@ export class CameraService {
     return new File([blob], filename, { type: blob.type, lastModified: Date.now() });
   }
 
-  private async requestStream(facingMode: FacingMode): Promise<MediaStream> {
+  private async requestStream(facingMode: FacingMode): Promise<MediaStream | null> {
     this.stopCamera();
+    const request = this.latestRequest;
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: false,
     });
+    if (request !== this.latestRequest) {
+      // Cancelled while the permission prompt was open; nobody else would switch this camera off.
+      this.stopTracks(stream);
+      return null;
+    }
     this.currentStream = stream;
     return stream;
+  }
+
+  private stopTracks(stream: MediaStream): void {
+    stream.getTracks().forEach((track) => track.stop());
   }
 
   private detectSupport(): boolean {

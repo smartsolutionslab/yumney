@@ -32,7 +32,9 @@ describe('WakeLockService', () => {
     originalWakeLock = (navigator as unknown as { wakeLock?: unknown }).wakeLock;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await service.release();
+    vi.restoreAllMocks();
     Object.defineProperty(navigator, 'wakeLock', {
       configurable: true,
       value: originalWakeLock,
@@ -97,6 +99,38 @@ describe('WakeLockService', () => {
 
     await service.acquire();
 
+    expect(service.active()).toBe(false);
+  });
+
+  it('should take the lock back when the user returns to the page', async () => {
+    const first = createFakeSentinel();
+    const request = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(createFakeSentinel());
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    service = TestBed.runInInjectionContext(() => new WakeLockService());
+    await service.acquire();
+
+    first.triggerRelease();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(service.active()).toBe(true));
+
+    expect(request).toHaveBeenCalledTimes(2);
+    await service.release();
+  });
+
+  it('should not keep a lock that is granted after it was released', async () => {
+    const sentinel = createFakeSentinel();
+    let grant: (value: FakeSentinel) => void = () => undefined;
+    const request = vi.fn(() => new Promise<FakeSentinel>((resolve) => (grant = resolve)));
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    service = TestBed.runInInjectionContext(() => new WakeLockService());
+
+    const acquired = service.acquire();
+    await service.release();
+    grant(sentinel);
+    await acquired;
+
+    expect(sentinel.release).toHaveBeenCalled();
     expect(service.active()).toBe(false);
   });
 });
