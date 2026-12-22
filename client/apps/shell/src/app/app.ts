@@ -1,8 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
-import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { AppLayoutComponent, CommandFabComponent, ToastHostComponent } from '@yumney/ui';
 import { OfflineIndicatorComponent } from './layout/offline-indicator';
-import { filter } from 'rxjs';
+import { AppUpdateService } from './app-update.service';
 
 @Component({
   imports: [AppLayoutComponent, CommandFabComponent, OfflineIndicatorComponent, ToastHostComponent],
@@ -12,13 +11,9 @@ import { filter } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit {
-  private readonly swUpdate = inject(SwUpdate);
+  private readonly appUpdate = inject(AppUpdateService);
 
   ngOnInit(): void {
-    if (!this.swUpdate.isEnabled) return;
-
-    this.swUpdate.versionUpdates
-      .pipe(filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'))
-      .subscribe(() => document.location.reload());
+    this.appUpdate.reloadWhenUpdated();
   }
 }

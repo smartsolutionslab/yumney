@@ -175,4 +175,13 @@ describe('CookingTimerService', () => {
       expect(wired.voiceSpeak).toHaveBeenCalledWith('Timer done');
     });
   });
+
+  it('should finish on time when the browser suspended the page meanwhile', () => {
+    service.start('Pasta', 10);
+
+    vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+    vi.advanceTimersByTime(1000);
+
+    expect(service.all()[0].status).toBe('completed');
+  });
 });
