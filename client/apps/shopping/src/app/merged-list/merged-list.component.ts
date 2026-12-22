@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
 import { RouterLink } from '@angular/router';
+import { Subscription, retry, tap, throwError, timer } from 'rxjs';
 import { ShoppingApiService, type AddedItem, type MergedShoppingItem, type MergedShoppingList } from '../api';
 import { ShoppingModeBarComponent } from '../shopping-mode-bar';
 import { createAsyncState, ERROR_MAPS, groupByCategory, type CategoryGroup, ROUTES, ToastService } from '@yumney/shared/models';
@@ -18,13 +19,20 @@ import {
 } from '@yumney/ui';
 import {
   applyOptimisticAdd,
-  containsAddedItem,
   expandKey,
   formatSourceQuantity,
   setBought,
   sourceLiteral,
   sourceTranslationKey,
+  totalOf,
+  withoutItem,
 } from './merged-list-helpers';
+
+// The merged list is an asynchronous projection. After an add we ask again after
+// 200, 400, ... ms, about 5.6 s in total, until it contains the new amount.
+const PROJECTION_RETRIES = 7;
+const PROJECTION_RETRY_MS = 200;
+const PROJECTION_BEHIND = new Error('The projection does not contain the added item yet');
 
 @Component({
   selector: 'yn-merged-list',
@@ -56,7 +64,8 @@ export class MergedListComponent {
   protected showPastPurchases = signal(false);
   protected expandedItems = signal<ReadonlySet<string>>(new Set());
 
-  private loadRequestId = 0;
+  private loadRequest?: Subscription;
+  private catchUpRequest?: Subscription;
 
   protected readonly ROUTES = ROUTES;
 
@@ -91,7 +100,7 @@ export class MergedListComponent {
         // briefly disappears from the UI. Patch the local signal optimistically
         // first, then re-fetch with backoff until the projection catches up
         // and we can replace the optimistic state with server truth.
-        this.applyOptimisticAdd(added);
+        this.list.set(applyOptimisticAdd(this.list(), added));
         this.refreshUntilContains(added);
       },
       (errorKey) => this.error.set(errorKey),
@@ -100,6 +109,7 @@ export class MergedListComponent {
 
   protected onToggleBought(item: MergedShoppingItem): void {
     const isBought = !item.isBought;
+    this.catchUpRequest?.unsubscribe();
     // Optimistic: the merged list is an async projection, so re-reading right away would show the old state.
     this.list.set(setBought(this.list(), item, isBought));
     this.mutationState.execute(
@@ -113,12 +123,19 @@ export class MergedListComponent {
     );
   }
 
-  protected onRemoveItem(itemName: string): void {
+  protected onRemoveItem(item: MergedShoppingItem): void {
+    this.catchUpRequest?.unsubscribe();
+    // Optimistic for the same reason as above.
+    this.list.set(withoutItem(this.list(), item));
     this.mutationState.execute(
-      this.api.removeItem({ name: itemName }),
+      // Without amount and unit the API takes off a default amount, e.g. 1 pc of "500 g flour".
+      this.api.removeItem({ name: item.itemName, quantity: item.totalQuantity, unit: item.unit ?? undefined }),
       ERROR_MAPS.shopping.merged.remove,
-      () => this.loadList(),
-      (errorKey) => this.error.set(errorKey),
+      () => undefined,
+      (errorKey) => {
+        this.list.update((list) => list && { ...list, items: [...list.items, item] });
+        this.error.set(errorKey);
+      },
     );
   }
 
@@ -187,24 +204,28 @@ export class MergedListComponent {
   protected readonly formatSourceQuantity = formatSourceQuantity;
 
   private loadList(): void {
-    const requestId = ++this.loadRequestId;
+    this.cancelListRequests();
     this.loading.set(true);
     this.error.set(null);
-    this.api
+    this.loadRequest = this.api
       .getMergedList(this.showPastPurchases())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => {
-          if (requestId !== this.loadRequestId) return;
           this.list.set(list);
           this.loading.set(false);
         },
         error: () => {
-          if (requestId !== this.loadRequestId) return;
           this.error.set('shopping.errors.loadFailed');
           this.loading.set(false);
         },
       });
+  }
+
+  private cancelListRequests(): void {
+    this.loadRequest?.unsubscribe();
+    this.catchUpRequest?.unsubscribe();
+    this.loading.set(false);
   }
 
   private copyToClipboard(text: string): void {
@@ -214,41 +235,26 @@ export class MergedListComponent {
       .catch(() => this.error.set('shopping.errors.exportFailed'));
   }
 
-  private applyOptimisticAdd(added: AddedItem): void {
-    this.list.set(applyOptimisticAdd(this.list(), added));
-  }
-
-  private refreshUntilContains(added: AddedItem, attempt = 0): void {
-    // Capped-backoff poll. Eight attempts at 200/400/.../1600 ms ≈ 7.2s
-    // total — comfortably inside the merged-list test's 60s budget but
-    // well under what a user would notice in normal use, where the
-    // projection typically lands inside one tick.
-    const maxAttempts = 8;
-    const requestId = ++this.loadRequestId;
-
-    this.api
+  private refreshUntilContains(added: AddedItem): void {
+    const expectedTotal = totalOf(this.list(), added);
+    this.cancelListRequests();
+    this.catchUpRequest = this.api
       .getMergedList(this.showPastPurchases())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        tap((list) => {
+          if (totalOf(list, added) < expectedTotal) throw PROJECTION_BEHIND;
+        }),
+        retry({
+          count: PROJECTION_RETRIES,
+          delay: (error, attempt) => (error === PROJECTION_BEHIND ? timer(PROJECTION_RETRY_MS * attempt) : throwError(() => error)),
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (list) => {
-          if (requestId !== this.loadRequestId) return;
-          if (containsAddedItem(list, added)) {
-            this.list.set(list);
-            return;
-          }
-
-          if (attempt + 1 >= maxAttempts) {
-            // Give up reconciling, keep the optimistic state so the user
-            // still sees their addition. The next mutation or page load
-            // will pick up the canonical truth.
-            return;
-          }
-
-          setTimeout(() => this.refreshUntilContains(added, attempt + 1), Math.min(1600, 200 * (attempt + 1)));
-        },
-        error: () => {
-          if (requestId !== this.loadRequestId) return;
-          this.error.set('shopping.errors.loadFailed');
+        next: (list) => this.list.set(list),
+        error: (error) => {
+          // Still behind: keep the optimistic state, the next load brings the truth.
+          if (error !== PROJECTION_BEHIND) this.error.set('shopping.errors.loadFailed');
         },
       });
   }
