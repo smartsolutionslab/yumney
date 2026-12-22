@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChildren } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
-import { prefersReducedMotion, springPress } from '../animation/gsap-utils';
+import { prefersReducedMotion, springPress } from '../animation/animations';
 
 const STARS = [1, 2, 3, 4, 5] as const;
 

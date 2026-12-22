@@ -1,5 +1,5 @@
 import { AfterViewInit, Directive, ElementRef, OnDestroy, inject } from '@angular/core';
-import { prefersReducedMotion, staggerFadeIn } from '../animation/gsap-utils';
+import { prefersReducedMotion, staggerFadeIn } from '../animation/animations';
 
 @Directive({
   selector: '[ynStaggerNewItems]',

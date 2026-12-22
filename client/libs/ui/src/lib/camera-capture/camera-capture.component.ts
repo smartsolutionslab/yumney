@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
 import { CameraService, type FacingMode } from '@yumney/shared/models';
-import { springPress, prefersReducedMotion } from '../animation/gsap-utils';
+import { springPress, prefersReducedMotion } from '../animation/animations';
 
 interface CapturedPhoto {
   id: string;

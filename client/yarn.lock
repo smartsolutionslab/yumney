@@ -5747,7 +5747,6 @@ __metadata:
     eslint-config-prettier: "npm:^10.1.8"
     eslint-plugin-playwright: "npm:^2.10.4"
     express: "npm:^5.2.1"
-    gsap: "npm:^3.15.0"
     jiti: "npm:2.7.0"
     jsdom: "npm:~29.1.1"
     jsonc-eslint-parser: "npm:^3.1.0"
@@ -12220,13 +12219,6 @@ __metadata:
   version: 4.2.11
   resolution: "graceful-fs@npm:4.2.11"
   checksum: 10c0/386d011a553e02bc594ac2ca0bd6d9e4c22d7fa8cfbfc448a6d148c59ea881b092db9dbe3547ae4b88e55f1b01f7c4a2ecc53b310c042793e63aa44cf6c257f2
-  languageName: node
-  linkType: hard
-
-"gsap@npm:^3.15.0":
-  version: 3.15.0
-  resolution: "gsap@npm:3.15.0"
-  checksum: 10c0/5d86de72cb0bd6b20502c34c329a83a7d679979731bb465164407b7a5225aa61d612beee740eea36258622897c116cd2ca35320d530b7cf68bad62522361fcf7
   languageName: node
   linkType: hard
 
