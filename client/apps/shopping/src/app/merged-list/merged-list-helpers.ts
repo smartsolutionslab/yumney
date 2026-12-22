@@ -1,7 +1,7 @@
 import { roundUpForPurchase } from '@yumney/shared/models';
 import type { AddedItem, ItemSource, MergedShoppingItem, MergedShoppingList } from '../api';
 
-export function expandKey(item: MergedShoppingItem): string {
+export function expandKey(item: Pick<MergedShoppingItem, 'itemName' | 'unit'>): string {
   return `${item.itemName.toLowerCase()}|${item.unit ?? ''}`;
 }
 
@@ -58,11 +58,12 @@ export function applyOptimisticAdd(list: MergedShoppingList | null, added: Added
   };
 }
 
-export function containsAddedItem(list: MergedShoppingList, added: AddedItem): boolean {
-  return list.items.some(
-    (item) =>
-      item.itemName.toLowerCase() === added.itemName.toLowerCase() && item.unit === added.unit && item.totalQuantity >= added.quantity,
-  );
+export function totalOf(list: MergedShoppingList | null, target: Pick<MergedShoppingItem, 'itemName' | 'unit'>): number {
+  return list?.items.find((item) => expandKey(item) === expandKey(target))?.totalQuantity ?? 0;
+}
+
+export function withoutItem(list: MergedShoppingList | null, target: MergedShoppingItem): MergedShoppingList | null {
+  return list && { ...list, items: list.items.filter((item) => expandKey(item) !== expandKey(target)) };
 }
 
 export function setBought(list: MergedShoppingList | null, target: MergedShoppingItem, isBought: boolean): MergedShoppingList | null {
