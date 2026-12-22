@@ -360,4 +360,29 @@ describe('MealPlannerComponent', () => {
     expect(earlier.observed).toBe(false);
     expect(fixture.componentInstance['plan']()?.week).toBe('2024-W01');
   });
+
+  it('should reach week 53 and then week 1 when paging over the end of a long year', () => {
+    const component = fixture.componentInstance;
+    component['year'].set(2026);
+    component['weekNumber'].set(52);
+
+    component['onNextWeek']();
+    expect(component['weekLabel']()).toBe('2026-W53');
+
+    component['onNextWeek']();
+    expect(component['weekLabel']()).toBe('2027-W01');
+
+    component['onPreviousWeek']();
+    expect(component['weekLabel']()).toBe('2026-W53');
+  });
+
+  it('should mark today only in the current week', () => {
+    const todayCards = () => fixture.nativeElement.querySelectorAll('.day-card.today').length;
+    expect(todayCards()).toBe(1);
+
+    fixture.componentInstance['onNextWeek']();
+    fixture.detectChanges();
+
+    expect(todayCards()).toBe(0);
+  });
 });

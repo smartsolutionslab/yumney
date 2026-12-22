@@ -7,9 +7,7 @@ import { injectAsyncStates, ERROR_MAPS, resourceError, UI } from '@yumney/shared
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 import { MealSuggestionPanelComponent } from './meal-suggestion-panel/meal-suggestion-panel.component';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
-import { DAY_NAMES, getCurrentWeek, isToday } from './meal-planner-dates';
-
-const WEEKS_PER_YEAR = 52;
+import { DAY_NAMES, isoWeekOf, isToday, weeksInIsoYear } from './meal-planner-dates';
 
 @Component({
   selector: 'yn-meal-planner',
@@ -26,8 +24,10 @@ export class MealPlannerComponent {
   private destroyRef = inject(DestroyRef);
   private states = injectAsyncStates('generate', 'clearSlot', 'copy');
 
-  protected year = signal(new Date().getFullYear());
-  protected weekNumber = signal(getCurrentWeek());
+  private currentWeek = isoWeekOf();
+
+  protected year = signal(this.currentWeek.year);
+  protected weekNumber = signal(this.currentWeek.week);
 
   // Swiping through weeks cancels the request still in flight, so a slow answer
   // for an earlier week never overwrites the one on screen.
@@ -48,14 +48,9 @@ export class MealPlannerComponent {
 
   protected weekLabel = computed(() => `${this.year()}-W${String(this.weekNumber()).padStart(2, '0')}`);
 
-  private currentYear = new Date().getFullYear();
-  private currentWeekNumber = getCurrentWeek();
-
   protected isPastWeek = computed(() => {
-    const year = this.year();
-    if (year < this.currentYear) return true;
-    if (year > this.currentYear) return false;
-    return this.weekNumber() < this.currentWeekNumber;
+    const { year, week } = this.currentWeek;
+    return this.year() < year || (this.year() === year && this.weekNumber() < week);
   });
 
   protected days = DAY_NAMES;
@@ -74,7 +69,7 @@ export class MealPlannerComponent {
     const yearParam = Number(queryParams.get('year'));
     const weekParam = Number(queryParams.get('week'));
     if (Number.isInteger(yearParam) && yearParam > 0) this.year.set(yearParam);
-    if (Number.isInteger(weekParam) && weekParam > 0 && weekParam <= WEEKS_PER_YEAR) {
+    if (Number.isInteger(weekParam) && weekParam > 0 && weekParam <= weeksInIsoYear(this.year())) {
       this.weekNumber.set(weekParam);
     }
     effect(() => {
@@ -97,14 +92,14 @@ export class MealPlannerComponent {
   protected onPreviousWeek(): void {
     if (this.weekNumber() <= 1) {
       this.year.update((year) => year - 1);
-      this.weekNumber.set(WEEKS_PER_YEAR);
+      this.weekNumber.set(weeksInIsoYear(this.year()));
     } else {
       this.weekNumber.update((week) => week - 1);
     }
   }
 
   protected onNextWeek(): void {
-    if (this.weekNumber() >= WEEKS_PER_YEAR) {
+    if (this.weekNumber() >= weeksInIsoYear(this.year())) {
       this.year.update((year) => year + 1);
       this.weekNumber.set(1);
     } else {
@@ -154,11 +149,11 @@ export class MealPlannerComponent {
     const srcYear = this.year();
     const srcWeek = this.weekNumber();
     this.states.copy.execute(
-      this.api.copyPlanToWeek(srcYear, srcWeek, this.currentYear, this.currentWeekNumber),
+      this.api.copyPlanToWeek(srcYear, srcWeek, this.currentWeek.year, this.currentWeek.week),
       ERROR_MAPS.mealPlanner.copyToWeek,
       () => {
-        this.year.set(this.currentYear);
-        this.weekNumber.set(this.currentWeekNumber);
+        this.year.set(this.currentWeek.year);
+        this.weekNumber.set(this.currentWeek.week);
       },
     );
   }
@@ -174,6 +169,7 @@ export class MealPlannerComponent {
   }
 
   protected isToday(dayName: string): boolean {
-    return isToday(dayName);
+    const { year, week } = this.currentWeek;
+    return this.year() === year && this.weekNumber() === week && isToday(dayName);
   }
 }
