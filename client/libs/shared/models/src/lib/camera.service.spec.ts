@@ -166,6 +166,21 @@ describe('CameraService', () => {
       expect(result).toBe(fakeBlob);
     });
   });
+
+  describe('late permission', () => {
+    it('should switch the camera off when access is granted after it was stopped', async () => {
+      const track = { stop: vi.fn() };
+      let grant: (stream: unknown) => void = () => undefined;
+      vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValue(new Promise((resolve) => (grant = resolve as typeof grant)));
+
+      const opened = firstValueFrom(service.openCamera(), { defaultValue: 'no stream' });
+      service.stopCamera();
+      grant({ getTracks: () => [track] });
+
+      expect(await opened).toBe('no stream');
+      expect(track.stop).toHaveBeenCalled();
+    });
+  });
 });
 
 function mockGetUserMedia(stream: MediaStream): ReturnType<typeof vi.fn> {

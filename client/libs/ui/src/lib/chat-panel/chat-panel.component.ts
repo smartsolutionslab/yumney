@@ -9,13 +9,19 @@ import {
   effect,
   AfterViewInit,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
-import { type ChatAction, type ChatRecipeSuggestion } from '@yumney/shared/chat-api';
-import { ChatHintService, ChatMessageDispatcher, ChatStateService, ROUTES, VoiceService } from '@yumney/shared/models';
+import { type ChatAction } from '@yumney/shared/chat-api';
+import {
+  ChatHintService,
+  type ChatDispatchResult,
+  ChatMessageDispatcher,
+  ChatStateService,
+  ROUTES,
+  VoiceService,
+} from '@yumney/shared/models';
 
 @Component({
   selector: 'yn-chat-panel',
@@ -31,15 +37,16 @@ export class ChatPanelComponent implements AfterViewInit {
   protected hints = inject(ChatHintService);
   private dispatcher = inject(ChatMessageDispatcher);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
   protected voice = inject(VoiceService);
   private transloco = inject(TranslocoService);
 
   protected input = signal('');
-  protected error = signal<string | null>(null);
-  protected lastSuggestions = signal<ChatRecipeSuggestion[]>([]);
-  protected lastActions = signal<ChatAction[]>([]);
-  protected lastAssistantMessage = signal('');
+  protected error = this.state.error;
+  protected lastSuggestions = this.state.suggestions;
+  protected lastActions = this.state.actions;
+  protected lastAssistantMessage = this.state.lastReply;
+
+  private isClosed = false;
 
   // Tracks whether the *currently pending* send originated from the mic so we
   // know whether to read the assistant reply aloud (US-361). Reset on typed
@@ -53,6 +60,10 @@ export class ChatPanelComponent implements AfterViewInit {
       this.state.messages();
       this.state.isThinking();
       queueMicrotask(() => this.scrollToBottom());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.isClosed = true;
+      if (this.voice.isListening()) this.voice.stopListening();
     });
   }
 
@@ -129,19 +140,15 @@ export class ChatPanelComponent implements AfterViewInit {
     const history = this.state.messages().slice(0, -1);
     const speakReply = this.lastInputWasVoice();
 
-    this.dispatcher
-      .dispatch(message, history)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => this.applyDispatchResult(result, speakReply),
-        error: (err) => this.handleError(err),
-      });
+    // Deliberately not cancelled when the panel closes: the answer goes into
+    // ChatStateService and is there when the user opens the chat again.
+    this.dispatcher.dispatch(message, history).subscribe({
+      next: (result) => this.applyDispatchResult(result, speakReply && !this.isClosed),
+      error: (err) => this.handleError(err),
+    });
   }
 
-  private applyDispatchResult(
-    result: { reply: string; suggestions: ChatRecipeSuggestion[]; actions: ChatAction[] },
-    speakReply: boolean,
-  ): void {
+  private applyDispatchResult(result: ChatDispatchResult, speakReply: boolean): void {
     this.state.addMessage({ role: 'assistant', content: result.reply });
     this.lastSuggestions.set(result.suggestions);
     this.lastActions.set(result.actions);
@@ -165,10 +172,6 @@ export class ChatPanelComponent implements AfterViewInit {
 
   protected onClear(): void {
     this.state.clear();
-    this.lastSuggestions.set([]);
-    this.lastActions.set([]);
-    this.lastAssistantMessage.set('');
-    this.error.set(null);
   }
 
   protected onActionClick(action: ChatAction): void {

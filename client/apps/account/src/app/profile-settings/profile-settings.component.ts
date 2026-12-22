@@ -90,6 +90,9 @@ export class ProfileSettingsComponent {
     effect(() => {
       // Push theme + voice settings into local services so the change is
       // visible immediately, even before the server round-trip resolves.
+      // Before the profile loads the fields hold form defaults, which must
+      // not overwrite the user's stored choice.
+      if (this.profile() === null) return;
       this.theme.setTheme(this.themeChoice());
       this.voice.setMuted(!this.voiceEnabled());
       this.voice.setLanguage(this.preferredLanguage());

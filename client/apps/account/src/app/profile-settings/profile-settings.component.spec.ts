@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 import { provideYumneyIcons } from '@yumney/ui';
 import { ProfileSettingsComponent } from './profile-settings.component';
 import { UserProfileApiService, type UserProfile } from '../api';
-import { LanguageService, setupTranslocoTesting } from '@yumney/shared/models';
+import { LanguageService, ThemeService, setupTranslocoTesting } from '@yumney/shared/models';
 
 const en = {
   account: {
@@ -207,5 +207,15 @@ describe('ProfileSettingsComponent', () => {
     failed.detectChanges();
 
     expect(switchTo).not.toHaveBeenCalled();
+  });
+
+  it('should not overwrite the stored theme when the profile fails to load', () => {
+    apiMock.getProfile.mockReturnValue(throwError(() => new Error('fail')));
+    const failed = TestBed.createComponent(ProfileSettingsComponent);
+    const setTheme = vi.spyOn(TestBed.inject(ThemeService), 'setTheme');
+
+    failed.detectChanges();
+
+    expect(setTheme).not.toHaveBeenCalled();
   });
 });

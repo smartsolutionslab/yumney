@@ -1,7 +1,7 @@
 import { provideYumneyIcons } from '../icons/provide-icons';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { TranslocoService } from '@jsverse/transloco';
 import { ChatPanelComponent } from './chat-panel.component';
 import { RecipeApiService } from '@yumney/shared/api-recipes';
@@ -746,5 +746,31 @@ describe('ChatPanelComponent', () => {
 
       expect(voiceMock.setLanguage).toHaveBeenCalledWith('de');
     });
+  });
+
+  it('should keep the answer when it arrives after the panel was closed', () => {
+    const answer = new Subject<{ reply: string; suggestions: { title: string }[] }>();
+    chatApiMock.send.mockReturnValue(answer);
+    chatState.open();
+    fixture.detectChanges();
+    fixture.componentInstance['input'].set('Quick dinner?');
+    fixture.componentInstance['onSend']();
+    expect(chatState.isThinking()).toBe(true);
+
+    fixture.destroy();
+    answer.next({ reply: 'Try pasta', suggestions: [{ title: 'Pasta' }] });
+
+    expect(chatState.isThinking()).toBe(false);
+    expect(chatState.messages().at(-1)?.content).toBe('Try pasta');
+    expect(chatState.suggestions()).toHaveLength(1);
+  });
+
+  it('should stop listening when the panel closes', () => {
+    fixture.detectChanges();
+    voiceMock.isListening.set(true);
+
+    fixture.destroy();
+
+    expect(voiceMock.stopListening).toHaveBeenCalled();
   });
 });
