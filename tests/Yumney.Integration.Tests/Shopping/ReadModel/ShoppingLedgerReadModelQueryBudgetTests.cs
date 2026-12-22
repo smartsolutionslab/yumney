@@ -25,7 +25,7 @@ public class ShoppingLedgerReadModelQueryBudgetTests(AspireFixture fixture)
 		await using var scope = provider.CreateAsyncScope();
 
 		var counter = scope.ServiceProvider.GetRequiredService<IQueryCounter>();
-		var repository = ActivatorUtilities.CreateInstance<ShoppingLedgerReadModelRepository>(scope.ServiceProvider);
+		var repository = ActivatorUtilities.CreateInstance<ShoppingLedgerReadModelRepository>(scope.ServiceProvider, TimeProvider.System);
 
 		counter.Reset();
 		var result = await repository.GetByOwnerAsync(owner);

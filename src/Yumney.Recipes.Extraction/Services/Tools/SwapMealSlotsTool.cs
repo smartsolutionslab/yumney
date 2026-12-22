@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Microsoft.Extensions.AI;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 
@@ -10,7 +9,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// the swap-via-chat half of US-329.
 /// </summary>
 /// <param name="swapper">Consumer-defined swapper contract.</param>
-public sealed class SwapMealSlotsTool(IMealSlotSwapper swapper)
+/// <param name="timeProvider">Clock for resolving the current ISO week.</param>
+public sealed class SwapMealSlotsTool(IMealSlotSwapper swapper, TimeProvider timeProvider)
 	: IChatTool
 {
 	/// <inheritdoc/>
@@ -33,20 +33,12 @@ public sealed class SwapMealSlotsTool(IMealSlotSwapper swapper)
 		[Description("ISO week number 1-53, or 0 for the current week")] int weekNumber = 0,
 		CancellationToken cancellationToken = default)
 	{
-		var (resolvedYear, resolvedWeek) = ResolveWeek(year, weekNumber);
+		var (resolvedYear, resolvedWeek) = IsoWeekResolver.Resolve(year, weekNumber, timeProvider);
 		var request = new SwapMealSlotsRequest(resolvedYear, resolvedWeek, sourceDay, targetDay, mealType);
 
 		var success = await swapper.SwapAsync(request, cancellationToken);
 		return success
 			? $"Swapped {sourceDay} and {targetDay} {mealType.ToLowerInvariant()}."
 			: $"Couldn't swap those meals — one or both slots may be empty.";
-	}
-
-	private static (int Year, int Week) ResolveWeek(int year, int weekNumber)
-	{
-		var now = DateTimeOffset.UtcNow;
-		var resolvedYear = year > 0 ? year : ISOWeek.GetYear(now.DateTime);
-		var resolvedWeek = weekNumber > 0 ? weekNumber : ISOWeek.GetWeekOfYear(now.DateTime);
-		return (resolvedYear, resolvedWeek);
 	}
 }

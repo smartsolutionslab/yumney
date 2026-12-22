@@ -27,7 +27,7 @@ public class GetWeeklyPlanToolTests
 					new WeeklyPlanLookupSlot("Wednesday", "Dinner", null, null, 0, IsEmpty: true),
 				]));
 
-		var tool = new GetWeeklyPlanTool(lookup, context);
+		var tool = new GetWeeklyPlanTool(lookup, context, TimeProvider.System);
 		var result = await tool.GetAsync(2026, 19);
 
 		result.Should().NotBeNull();
@@ -43,7 +43,7 @@ public class GetWeeklyPlanToolTests
 		lookup.GetForWeekAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
 			.Returns((WeeklyPlanLookupResult?)null);
 
-		var tool = new GetWeeklyPlanTool(lookup, context);
+		var tool = new GetWeeklyPlanTool(lookup, context, TimeProvider.System);
 		var result = await tool.GetAsync(2026, 19);
 
 		result.Should().BeNull();
@@ -65,7 +65,7 @@ public class GetWeeklyPlanToolTests
 				return captured;
 			});
 
-		var tool = new GetWeeklyPlanTool(lookup, context);
+		var tool = new GetWeeklyPlanTool(lookup, context, TimeProvider.System);
 		await tool.GetAsync(0, 0);
 
 		capturedYear.Should().BeGreaterThanOrEqualTo(2026);
@@ -81,7 +81,7 @@ public class GetWeeklyPlanToolTests
 				IsExtendedMode: false,
 				[new WeeklyPlanLookupSlot("Friday", "Dinner", null, null, 0, IsEmpty: true)]));
 
-		var tool = new GetWeeklyPlanTool(lookup, context);
+		var tool = new GetWeeklyPlanTool(lookup, context, TimeProvider.System);
 		await tool.GetAsync(2026, 19);
 
 		context.Matches.Should().BeEmpty();

@@ -21,7 +21,7 @@ public class SwapMealSlotsToolTests
 				return true;
 			});
 
-		var tool = new SwapMealSlotsTool(swapper);
+		var tool = new SwapMealSlotsTool(swapper, TimeProvider.System);
 		var reply = await tool.SwapAsync("Thursday", "Friday", "Dinner", 2026, 19);
 
 		reply.Should().Contain("Thursday").And.Contain("Friday");
@@ -44,7 +44,7 @@ public class SwapMealSlotsToolTests
 				return true;
 			});
 
-		var tool = new SwapMealSlotsTool(swapper);
+		var tool = new SwapMealSlotsTool(swapper, TimeProvider.System);
 		await tool.SwapAsync("Monday", "Tuesday");
 
 		captured.Should().NotBeNull();
@@ -57,7 +57,7 @@ public class SwapMealSlotsToolTests
 	{
 		swapper.SwapAsync(Arg.Any<SwapMealSlotsRequest>(), Arg.Any<CancellationToken>()).Returns(false);
 
-		var tool = new SwapMealSlotsTool(swapper);
+		var tool = new SwapMealSlotsTool(swapper, TimeProvider.System);
 		var reply = await tool.SwapAsync("Monday", "Tuesday");
 
 		reply.Should().Contain("Couldn't swap");

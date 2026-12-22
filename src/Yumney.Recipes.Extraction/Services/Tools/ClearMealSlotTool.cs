@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Microsoft.Extensions.AI;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 
@@ -10,7 +9,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// the cancel-via-chat half of US-329.
 /// </summary>
 /// <param name="clearer">Consumer-defined clearer contract.</param>
-public sealed class ClearMealSlotTool(IMealSlotClearer clearer)
+/// <param name="timeProvider">Clock for resolving the current ISO week.</param>
+public sealed class ClearMealSlotTool(IMealSlotClearer clearer, TimeProvider timeProvider)
 	: IChatTool
 {
 	/// <inheritdoc/>
@@ -31,20 +31,12 @@ public sealed class ClearMealSlotTool(IMealSlotClearer clearer)
 		[Description("ISO week number 1-53, or 0 for the current week")] int weekNumber = 0,
 		CancellationToken cancellationToken = default)
 	{
-		var (resolvedYear, resolvedWeek) = ResolveWeek(year, weekNumber);
+		var (resolvedYear, resolvedWeek) = IsoWeekResolver.Resolve(year, weekNumber, timeProvider);
 		var request = new ClearMealSlotRequest(resolvedYear, resolvedWeek, day, mealType);
 
 		var success = await clearer.ClearAsync(request, cancellationToken);
 		return success
 			? $"Cleared {day} {mealType.ToLowerInvariant()}."
 			: $"Couldn't clear that slot — it may already be empty.";
-	}
-
-	private static (int Year, int Week) ResolveWeek(int year, int weekNumber)
-	{
-		var now = DateTimeOffset.UtcNow;
-		var resolvedYear = year > 0 ? year : ISOWeek.GetYear(now.DateTime);
-		var resolvedWeek = weekNumber > 0 ? weekNumber : ISOWeek.GetWeekOfYear(now.DateTime);
-		return (resolvedYear, resolvedWeek);
 	}
 }

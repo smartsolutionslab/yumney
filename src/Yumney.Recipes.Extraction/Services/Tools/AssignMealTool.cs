@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Microsoft.Extensions.AI;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 
@@ -12,7 +11,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// </summary>
 /// <param name="scheduler">Consumer-defined scheduler.</param>
 /// <param name="context">Per-request collector for downstream suggestion / action emission.</param>
-public sealed class AssignMealTool(IMealPlanScheduler scheduler, ChatToolContext context)
+/// <param name="timeProvider">Clock for resolving the current ISO week.</param>
+public sealed class AssignMealTool(IMealPlanScheduler scheduler, ChatToolContext context, TimeProvider timeProvider)
 	: IChatTool
 {
 	/// <inheritdoc/>
@@ -41,7 +41,7 @@ public sealed class AssignMealTool(IMealPlanScheduler scheduler, ChatToolContext
 	{
 		if (!Guid.TryParse(recipeIdentifier, out var recipe)) return "Invalid recipe identifier — call search_recipes first.";
 
-		var (resolvedYear, resolvedWeek) = ResolveWeek(year, weekNumber);
+		var (resolvedYear, resolvedWeek) = IsoWeekResolver.Resolve(year, weekNumber, timeProvider);
 		var request = new AssignMealRequest(
 			resolvedYear,
 			resolvedWeek,
@@ -56,13 +56,5 @@ public sealed class AssignMealTool(IMealPlanScheduler scheduler, ChatToolContext
 
 		context.AppendRecipeMatch(recipe, recipeTitle, $"Planned for {day} · {mealType}");
 		return $"Planned {recipeTitle} for {day} ({mealType}).";
-	}
-
-	private static (int Year, int Week) ResolveWeek(int year, int weekNumber)
-	{
-		var now = DateTimeOffset.UtcNow;
-		var resolvedYear = year > 0 ? year : ISOWeek.GetYear(now.DateTime);
-		var resolvedWeek = weekNumber > 0 ? weekNumber : ISOWeek.GetWeekOfYear(now.DateTime);
-		return (resolvedYear, resolvedWeek);
 	}
 }

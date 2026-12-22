@@ -21,7 +21,7 @@ public class ClearMealSlotToolTests
 				return true;
 			});
 
-		var tool = new ClearMealSlotTool(clearer);
+		var tool = new ClearMealSlotTool(clearer, TimeProvider.System);
 		var reply = await tool.ClearAsync("Wednesday", "Dinner", 2026, 19);
 
 		reply.Should().Contain("Cleared Wednesday");
@@ -43,7 +43,7 @@ public class ClearMealSlotToolTests
 				return true;
 			});
 
-		var tool = new ClearMealSlotTool(clearer);
+		var tool = new ClearMealSlotTool(clearer, TimeProvider.System);
 		await tool.ClearAsync("Monday");
 
 		captured.Should().NotBeNull();
@@ -56,7 +56,7 @@ public class ClearMealSlotToolTests
 	{
 		clearer.ClearAsync(Arg.Any<ClearMealSlotRequest>(), Arg.Any<CancellationToken>()).Returns(false);
 
-		var tool = new ClearMealSlotTool(clearer);
+		var tool = new ClearMealSlotTool(clearer, TimeProvider.System);
 		var reply = await tool.ClearAsync("Friday");
 
 		reply.Should().Contain("already be empty");

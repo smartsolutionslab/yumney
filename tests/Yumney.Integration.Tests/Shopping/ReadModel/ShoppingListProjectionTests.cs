@@ -32,7 +32,7 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 	{
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(CreatedEvent());
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(CreatedEvent());
 		}
 
 		await using var verify = await fixture.CreateShoppingDbContextAsync();
@@ -51,7 +51,7 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(
 				ItemAddedEvent(itemId, "Flour"));
 		}
 
@@ -75,12 +75,12 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(ItemAddedEvent(itemId, "Flour"));
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(ItemAddedEvent(itemId, "Flour"));
 		}
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(ItemAddedEvent(itemId, "Flour"));
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(ItemAddedEvent(itemId, "Flour"));
 		}
 
 		await using var verify = await fixture.CreateShoppingDbContextAsync();
@@ -98,7 +98,7 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(new ListItemCheckedModuleEvent(
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(new ListItemCheckedModuleEvent(
 				owner.Value, aggregateId, new ListItemChecked(ShoppingListItemIdentifier.From(itemId))));
 		}
 
@@ -116,7 +116,7 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(new AllItemsCheckedModuleEvent(
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(new AllItemsCheckedModuleEvent(
 				owner.Value, aggregateId, new AllItemsChecked()));
 		}
 
@@ -140,13 +140,13 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			var projection = new ShoppingListProjection(ctx);
+			var projection = new ShoppingListProjection(ctx, TimeProvider.System);
 			await projection.HandleAsync(new ShoppingListCreatedModuleEvent(owner.Value, aggregateId, inner));
 		}
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(new RecipeReferenceClearedModuleEvent(
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(new RecipeReferenceClearedModuleEvent(
 				owner.Value, aggregateId, new RecipeReferenceCleared()));
 		}
 
@@ -160,12 +160,12 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 	{
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(CreatedEvent());
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(CreatedEvent());
 		}
 
 		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
 		{
-			await new ShoppingListProjection(ctx).HandleAsync(CreatedEvent());
+			await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(CreatedEvent());
 		}
 
 		await using var verify = await fixture.CreateShoppingDbContextAsync();
@@ -190,14 +190,14 @@ public class ShoppingListProjectionTests(AspireFixture fixture) : IAsyncLifetime
 	private async Task SeedCreatedAsync()
 	{
 		await using var ctx = await fixture.CreateShoppingDbContextAsync();
-		await new ShoppingListProjection(ctx).HandleAsync(CreatedEvent());
+		await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(CreatedEvent());
 	}
 
 	private async Task<Guid> SeedItemAsync(string name)
 	{
 		var itemId = ShoppingListItemIdentifier.New();
 		await using var ctx = await fixture.CreateShoppingDbContextAsync();
-		await new ShoppingListProjection(ctx).HandleAsync(ItemAddedEvent(itemId, name));
+		await new ShoppingListProjection(ctx, TimeProvider.System).HandleAsync(ItemAddedEvent(itemId, name));
 		return itemId.Value;
 	}
 }

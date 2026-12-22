@@ -21,7 +21,7 @@ public class ConfirmMealToolTests
 				return true;
 			});
 
-		var tool = new ConfirmMealTool(confirmation);
+		var tool = new ConfirmMealTool(confirmation, TimeProvider.System);
 		var reply = await tool.ConfirmAsync("Wednesday", "Cooked", "Dinner", 2026, 19);
 
 		reply.Should().Contain("Wednesday");
@@ -40,7 +40,7 @@ public class ConfirmMealToolTests
 		confirmation.ConfirmAsync(Arg.Any<ConfirmMealRequest>(), Arg.Any<CancellationToken>())
 			.Returns(false);
 
-		var tool = new ConfirmMealTool(confirmation);
+		var tool = new ConfirmMealTool(confirmation, TimeProvider.System);
 		var reply = await tool.ConfirmAsync("Friday", "Skipped");
 
 		reply.Should().Contain("Couldn't update");
@@ -57,7 +57,7 @@ public class ConfirmMealToolTests
 				return true;
 			});
 
-		var tool = new ConfirmMealTool(confirmation);
+		var tool = new ConfirmMealTool(confirmation, TimeProvider.System);
 		await tool.ConfirmAsync("Monday", "Cooked", year: 0, weekNumber: 0);
 
 		captured.Should().NotBeNull();
