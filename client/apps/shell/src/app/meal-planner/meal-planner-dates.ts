@@ -4,15 +4,30 @@ export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'
 
 const JS_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
+export interface IsoWeek {
+  year: number;
+  week: number;
+}
+
 /**
- * ISO-ish week number for the given date — Jan-4 is week 1 of its year, which
- * lines up with the way the API server numbers weeks. Used by the meal-planner
- * to pick the "current" week on first load and to label past/future weeks.
+ * ISO 8601 week of a date, numbered like the API server does. The week belongs
+ * to the year its Thursday falls in, so around New Year the week's year can
+ * differ from the calendar year.
  */
-export function getCurrentWeek(now: Date = new Date()): number {
-  const jan4 = new Date(now.getFullYear(), 0, 4);
-  const daysDiff = Math.floor((now.getTime() - jan4.getTime()) / MS_PER_DAY);
-  return Math.ceil((daysDiff + jan4.getDay() + 1) / 7);
+export function isoWeekOf(date: Date = new Date()): IsoWeek {
+  // UTC, so that a daylight-saving switch does not make a day shorter than 24 hours.
+  const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const isoWeekday = thursday.getUTCDay() || 7;
+  thursday.setUTCDate(thursday.getUTCDate() + 4 - isoWeekday);
+
+  const year = thursday.getUTCFullYear();
+  const dayOfYear = (thursday.getTime() - Date.UTC(year, 0, 1)) / MS_PER_DAY;
+  return { year, week: Math.floor(dayOfYear / 7) + 1 };
+}
+
+/** 52 or 53. December 28 is always in the last week of its ISO year. */
+export function weeksInIsoYear(year: number): number {
+  return isoWeekOf(new Date(year, 11, 28)).week;
 }
 
 export function isToday(dayName: string, now: Date = new Date()): boolean {
