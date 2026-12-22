@@ -135,48 +135,30 @@ public sealed partial class LlmRecipeExtractionService(
 
 	private async Task<Result<ExtractedRecipeDto>> CallLlmAndParseAsync(LlmCall call, CancellationToken cancellationToken)
 	{
-		var (_, messages, source) = call;
+		var (client, messages, source) = call;
 		using var activity = ExtractionDiagnostics.ActivitySource.StartActivity("extract.llm_call");
 		activity?.SetTag("llm.source", source);
 
-		var firstResponse = await InvokeLlmAsync(call, activity, cancellationToken);
-		if (firstResponse is null) return ImportRecipeErrors.ExtractionFailed;
-
-		var parsed = ParseResponse(firstResponse, source, quiet: true);
-		if (parsed is not ApiError || IsNoRecipeFound(parsed)) return parsed;
-
-		// Parse failed. Ask the LLM to repair its previous response once.
-		LogParseRetry(source);
-		messages.Add(new ChatMessage(ChatRole.Assistant, firstResponse));
-		messages.Add(new ChatMessage(ChatRole.User, ExtractionPrompts.JsonRepair));
-
-		var secondResponse = await InvokeLlmAsync(call, activity, cancellationToken);
-		if (secondResponse is null) return ImportRecipeErrors.ExtractionFailed;
-
-		return ParseResponse(secondResponse, source, quiet: false);
-	}
-
-	private async Task<string?> InvokeLlmAsync(LlmCall call, Activity? activity, CancellationToken cancellationToken)
-	{
-		var (client, messages, source) = call;
-		try
+		var policy = new RepairPolicy<Result<ExtractedRecipeDto>>(
+			Parse: (reply, firstAttempt) => ParseResponse(reply, source, quiet: firstAttempt),
+			IsFinal: result => result is not ApiError || IsNoRecipeFound(result),
+			CallFailed: ImportRecipeErrors.ExtractionFailed,
+			OnCallFailed: ex =>
+			{
+				activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+				LogLlmCallFailed(source, ex.Message);
+			})
 		{
-			var result = await client.GetResponseAsync(messages, LlmJson.OptionsFor<RecipeExtractionResponse>(), cancellationToken);
-			var response = result.Text;
-			activity?.SetTag("llm.response_length", response.Length);
-			activity?.SetTag("llm.model", result.ModelId);
-			return response;
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-			LogLlmCallFailed(source, ex.Message);
-			return null;
-		}
+			OnRepair = () => LogParseRetry(source),
+			OnResponse = response =>
+			{
+				activity?.SetTag("llm.response_length", response.Text.Length);
+				activity?.SetTag("llm.model", response.ModelId);
+			},
+			RepairPrompt = ExtractionPrompts.JsonRepair,
+		};
+
+		return await client.GetWithRepairAsync<RecipeExtractionResponse, Result<ExtractedRecipeDto>>(messages, policy, cancellationToken);
 	}
 
 #pragma warning disable SA1204

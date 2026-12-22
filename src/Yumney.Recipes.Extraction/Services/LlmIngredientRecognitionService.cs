@@ -28,30 +28,19 @@ public sealed partial class LlmIngredientRecognitionService(
 			new(ChatRole.User, [new TextContent("Identify the food ingredients in this image:"), new DataContent(photo.Content, photo.ContentType)]),
 		];
 
-		string response;
-		try
-		{
-			var result = await chatClient.GetResponseAsync(
-				messages,
-				LlmJson.OptionsFor<RecognizedIngredientsResponseDto>(),
-				cancellationToken);
-			response = result.Text;
+		var result = await chatClient.TryGetStructuredResponseAsync<RecognizedIngredientsResponseDto>(
+			messages,
+			ex =>
+			{
+				activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+				LogLlmCallFailed(ex.Message);
+			},
+			cancellationToken);
+		if (result is null) return ImportRecipeErrors.ExtractionFailed;
 
-			activity?.SetTag("llm.response_length", response.Length);
-			activity?.SetTag("llm.model", result.ModelId);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-			LogLlmCallFailed(ex.Message);
-			return ImportRecipeErrors.ExtractionFailed;
-		}
-
-		return ParseResponse(response);
+		activity?.SetTag("llm.response_length", result.Text.Length);
+		activity?.SetTag("llm.model", result.ModelId);
+		return ParseResponse(result.Text);
 	}
 
 	private Result<RecognizedIngredientsResponseDto> ParseResponse(string response)

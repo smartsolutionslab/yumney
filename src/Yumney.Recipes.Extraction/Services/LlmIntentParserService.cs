@@ -32,26 +32,18 @@ public sealed partial class LlmIntentParserService(
 			new(ChatRole.User, userMessage),
 		];
 
-		string response;
-		try
-		{
-			var result = await chatClient.GetResponseAsync(messages, LlmJson.OptionsFor<IntentParseResult>(), cancellationToken);
-			response = result.Text;
-			activity?.SetTag("intent.response_length", response.Length);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-			LogParseFailed(ex.Message);
+		var result = await chatClient.TryGetStructuredResponseAsync<IntentParseResult>(
+			messages,
+			ex =>
+			{
+				activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+				LogParseFailed(ex.Message);
+			},
+			cancellationToken);
+		if (result is null) return new ApiError("intent.parse.failed", "Failed to parse intent. Please try again.", 502);
 
-			return new ApiError("intent.parse.failed", "Failed to parse intent. Please try again.", 502);
-		}
-
-		return ParseResponse(response);
+		activity?.SetTag("intent.response_length", result.Text.Length);
+		return ParseResponse(result.Text);
 	}
 
 	private static Result<ParsedIntentDto> FallbackIntent()
