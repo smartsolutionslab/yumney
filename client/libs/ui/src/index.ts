@@ -25,7 +25,7 @@ export { LoadingSpinnerComponent } from './lib/loading-spinner/loading-spinner.c
 export { AsyncStateComponent } from './lib/async-state/async-state.component';
 
 // Animation utilities
-export { springPress, staggerFadeIn, prefersReducedMotion } from './lib/animation/gsap-utils';
+export { springPress, staggerFadeIn, prefersReducedMotion } from './lib/animation/animations';
 
 // Dashboard components
 export { QuickActionsComponent, type QuickAction } from './lib/quick-actions/quick-actions.component';
