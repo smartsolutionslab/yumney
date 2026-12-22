@@ -16,7 +16,6 @@ public static partial class ShoppingEndpoints
 	{
 		group.MapPost("/{identifier:guid}/items/{itemId:guid}/category", ChangeItemCategoryAsync)
 			.WithName("ChangeItemCategory")
-			.WithTags("Shopping")
 			.WithValidation<Requests.ChangeItemCategory>()
 			.Produces(StatusCodes.Status204NoContent)
 			.ProducesValidationProblem()
