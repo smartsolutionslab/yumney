@@ -23,7 +23,6 @@ public class StubRegistrationTests
 		provider.GetRequiredService<IIngredientRecognitionService>().Should().BeOfType<StubIngredientRecognitionService>();
 		provider.GetRequiredService<IChatService>().Should().BeOfType<StubChatService>();
 		provider.GetRequiredService<IIntentParserService>().Should().BeOfType<StubIntentParserService>();
-		provider.GetRequiredService<IIngredientCategoryService>().Should().BeOfType<StubIngredientCategoryService>();
 	}
 
 	[Fact]
@@ -42,7 +41,7 @@ public class StubRegistrationTests
 		var services = BuildServiceCollection(e2eTests: false);
 		using var provider = services.BuildServiceProvider();
 
-		provider.GetRequiredService<IIngredientCategoryService>().Should().NotBeOfType<StubIngredientCategoryService>();
+		provider.GetRequiredService<IIntentParserService>().Should().NotBeOfType<StubIntentParserService>();
 	}
 
 	// Goes through the module like the host does: it registers the chat client

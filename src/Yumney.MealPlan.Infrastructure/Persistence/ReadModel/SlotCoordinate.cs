@@ -1,4 +1,5 @@
 using SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan;
+using SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.EventStore.Events;
 
 namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel;
 
@@ -18,4 +19,7 @@ internal sealed record SlotCoordinate(OwnerIdentifier Owner, WeekIdentifier Week
 	internal string DayName => Day.ToString();
 
 	internal string MealTypeName => MealType.ToString();
+
+	internal static SlotCoordinate For(MealPlanModuleEvent moduleEvent, DayOfWeek day, MealType mealType) =>
+		new(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), day, mealType);
 }
