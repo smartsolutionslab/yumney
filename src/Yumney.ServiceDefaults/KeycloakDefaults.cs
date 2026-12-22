@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 
-namespace SmartSolutionsLab.Yumney.Shared.Web;
+namespace SmartSolutionsLab.Yumney.ServiceDefaults;
 
 public static class KeycloakDefaults
 {

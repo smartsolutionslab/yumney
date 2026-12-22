@@ -19,7 +19,7 @@ public sealed partial class KeycloakAdminService
 
 		var url = $"/admin/realms/{options.Value.Realm}/users/{keycloakUserId.Value}";
 
-		var sent = await SendAuthenticatedAsync(
+		var sent = await SendAsync(
 			HttpMethod.Get, url, null, "get_email", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
 		if (sent is not HttpResponseMessage response)
 		{

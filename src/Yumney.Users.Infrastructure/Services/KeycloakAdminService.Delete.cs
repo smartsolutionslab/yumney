@@ -17,7 +17,7 @@ public sealed partial class KeycloakAdminService
 
 		var url = $"/admin/realms/{options.Value.Realm}/users/{keycloakUserId.Value}";
 
-		var sent = await SendAuthenticatedAsync(
+		var sent = await SendAsync(
 			HttpMethod.Delete, url, null, "delete_user", VerificationErrors.IdentityProviderUnavailable, cancellationToken);
 		if (sent is not HttpResponseMessage response)
 		{

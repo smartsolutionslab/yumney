@@ -53,7 +53,7 @@ Shopping is event-sourced, the rest are state-based — see
 ```
 src/
 ├── Yumney.AppHost/                  # Aspire orchestration: Postgres x4, Keycloak, Redis, RabbitMQ, LLM, all hosts
-├── Yumney.ServiceDefaults/          # Aspire host defaults (telemetry, health, resilience)
+├── Yumney.ServiceDefaults/          # Aspire host defaults (telemetry, health, resilience, Keycloak JWT)
 ├── Yumney.Gateway/                  # YARP reverse proxy: public entry point, CORS, routing to module hosts
 ├── Yumney.MigrationRunner/          # One-shot worker running EF migrations across all module DBs
 ├── Yumney.Mcp.Server/               # MCP server: discovers module capabilities, proxies tool calls to REST (OAuth via Keycloak)

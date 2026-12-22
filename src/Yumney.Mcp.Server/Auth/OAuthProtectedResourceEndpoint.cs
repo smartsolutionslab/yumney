@@ -1,3 +1,5 @@
+using SmartSolutionsLab.Yumney.ServiceDefaults;
+
 namespace SmartSolutionsLab.Yumney.Mcp.Server.Auth;
 
 /// <summary>
@@ -35,7 +37,7 @@ public static class OAuthProtectedResourceEndpoint
 		app.MapGet(discoveryPath, (HttpContext context, IConfiguration configuration) =>
 		{
 			var resourceUrl = configuredResourceUrl ?? InferResourceUrl(context.Request.Scheme, context.Request.Host.ToString());
-			var realmUrl = KeycloakAuthExtensions.ResolveRealmUrl(configuration);
+			var realmUrl = KeycloakDefaults.RealmUrl(configuration);
 			var document = BuildDocument(resourceUrl, realmUrl);
 
 			context.Response.Headers.CacheControl = $"public, max-age={cacheTtlSeconds}";
