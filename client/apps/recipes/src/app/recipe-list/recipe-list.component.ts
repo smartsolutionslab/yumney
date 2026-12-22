@@ -68,20 +68,10 @@ export class RecipeListComponent implements OnInit {
 
   constructor() {
     debouncedEffect(this.searchInput, UI.SEARCH_DEBOUNCE_MS, (value) => {
-      const trimmed = value.trim();
-      this.activeSearch.set(trimmed);
-      if (trimmed === '' || !this.chatSearch.isConversational(trimmed)) {
-        this.loader.setAiPowered(false);
-        this.resetAndReload();
-        return;
-      }
-
-      this.multiSelect.clearSelection();
-      this.loader.loadFromChat(trimmed, {
-        pageSize: this.pageSize(),
-        sortBy: this.sortBy(),
-        sortDirection: this.sortDirection(),
-      });
+      const search = value.trim();
+      if (search === this.activeSearch()) return;
+      this.activeSearch.set(search);
+      this.reload();
     });
   }
 
@@ -94,10 +84,11 @@ export class RecipeListComponent implements OnInit {
   availableTags = this.loader.availableTags;
   isAiPowered = this.loader.isAiPowered;
   isLoading = this.loader.isLoading;
+  isRefreshing = this.loader.isRefreshing;
   pageSize = signal(UI.DEFAULT_PAGE_SIZE);
   sortBy = signal<'Name' | 'Date' | 'Rating'>('Date');
   sortDirection = signal<'Ascending' | 'Descending'>('Descending');
-  serverError = computed(() => this.multiSelect.serverError() ?? this.loader.serverError());
+  serverError = computed(() => this.assignment.serverError() ?? this.multiSelect.serverError() ?? this.loader.serverError());
   searchQuery = signal('');
   activeSearch = signal('');
   filter = signal<RecipeFilterValue>({ ...EMPTY_FILTER });
@@ -128,7 +119,7 @@ export class RecipeListComponent implements OnInit {
   ngOnInit(): void {
     this.assignment.initFromRoute();
     this.multiSelect.initFromRoute();
-    this.loader.load(this.buildParams(), false);
+    this.loader.load(this.buildParams());
   }
 
   onSearchInput(event: Event): void {
@@ -139,9 +130,10 @@ export class RecipeListComponent implements OnInit {
 
   onSearchClear(): void {
     this.searchQuery.set('');
+    // Also drops a search that is still waiting for its debounce.
+    this.searchInput.set('');
     this.activeSearch.set('');
-    this.loader.setAiPowered(false);
-    this.resetAndReload();
+    this.reload();
   }
 
   onSortSelect(value: string): void {
@@ -149,12 +141,11 @@ export class RecipeListComponent implements OnInit {
     if (!option) return;
     this.sortBy.set(option.by);
     this.sortDirection.set(option.dir);
-    this.resetAndReload();
+    this.reload();
   }
 
   onLoadMore(): void {
-    this.currentPage.update((page) => page + 1);
-    this.loader.load(this.buildParams(), true);
+    this.loader.loadNextPage(this.buildParams());
   }
 
   toggleFilterPanel(): void {
@@ -167,20 +158,30 @@ export class RecipeListComponent implements OnInit {
 
   onFilterChange(value: RecipeFilterValue): void {
     this.filter.set(value);
-    this.resetAndReload();
+    this.reload();
   }
 
-  private resetAndReload(): void {
-    this.loader.reset();
+  private reload(): void {
     this.multiSelect.clearSelection();
-    this.loader.load(this.buildParams(), false);
+
+    // The assistant does not know the filters, so a filtered search is always a keyword search.
+    const search = this.activeSearch();
+    if (search !== '' && this.filterActiveCount() === 0 && this.chatSearch.isConversational(search)) {
+      this.loader.loadFromChat(search, {
+        pageSize: this.pageSize(),
+        sortBy: this.sortBy(),
+        sortDirection: this.sortDirection(),
+      });
+      return;
+    }
+
+    this.loader.load(this.buildParams());
   }
 
   private buildParams(): GetRecipesParams {
     const search = this.activeSearch();
     const filter = this.filter();
     return {
-      page: this.currentPage(),
       pageSize: this.pageSize(),
       sortBy: this.sortBy(),
       sortDirection: this.sortDirection(),

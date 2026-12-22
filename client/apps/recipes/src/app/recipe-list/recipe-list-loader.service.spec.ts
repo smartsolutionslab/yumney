@@ -59,23 +59,23 @@ describe('RecipeListLoaderService', () => {
 
   describe('load', () => {
     it('populates recipes + totalCount on success', () => {
-      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' }, false);
+      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
 
       expect(loader.recipes()).toEqual(mockItems);
       expect(loader.totalCount()).toBe(2);
     });
 
-    it('appends results when append=true', () => {
+    it('appends the next page', () => {
       loader.recipes.set(mockItems.slice(0, 1));
       recipeApi.getRecipes.mockReturnValue(of({ items: mockItems.slice(1), totalCount: 2 }));
 
-      loader.load({ page: 2, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' }, true);
+      loader.loadNextPage({ pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
 
       expect(loader.recipes()).toHaveLength(2);
     });
 
     it('collects unique tags sorted alphabetically', () => {
-      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' }, false);
+      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
 
       expect(loader.availableTags()).toEqual(['italian', 'pasta', 'vegetarian']);
     });
@@ -84,14 +84,54 @@ describe('RecipeListLoaderService', () => {
       const firstSubject = new Subject<{ items: RecipeListItem[]; totalCount: number }>();
       recipeApi.getRecipes.mockReturnValueOnce(firstSubject);
 
-      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' }, false);
-      // Second load runs synchronously via `of(...)`, bumping the requestId.
-      loader.load({ page: 2, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' }, false);
+      loader.load({ page: 1, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
+      // The second load answers synchronously and replaces the first.
+      loader.load({ page: 2, pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
 
       firstSubject.next({ items: [mockItems[0]], totalCount: 99 });
       firstSubject.complete();
 
+      expect(firstSubject.observed).toBe(false);
       expect(loader.totalCount()).toBe(2);
+    });
+
+    it('keeps the previous recipes on screen until the new ones arrive', () => {
+      loader.recipes.set(mockItems);
+      const response = new Subject<{ items: RecipeListItem[]; totalCount: number }>();
+      recipeApi.getRecipes.mockReturnValue(response);
+
+      loader.load({ pageSize: 20 });
+
+      expect(loader.recipes()).toEqual(mockItems);
+      expect(loader.isRefreshing()).toBe(true);
+
+      response.next({ items: mockItems.slice(0, 1), totalCount: 1 });
+
+      expect(loader.recipes()).toHaveLength(1);
+      expect(loader.isRefreshing()).toBe(false);
+    });
+
+    it('does not keep recipes that do not match when the search fails', () => {
+      loader.recipes.set(mockItems);
+      recipeApi.getRecipes.mockReturnValue(throwError(() => ({ status: 500 })));
+
+      loader.load({ pageSize: 20 });
+
+      expect(loader.recipes()).toEqual([]);
+      expect(loader.serverError()).not.toBeNull();
+    });
+  });
+
+  describe('loadNextPage', () => {
+    it('asks for the same page again when the request failed', () => {
+      loader.load({ pageSize: 20 });
+      recipeApi.getRecipes.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+
+      loader.loadNextPage({ pageSize: 20 });
+      loader.loadNextPage({ pageSize: 20 });
+
+      expect(recipeApi.getRecipes.mock.calls.map(([params]) => params.page)).toEqual([1, 2, 2]);
+      expect(loader.currentPage()).toBe(2);
     });
   });
 
@@ -118,20 +158,6 @@ describe('RecipeListLoaderService', () => {
       loader.loadFromChat('anything', { pageSize: 20, sortBy: 'Date', sortDirection: 'Descending' });
 
       expect(loader.serverError()).not.toBeNull();
-    });
-  });
-
-  describe('reset', () => {
-    it('clears recipes, totalCount, and resets currentPage to 1', () => {
-      loader.recipes.set(mockItems);
-      loader.totalCount.set(99);
-      loader.currentPage.set(3);
-
-      loader.reset();
-
-      expect(loader.recipes()).toEqual([]);
-      expect(loader.totalCount()).toBe(0);
-      expect(loader.currentPage()).toBe(1);
     });
   });
 });

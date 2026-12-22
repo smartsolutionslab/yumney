@@ -40,7 +40,7 @@
           data-testid="cookable-recipe-card"
         >
           @if (recipe.imageUrl) {
-            <img class="cookable-image" [src]="recipe.imageUrl" [alt]="recipe.title" />
+            <img class="cookable-image" [src]="recipe.imageUrl" [alt]="recipe.title" loading="lazy" />
           } @else {
             <div class="cookable-image-placeholder">
               <yn-icon name="utensils" [size]="32" />
@@ -88,7 +88,7 @@
     </div>
   }
 
-  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" (loadMore)="onLoadMore()"></div>
+  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" [items]="recipes()" (loadMore)="onLoadMore()"></div>
 
   @if (isLoading()) {
     <div class="skeleton-grid">
