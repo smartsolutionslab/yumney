@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { TranslocoModule } from '@jsverse/transloco';
 import {
   createAsyncState,
   debouncedEffect,
   ERROR_MAPS,
+  LanguageService,
   ThemeService,
   UI,
   UserPreferencesService,
@@ -27,7 +28,7 @@ export class ProfileSettingsComponent {
   private theme = inject(ThemeService);
   private voice = inject(VoiceService);
   private preferences = inject(UserPreferencesService);
-  private transloco = inject(TranslocoService);
+  private language = inject(LanguageService);
   private loadState = createAsyncState();
   private saveState = createAsyncState();
   private autosaveTick = signal(0);
@@ -92,9 +93,14 @@ export class ProfileSettingsComponent {
       this.theme.setTheme(this.themeChoice());
       this.voice.setMuted(!this.voiceEnabled());
       this.voice.setLanguage(this.preferredLanguage());
+    });
+
+    effect(() => {
+      // Wait for the profile: before it loads, preferredLanguage holds the
+      // form default, and switching to it would overwrite the stored choice.
       const lang = this.preferredLanguage();
-      if (this.transloco.getActiveLang() !== lang) {
-        this.transloco.setActiveLang(lang);
+      if (this.profile() !== null && this.language.activeLang !== lang) {
+        this.language.switchTo(lang);
       }
     });
 

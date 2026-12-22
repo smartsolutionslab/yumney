@@ -161,7 +161,9 @@ public static partial class ShoppingEndpoints
 			var command = new AddManualItemCommand(itemName, quantity, source);
 
 			var result = await handler.HandleAsync(command, cancellationToken);
-			return result.ToCreated(item => $"/shopping-lists/items/{item.LedgerIdentifier}");
+
+			// Ledger items have no route of their own; they are read through the merged list.
+			return result.ToCreated("/api/v1/shopping-lists/merged");
 		}
 
 		group.MapDelete("/items", RemoveItem)

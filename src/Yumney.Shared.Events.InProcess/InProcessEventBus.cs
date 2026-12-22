@@ -67,11 +67,12 @@ public sealed partial class InProcessEventBus(
 			if (handler is null) continue;
 
 			var handlerName = handler.GetType().Name;
-			using var activity = EventsDiagnostics.ActivitySource.StartActivity($"integration_event.{eventName}.{handlerName}");
+			using var activity = EventsDiagnostics.ActivitySource.StartActivity($"{eventCategory}_event.{eventName}.{handlerName}");
 			activity?.SetTag("event.name", eventName);
+			activity?.SetTag("event.category", eventCategory);
 			activity?.SetTag("handler.name", handlerName);
 
-			LogPublishingEvent(eventName, handlerName);
+			LogPublishingEvent(eventCategory, eventName, handlerName);
 			var start = Stopwatch.GetTimestamp();
 
 			try
@@ -81,7 +82,7 @@ public sealed partial class InProcessEventBus(
 				activity?.SetTag("event.result", "success");
 				activity?.SetStatus(ActivityStatusCode.Ok);
 				metrics.RecordCompletion(eventCategory, eventName, handlerName, succeeded: true);
-				LogHandlerCompleted(eventName, handlerName, elapsed);
+				LogHandlerCompleted(eventCategory, eventName, handlerName, elapsed);
 			}
 			catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException is OperationCanceledException && cancellationToken.IsCancellationRequested)
 			{
@@ -101,7 +102,7 @@ public sealed partial class InProcessEventBus(
 				// Bump the failure counter so the swallowed exception still has an
 				// SLO surface (yumney.events.handler.completed result=failure).
 				metrics.RecordCompletion(eventCategory, eventName, handlerName, succeeded: false);
-				LogHandlerFailed(tie.InnerException ?? tie, eventName, handlerName, elapsed);
+				LogHandlerFailed(tie.InnerException ?? tie, eventCategory, eventName, handlerName, elapsed);
 			}
 			catch (Exception ex)
 			{
@@ -113,17 +114,17 @@ public sealed partial class InProcessEventBus(
 				// Bump the failure counter so the swallowed exception still has an
 				// SLO surface (yumney.events.handler.completed result=failure).
 				metrics.RecordCompletion(eventCategory, eventName, handlerName, succeeded: false);
-				LogHandlerFailed(ex, eventName, handlerName, elapsed);
+				LogHandlerFailed(ex, eventCategory, eventName, handlerName, elapsed);
 			}
 		}
 	}
 
-	[LoggerMessage(Level = LogLevel.Debug, Message = "Publishing integration event {EventType} to {HandlerType}")]
-	private partial void LogPublishingEvent(string eventType, string handlerType);
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Publishing {EventCategory} event {EventType} to {HandlerType}")]
+	private partial void LogPublishingEvent(string eventCategory, string eventType, string handlerType);
 
-	[LoggerMessage(Level = LogLevel.Debug, Message = "Handled integration event {EventType} in {HandlerType} in {ElapsedMs:F1}ms")]
-	private partial void LogHandlerCompleted(string eventType, string handlerType, double elapsedMs);
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Handled {EventCategory} event {EventType} in {HandlerType} in {ElapsedMs:F1}ms")]
+	private partial void LogHandlerCompleted(string eventCategory, string eventType, string handlerType, double elapsedMs);
 
-	[LoggerMessage(Level = LogLevel.Error, Message = "Integration event handler {HandlerType} failed for {EventType} after {ElapsedMs:F1}ms")]
-	private partial void LogHandlerFailed(Exception ex, string eventType, string handlerType, double elapsedMs);
+	[LoggerMessage(Level = LogLevel.Error, Message = "{EventCategory} event handler {HandlerType} failed for {EventType} after {ElapsedMs:F1}ms")]
+	private partial void LogHandlerFailed(Exception ex, string eventCategory, string eventType, string handlerType, double elapsedMs);
 }
