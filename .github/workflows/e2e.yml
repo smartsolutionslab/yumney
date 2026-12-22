@@ -119,6 +119,12 @@ jobs:
         working-directory: client
         run: yarn build:all
 
+      - name: Smoke-test the frontend container
+        # The E2E suite runs against a Node static server, so this is the only
+        # check of docker/nginx.conf before it reaches staging.
+        working-directory: client
+        run: bash docker/smoke-test.sh
+
       - name: Start Aspire AppHost
         run: |
           aspire start --apphost src/Yumney.AppHost/Yumney.AppHost.csproj 2>&1 | tee /tmp/aspire.log

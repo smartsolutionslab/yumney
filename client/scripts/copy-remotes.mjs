@@ -20,6 +20,7 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writ
 import { execFileSync } from 'node:child_process';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compressAssets } from './compress-assets.mjs';
 import { exposedFiles, librariesMissingInShell, startupScripts } from './federation-output.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -115,3 +116,5 @@ if (existsSync(ngswCli) && existsSync(ngswConfig)) {
 } else {
   console.warn('⚠ Could not regenerate ngsw.json — CLI or config missing');
 }
+
+console.log(`✓ Compressed ${compressAssets(shellBrowser)} scripts and stylesheets`);
