@@ -38,41 +38,16 @@ public sealed partial class LlmWeekSuggestionService(IChatClient chatClient, ILo
 			new(ChatRole.User, WeekSuggestionPrompts.BuildUserMessage(week, catalog, recentHistory, dietary)),
 		];
 
-		var firstResponse = await InvokeAsync(messages, cancellationToken);
-		if (firstResponse is null) return SuggestWeekPlanErrors.SuggestionFailed;
-
-		var parsed = Parse(firstResponse, catalog, quiet: true);
-		if (parsed is not ApiError) return parsed;
-
-		LogParseRetry();
-		messages.Add(new ChatMessage(ChatRole.Assistant, firstResponse));
-		messages.Add(new ChatMessage(ChatRole.User, WeekSuggestionPrompts.JsonRepair));
-
-		var secondResponse = await InvokeAsync(messages, cancellationToken);
-		if (secondResponse is null) return SuggestWeekPlanErrors.SuggestionFailed;
-
-		return Parse(secondResponse, catalog, quiet: false);
-	}
-
-	private async Task<string?> InvokeAsync(List<ChatMessage> messages, CancellationToken cancellationToken)
-	{
-		try
+		var policy = new RepairPolicy<Result<IReadOnlyList<WeekSuggestionEntryDto>>>(
+			Parse: (reply, firstAttempt) => Parse(reply, catalog, quiet: firstAttempt),
+			IsFinal: result => result is not ApiError,
+			CallFailed: SuggestWeekPlanErrors.SuggestionFailed,
+			OnCallFailed: ex => LogLlmCallFailed(ex.Message))
 		{
-			var result = await chatClient.GetResponseAsync(
-				messages,
-				LlmJson.OptionsFor<SuggestionEnvelope>(),
-				cancellationToken);
-			return result.Text;
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			LogLlmCallFailed(ex.Message);
-			return null;
-		}
+			OnRepair = LogParseRetry,
+		};
+
+		return await chatClient.GetWithRepairAsync<SuggestionEnvelope, Result<IReadOnlyList<WeekSuggestionEntryDto>>>(messages, policy, cancellationToken);
 	}
 
 	private Result<IReadOnlyList<WeekSuggestionEntryDto>> Parse(string response, IReadOnlyList<RecipeCatalogEntry> catalog, bool quiet)
