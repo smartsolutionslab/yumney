@@ -129,29 +129,6 @@ public static class WolverineEventBusExtensions
 		return builder;
 	}
 
-	/// <summary>
-	/// Marker registration call to make the per-module outbox wiring explicit
-	/// at the composition root. Wolverine's <c>IDbContextOutbox&lt;TContext&gt;</c>
-	/// is registered automatically by <c>AddDbContextWithWolverineIntegration</c>
-	/// in <see cref="SmartSolutionsLab.Yumney.Shared.Persistence.NpgsqlDbContextRegistration"/>;
-	/// this method exists so module composition reads as
-	/// "<c>AddYumneyDefaults(...).AddWolverineOutboxFor&lt;ShoppingDbContext&gt;()</c>"
-	/// and lints catch missing registrations against the
-	/// <see cref="Wolverine.EntityFrameworkCore.IDbContextOutbox{T}"/> dependency.
-	/// </summary>
-	/// <typeparam name="TContext">The DbContext that owns the outbox tables.</typeparam>
-	/// <param name="builder">The host application builder.</param>
-	/// <returns>The host application builder for chaining.</returns>
-	public static WebApplicationBuilder AddWolverineOutboxFor<TContext>(this WebApplicationBuilder builder)
-		where TContext : DbContext
-	{
-		// No additional service registrations — AddDbContextWithWolverineIntegration<TContext>
-		// (called by the module's persistence wiring) registers IDbContextOutbox<TContext>.
-		// This call exists for documentation and to surface the link between
-		// "the module uses TContext" and "the module's events go through the outbox".
-		return builder;
-	}
-
 	private static void RegisterBusEventConsumers(WolverineOptions opts, Assembly assembly, Type openHandlerInterface, Type openConsumerType)
 	{
 		var eventTypes = assembly.GetTypes()

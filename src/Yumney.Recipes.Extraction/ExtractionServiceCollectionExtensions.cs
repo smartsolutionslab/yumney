@@ -22,7 +22,6 @@ public static class ExtractionServiceCollectionExtensions
 			services.AddSingleton<IIngredientRecognitionService, StubIngredientRecognitionService>();
 			services.AddSingleton<IChatService, StubChatService>();
 			services.AddSingleton<IIntentParserService, StubIntentParserService>();
-			services.AddSingleton<IIngredientCategoryService, StubIngredientCategoryService>();
 			return services;
 		}
 
@@ -34,7 +33,6 @@ public static class ExtractionServiceCollectionExtensions
 		services.AddScoped<IIngredientRecognitionService, LlmIngredientRecognitionService>();
 		services.AddScoped<IChatService, LlmChatService>();
 		services.AddScoped<IIntentParserService, LlmIntentParserService>();
-		services.AddScoped<IIngredientCategoryService, LlmIngredientCategoryService>();
 
 		services.AddScoped<ChatToolContext>();
 		services.AddScoped<IChatTool, SearchRecipesTool>();
