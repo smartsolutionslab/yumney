@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import type { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MealPlanApiService, type MealHistoryEntry } from '@yumney/shared/api-meal-plan';
-import { ERROR_MAPS, mapHttpError } from '@yumney/shared/models';
+import { ERROR_MAPS, resourceError } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -34,10 +33,7 @@ export class MealHistoryComponent {
 
   protected results = computed<MealHistoryEntry[]>(() => (this.search.hasValue() ? this.search.value().items : []));
   protected loading = this.search.isLoading;
-  protected error = computed(() => {
-    const error = this.search.error();
-    return error ? mapHttpError(error as HttpErrorResponse, ERROR_MAPS.mealPlanner.searchHistory) : null;
-  });
+  protected error = resourceError(this.search, ERROR_MAPS.mealPlanner.searchHistory);
   protected hasResults = computed(() => this.results().length > 0);
 
   protected onSelect(entry: MealHistoryEntry): void {
