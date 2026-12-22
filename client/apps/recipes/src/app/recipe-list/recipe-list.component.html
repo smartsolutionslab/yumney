@@ -103,7 +103,7 @@
   }
 
   @if (recipes().length > 0) {
-    <div class="recipe-grid" ynStaggerNewItems>
+    <div class="recipe-grid" ynStaggerNewItems [class.refreshing]="isRefreshing()" [attr.aria-busy]="isRefreshing()">
       @for (recipe of recipes(); track recipe.identifier) {
         <yn-recipe-card
           [recipe]="recipe"
@@ -141,9 +141,9 @@
     />
   }
 
-  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" (loadMore)="onLoadMore()"></div>
+  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" [items]="recipes()" (loadMore)="onLoadMore()"></div>
 
-  @if (isLoading()) {
+  @if (isLoading() && !isRefreshing()) {
     <div class="skeleton-grid">
       <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>

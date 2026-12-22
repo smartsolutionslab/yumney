@@ -182,6 +182,11 @@ yn-filter-panel {
 // ── Recipe grid ──
 .recipe-grid {
   @include card-grid.card-grid;
+  transition: opacity var(--yn-duration-fast) var(--yn-ease-glass);
+
+  &.refreshing {
+    opacity: 0.5;
+  }
 }
 
 yn-recipe-card {

@@ -1,6 +1,6 @@
 import { signal, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { mapHttpError, HttpErrorMap } from './http-error-utils';
 
@@ -20,13 +20,13 @@ export function createAsyncState(destroyRef?: DestroyRef): AsyncState {
     errorMap: HttpErrorMap,
     onSuccess: (result: T) => void,
     onError?: (error: string) => void,
-  ): void {
+  ): Subscription {
     isLoading.set(true);
     if (!onError) {
       serverError.set(null);
     }
 
-    source.pipe(takeUntilDestroyed(teardown)).subscribe({
+    return source.pipe(takeUntilDestroyed(teardown)).subscribe({
       next: (result) => {
         isLoading.set(false);
         onSuccess(result);
@@ -49,7 +49,17 @@ export function createAsyncState(destroyRef?: DestroyRef): AsyncState {
 export interface AsyncState {
   isLoading: ReturnType<typeof signal<boolean>>;
   serverError: ReturnType<typeof signal<string | null>>;
-  execute<T>(source: Observable<T>, errorMap: HttpErrorMap, onSuccess: (result: T) => void, onError?: (error: string) => void): void;
+  /**
+   * Runs the request and tracks it in the two signals. Unsubscribe from the
+   * returned subscription before starting a request that replaces this one;
+   * otherwise a late answer still arrives and ends the loading state too early.
+   */
+  execute<T>(
+    source: Observable<T>,
+    errorMap: HttpErrorMap,
+    onSuccess: (result: T) => void,
+    onError?: (error: string) => void,
+  ): Subscription;
 }
 
 /**

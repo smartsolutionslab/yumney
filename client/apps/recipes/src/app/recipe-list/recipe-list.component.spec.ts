@@ -432,7 +432,7 @@ describe('RecipeListComponent', () => {
     expect(loading).toBeNull();
   }));
 
-  it('should reset totalCount on sort change', fakeAsync(() => {
+  it('should keep the recipes visible while a sort change loads', fakeAsync(() => {
     setupTestBed(vi.fn().mockReturnValue(of(mockResponse)));
     fixture.detectChanges();
     tick();
@@ -441,8 +441,11 @@ describe('RecipeListComponent', () => {
     const subject = new Subject<RecipeListResponse>();
     recipeApiMock.getRecipes.mockReturnValue(subject);
     component.onSortSelect('name-asc');
+    fixture.detectChanges();
 
-    expect(component.totalCount()).toBe(0);
+    expect(component.isRefreshing()).toBe(true);
+    expect(fixture.nativeElement.querySelector('yn-recipe-card')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.skeleton-grid')).toBeNull();
 
     subject.next(mockResponse);
     subject.complete();
@@ -1034,5 +1037,21 @@ describe('RecipeListComponent', () => {
 
     component.isAiPowered.set(true);
     expect(component.hasMore()).toBe(false);
+  }));
+
+  it('should drop a pending search when the search is cleared before the debounce ends', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(mockResponse)));
+    fixture.detectChanges();
+    tick();
+
+    component.onSearchInput({ target: { value: 'pasta' } } as unknown as Event);
+    fixture.detectChanges();
+    tick(100);
+    component.onSearchClear();
+    fixture.detectChanges();
+    tick(1000);
+
+    expect(component.activeSearch()).toBe('');
+    expect(recipeApiMock.getRecipes).not.toHaveBeenCalledWith(expect.objectContaining({ search: 'pasta' }));
   }));
 });
