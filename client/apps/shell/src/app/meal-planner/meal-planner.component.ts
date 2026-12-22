@@ -1,8 +1,9 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, inject, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, effect, inject, signal, computed } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { MealPlanApiService, type WeeklyPlan, type MealSlot, type GenerateShoppingListResult } from '@yumney/shared/api-meal-plan';
-import { injectAsyncStates, ERROR_MAPS, UI } from '@yumney/shared/models';
+import { injectAsyncStates, ERROR_MAPS, resourceError, UI } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 import { MealSuggestionPanelComponent } from './meal-suggestion-panel/meal-suggestion-panel.component';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
@@ -23,18 +24,23 @@ export class MealPlannerComponent {
   private route = inject(ActivatedRoute);
   private host = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
-  private states = injectAsyncStates('load', 'generate', 'clearSlot', 'copy');
+  private states = injectAsyncStates('generate', 'clearSlot', 'copy');
 
   protected year = signal(new Date().getFullYear());
   protected weekNumber = signal(getCurrentWeek());
-  protected plan = signal<WeeklyPlan | null>(null);
-  protected loading = this.states.load.isLoading;
+
+  // Swiping through weeks cancels the request still in flight, so a slow answer
+  // for an earlier week never overwrites the one on screen.
+  private planResource = rxResource({
+    params: () => ({ year: this.year(), week: this.weekNumber() }),
+    stream: ({ params }) => this.api.getWeeklyPlan(params.year, params.week),
+  });
+  private loadError = resourceError(this.planResource, ERROR_MAPS.mealPlanner.load);
+
+  protected plan = computed<WeeklyPlan | null>(() => (this.planResource.hasValue() ? this.planResource.value() : null));
+  protected loading = this.planResource.isLoading;
   protected error = computed(
-    () =>
-      this.states.load.serverError() ??
-      this.states.generate.serverError() ??
-      this.states.clearSlot.serverError() ??
-      this.states.copy.serverError(),
+    () => this.loadError() ?? this.states.generate.serverError() ?? this.states.clearSlot.serverError() ?? this.states.copy.serverError(),
   );
   protected generatingList = this.states.generate.isLoading;
   protected copyingToCurrent = this.states.copy.isLoading;
@@ -71,7 +77,9 @@ export class MealPlannerComponent {
     if (Number.isInteger(weekParam) && weekParam > 0 && weekParam <= WEEKS_PER_YEAR) {
       this.weekNumber.set(weekParam);
     }
-    this.loadPlan();
+    effect(() => {
+      if (this.planResource.status() === 'resolved') queueMicrotask(() => this.scrollTodayIntoView());
+    });
     attachHorizontalSwipe(this.host.nativeElement, this.destroyRef, {
       onSwipeLeft: () => this.onNextWeek(),
       onSwipeRight: () => this.onPreviousWeek(),
@@ -93,7 +101,6 @@ export class MealPlannerComponent {
     } else {
       this.weekNumber.update((week) => week - 1);
     }
-    this.loadPlan();
   }
 
   protected onNextWeek(): void {
@@ -103,7 +110,6 @@ export class MealPlannerComponent {
     } else {
       this.weekNumber.update((week) => week + 1);
     }
-    this.loadPlan();
   }
 
   protected hasRecipeSlots = computed(() => this.plan()?.slots.some((slot) => slot.contentType === 'Recipe') ?? false);
@@ -111,7 +117,7 @@ export class MealPlannerComponent {
   protected canSuggest = computed(() => this.plan() !== null && !this.isPastWeek() && !this.hasRecipeSlots());
 
   protected onSuggestionAccepted(): void {
-    this.loadPlan();
+    this.planResource.reload();
   }
 
   protected onGenerateShoppingList(): void {
@@ -139,7 +145,7 @@ export class MealPlannerComponent {
   protected onClearSlot(day: string): void {
     if (this.isPastWeek()) return;
     this.states.clearSlot.execute(this.api.clearSlot(this.year(), this.weekNumber(), { day }), ERROR_MAPS.mealPlanner.clearSlot, (plan) =>
-      this.plan.set(plan),
+      this.planResource.set(plan),
     );
   }
 
@@ -153,16 +159,8 @@ export class MealPlannerComponent {
       () => {
         this.year.set(this.currentYear);
         this.weekNumber.set(this.currentWeekNumber);
-        this.loadPlan();
       },
     );
-  }
-
-  private loadPlan(): void {
-    this.states.load.execute(this.api.getWeeklyPlan(this.year(), this.weekNumber()), ERROR_MAPS.mealPlanner.load, (plan) => {
-      this.plan.set(plan);
-      queueMicrotask(() => this.scrollTodayIntoView());
-    });
   }
 
   private scrollTodayIntoView(): void {
@@ -172,7 +170,7 @@ export class MealPlannerComponent {
   }
 
   protected onRetry(): void {
-    this.loadPlan();
+    this.planResource.reload();
   }
 
   protected isToday(dayName: string): boolean {

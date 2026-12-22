@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
-import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
+import { createAsyncState, ERROR_MAPS, resourceError } from '@yumney/shared/models';
 import { ActivityTimelineComponent, AsyncStateComponent, type ActivityEntry } from '@yumney/ui';
 import { ActivityApiService, type ActivityTypeKey, type UserActivityItem } from '../api';
 
@@ -26,13 +27,22 @@ export class ActivityComponent {
   protected readonly filterOptions = FILTER_OPTIONS;
 
   private api = inject(ActivityApiService);
-  private state = createAsyncState();
+  private moreState = createAsyncState();
 
-  protected loading = this.state.isLoading;
-  protected error = this.state.serverError;
-  protected entries = signal<UserActivityItem[]>([]);
   protected activeFilter = signal<ActivityTypeKey | 'all'>('all');
-  protected nextCursor = signal<string | null>(null);
+
+  // Changing the filter cancels the request still in flight, so a slow answer
+  // for the previous filter never overwrites the current list.
+  private firstPage = rxResource({
+    params: () => ({ type: this.activeFilter() }),
+    stream: ({ params }) => this.api.getActivity(activityQuery(params.type)),
+  });
+
+  protected entries = linkedSignal<UserActivityItem[]>(() => (this.firstPage.hasValue() ? this.firstPage.value().items : []));
+  protected nextCursor = linkedSignal<string | null>(() => (this.firstPage.hasValue() ? this.firstPage.value().nextCursor : null));
+  protected loading = computed(() => this.firstPage.isLoading() || this.moreState.isLoading());
+  private firstPageError = resourceError(this.firstPage, ERROR_MAPS.account.load);
+  protected error = computed(() => this.firstPageError() ?? this.moreState.serverError());
   protected hasMore = computed(() => this.nextCursor() !== null);
 
   protected timelineEntries = computed<ActivityEntry[]>(() =>
@@ -44,18 +54,13 @@ export class ActivityComponent {
     })),
   );
 
-  constructor() {
-    this.loadFirstPage();
-  }
-
   protected onFilterChange(value: ActivityTypeKey | 'all'): void {
     if (this.activeFilter() === value) return;
     this.activeFilter.set(value);
-    this.loadFirstPage();
   }
 
   protected onRetry(): void {
-    this.loadFirstPage();
+    this.firstPage.reload();
   }
 
   protected onLoadMore(): void {
@@ -63,21 +68,15 @@ export class ActivityComponent {
     if (cursor === null) return;
 
     const type = this.activeFilter();
-    const options = type === 'all' ? { limit: PAGE_SIZE, cursor } : { limit: PAGE_SIZE, type, cursor };
-
-    this.state.execute(this.api.getActivity(options), ERROR_MAPS.account.load, (page) => {
+    this.moreState.execute(this.api.getActivity({ ...activityQuery(type), cursor }), ERROR_MAPS.account.load, (page) => {
+      // A filter change while this page was loading has already replaced the list.
+      if (this.activeFilter() !== type) return;
       this.entries.update((current) => [...current, ...page.items]);
       this.nextCursor.set(page.nextCursor);
     });
   }
+}
 
-  private loadFirstPage(): void {
-    const type = this.activeFilter();
-    const options = type === 'all' ? { limit: PAGE_SIZE } : { limit: PAGE_SIZE, type };
-
-    this.state.execute(this.api.getActivity(options), ERROR_MAPS.account.load, (page) => {
-      this.entries.set(page.items);
-      this.nextCursor.set(page.nextCursor);
-    });
-  }
+function activityQuery(type: ActivityTypeKey | 'all'): { limit: number; type?: ActivityTypeKey } {
+  return type === 'all' ? { limit: PAGE_SIZE } : { limit: PAGE_SIZE, type };
 }

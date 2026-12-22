@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { MealPlanApiService, type MealAnalytics } from '@yumney/shared/api-meal-plan';
-import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
+import { ERROR_MAPS, resourceError } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 type ViewMode = 'month' | 'year';
@@ -21,15 +22,21 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 })
 export class MealAnalyticsComponent {
   private api = inject(MealPlanApiService);
-  private loadState = createAsyncState();
 
   protected viewMode = signal<ViewMode>('month');
   protected year = signal(new Date().getFullYear());
   protected month = signal(new Date().getMonth() + 1);
-  protected analytics = signal<MealAnalytics | null>(null);
 
-  protected loading = this.loadState.isLoading;
-  protected error = this.loadState.serverError;
+  // Switching the period cancels the request still in flight, so a slow answer
+  // for an earlier period never overwrites the one on screen.
+  private analyticsResource = rxResource({
+    params: () => ({ year: this.year(), month: this.viewMode() === 'month' ? this.month() : undefined }),
+    stream: ({ params }) => this.api.getMealAnalytics(params.year, params.month),
+  });
+
+  protected analytics = computed<MealAnalytics | null>(() => (this.analyticsResource.hasValue() ? this.analyticsResource.value() : null));
+  protected loading = this.analyticsResource.isLoading;
+  protected error = resourceError(this.analyticsResource, ERROR_MAPS.mealPlanner.analytics);
 
   protected months = MONTHS;
 
@@ -58,13 +65,8 @@ export class MealAnalyticsComponent {
   protected circumference = DONUT_CIRCUMFERENCE;
   protected donutRadius = DONUT_RADIUS;
 
-  constructor() {
-    this.loadAnalytics();
-  }
-
   protected onSetView(mode: ViewMode): void {
     this.viewMode.set(mode);
-    this.loadAnalytics();
   }
 
   protected onPreviousPeriod(): void {
@@ -76,7 +78,6 @@ export class MealAnalyticsComponent {
     } else {
       this.month.update((value) => value - 1);
     }
-    this.loadAnalytics();
   }
 
   protected onNextPeriod(): void {
@@ -88,17 +89,9 @@ export class MealAnalyticsComponent {
     } else {
       this.month.update((value) => value + 1);
     }
-    this.loadAnalytics();
   }
 
   protected onRetry(): void {
-    this.loadAnalytics();
-  }
-
-  private loadAnalytics(): void {
-    const month = this.viewMode() === 'month' ? this.month() : undefined;
-    this.loadState.execute(this.api.getMealAnalytics(this.year(), month), ERROR_MAPS.mealPlanner.analytics, (result) =>
-      this.analytics.set(result),
-    );
+    this.analyticsResource.reload();
   }
 }

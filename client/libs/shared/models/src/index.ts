@@ -21,6 +21,7 @@ export {
 export { mergeRecipeIngredients, type RecipeForMerge, type MergedIngredient } from './lib/merge-recipe-ingredients';
 export { UI } from './lib/ui-constants';
 export { createAsyncState, injectAsyncStates, type AsyncState } from './lib/async-state';
+export { resourceError } from './lib/resource-error';
 export { debouncedEffect } from './lib/debounced-effect';
 export { ensureFormValid } from './lib/form-helpers';
 export { optimisticSignalUpdate, type OptimisticMutation } from './lib/optimistic-update';

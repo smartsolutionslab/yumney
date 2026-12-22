@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MealPlanApiService, type MealAnalytics } from '@yumney/shared/api-meal-plan';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import { provideYumneyIcons } from '@yumney/ui';
@@ -70,6 +70,7 @@ describe('MealAnalyticsComponent', () => {
 
     fixture = TestBed.createComponent(MealAnalyticsComponent);
     fixture.detectChanges();
+    await fixture.whenStable();
   });
 
   it('loads analytics with month view on init', () => {
@@ -96,6 +97,7 @@ describe('MealAnalyticsComponent', () => {
   it('switches to year view and reloads without a month param', () => {
     apiMock.getMealAnalytics.mockClear();
     fixture.componentInstance['onSetView']('year');
+    TestBed.tick();
 
     expect(apiMock.getMealAnalytics).toHaveBeenCalledTimes(1);
     const [, month] = apiMock.getMealAnalytics.mock.calls[0];
@@ -107,6 +109,7 @@ describe('MealAnalyticsComponent', () => {
     apiMock.getMealAnalytics.mockClear();
 
     fixture.componentInstance['onNextPeriod']();
+    TestBed.tick();
 
     expect(fixture.componentInstance['month']()).toBe(4);
     expect(apiMock.getMealAnalytics).toHaveBeenCalled();
@@ -122,19 +125,36 @@ describe('MealAnalyticsComponent', () => {
     expect(fixture.componentInstance['year']()).toBe(2027);
   });
 
-  it('shows the empty hint when there are no cooked meals', () => {
+  it('shows the empty hint when there are no cooked meals', async () => {
     apiMock.getMealAnalytics.mockReturnValue(of(makeAnalytics({ totalCooked: 0, topRecipes: [], categoryDistribution: [] })));
     fixture.componentInstance['onRetry']();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="meal-analytics-empty"]')).toBeTruthy();
   });
 
-  it('surfaces errors from the API', () => {
+  it('surfaces errors from the API', async () => {
     apiMock.getMealAnalytics.mockReturnValue(throwError(() => new Error('boom')));
     fixture.componentInstance['onRetry']();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.error')).toBeTruthy();
+  });
+
+  it('keeps the newer period when the answer for an earlier one arrives late', async () => {
+    const earlier = new Subject<MealAnalytics>();
+    apiMock.getMealAnalytics.mockReturnValueOnce(earlier).mockReturnValueOnce(of(makeAnalytics({ totalCooked: 5 })));
+    fixture.componentInstance['onPreviousPeriod']();
+    TestBed.tick();
+    fixture.componentInstance['onNextPeriod']();
+    await fixture.whenStable();
+
+    earlier.next(makeAnalytics({ totalCooked: 99 }));
+    fixture.detectChanges();
+
+    expect(earlier.observed).toBe(false);
+    expect(fixture.componentInstance['analytics']()?.totalCooked).toBe(5);
   });
 });
