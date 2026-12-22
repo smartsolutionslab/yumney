@@ -7,12 +7,16 @@ import { Observable } from 'rxjs';
  * and rolls back the mutation on error. Triggers signal change detection by
  * shallow-cloning the value after both apply and rollback.
  */
+export interface OptimisticMutation<T> {
+  apply: () => void;
+  rollback: () => void;
+  request: (value: T) => Observable<unknown>;
+}
+
 export function optimisticSignalUpdate<T extends object>(
   state: WritableSignal<T | null>,
   destroyRef: DestroyRef,
-  apply: () => void,
-  rollback: () => void,
-  apiCall: (value: T) => Observable<unknown>,
+  { apply, rollback, request }: OptimisticMutation<T>,
 ): void {
   const value = state();
   if (!value) return;
@@ -20,7 +24,7 @@ export function optimisticSignalUpdate<T extends object>(
   apply();
   state.set({ ...value });
 
-  apiCall(value)
+  request(value)
     .pipe(takeUntilDestroyed(destroyRef))
     .subscribe({
       error: () => {

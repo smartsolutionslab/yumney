@@ -23,7 +23,7 @@ export { UI } from './lib/ui-constants';
 export { createAsyncState, injectAsyncStates, type AsyncState } from './lib/async-state';
 export { debouncedEffect } from './lib/debounced-effect';
 export { ensureFormValid } from './lib/form-helpers';
-export { optimisticSignalUpdate } from './lib/optimistic-update';
+export { optimisticSignalUpdate, type OptimisticMutation } from './lib/optimistic-update';
 export { toggleFavoriteOnItem, toggleFavoriteInList } from './lib/favorite-toggle';
 export { groupByCategory, type CategoryGroup } from './lib/group-by-category';
 export { TranslocoHttpLoader } from './lib/transloco-loader';
