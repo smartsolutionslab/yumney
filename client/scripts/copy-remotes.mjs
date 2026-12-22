@@ -16,10 +16,11 @@
  *         ├── remoteEntry.json
  *         └── ...
  */
-import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exposedFiles, librariesMissingInShell, startupScripts } from './federation-output.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -46,17 +47,8 @@ for (const remote of remotes) {
 // Fail the build when a remote shares a library the shell does not provide. The
 // remote would run on its own copy of it and of every library in the same scope,
 // so state in root services (toasts, language, auth) would no longer be shared.
-const sharedLibraries = (dir) =>
-  JSON.parse(readFileSync(join(dir, 'remoteEntry.json'), 'utf8')).shared.filter(({ singleton }) => singleton);
-
-const providedByShell = new Set(sharedLibraries(shellBrowser).map(({ packageName }) => packageName));
-const missing = remotes
-  .filter((remote) => existsSync(join(shellBrowser, remote, 'remoteEntry.json')))
-  .flatMap((remote) =>
-    sharedLibraries(join(shellBrowser, remote))
-      .filter(({ packageName }) => !providedByShell.has(packageName))
-      .map(({ packageName }) => `${remote} needs ${packageName}`),
-  );
+const copiedRemotes = remotes.filter((remote) => existsSync(join(shellBrowser, remote, 'remoteEntry.json')));
+const missing = librariesMissingInShell(shellBrowser, copiedRemotes);
 if (missing.length > 0) {
   console.error(`✗ The shell does not share every library its remotes need:\n  ${missing.join('\n  ')}`);
   console.error('  See sharedMappings in apps/shell/federation.config.js.');
@@ -75,6 +67,23 @@ if (existsSync(prodManifest) && existsSync(distManifest)) {
   console.warn('⚠ Could not replace federation manifest');
 }
 
+// Preload what the shell needs to start. The browser otherwise discovers these
+// files one import at a time, a round trip each, before Angular even starts
+// loading. es-module-shims loads modules with fetch(), hence as="fetch".
+const indexFile = join(shellBrowser, 'index.html');
+const startupData = [
+  'remoteEntry.json',
+  'assets/federation.manifest.json',
+  'assets/config/app-config.json',
+  ...copiedRemotes.map((remote) => `${remote}/remoteEntry.json`),
+];
+const preloads = [...startupData, ...(await startupScripts(shellBrowser))].map(
+  (file) => `<link rel="preload" as="fetch" crossorigin href="${file}" data-startup>`,
+);
+const indexHtml = readFileSync(indexFile, 'utf8').replace(/<link [^>]*data-startup>/g, '');
+writeFileSync(indexFile, indexHtml.replace('</head>', `${preloads.join('')}</head>`));
+console.log(`✓ Preloading ${preloads.length} startup files`);
+
 // Regenerate ngsw.json against the final on-disk bytes.
 //
 // Background (#423): nx build shell runs Angular's service-worker plugin
@@ -92,8 +101,16 @@ if (existsSync(ngswCli) && existsSync(ngswConfig)) {
   // ngsw-config CLI resolves its args relative to process.cwd, so pass
   // paths relative to the client root (where we run yarn from).
   const distRel = relative(root, shellBrowser);
-  const cfgRel = relative(root, ngswConfig);
-  execFileSync('node', [ngswCli, distRel, cfgRel, '/'], { stdio: 'inherit', cwd: root });
+  // Prefetch only what the remotes contribute; ngsw-config.json caches the rest
+  // of their output (shared library copies, standalone app) on first use.
+  const config = JSON.parse(readFileSync(ngswConfig, 'utf8'));
+  config.assetGroups[0].resources.files.push(
+    ...copiedRemotes.flatMap((remote) => exposedFiles(join(shellBrowser, remote)).map((file) => `/${remote}/${file}`)),
+  );
+  const resolvedConfig = join(distRoot, 'ngsw-config.resolved.json');
+  writeFileSync(resolvedConfig, JSON.stringify(config));
+  execFileSync('node', [ngswCli, distRel, relative(root, resolvedConfig), '/'], { stdio: 'inherit', cwd: root });
+  rmSync(resolvedConfig);
   console.log('✓ Regenerated ngsw.json against post-copy bytes');
 } else {
   console.warn('⚠ Could not regenerate ngsw.json — CLI or config missing');
