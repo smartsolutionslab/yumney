@@ -12,14 +12,20 @@
           "/manifest.webmanifest",
           "/*.css",
           "/*.js",
+          "/remoteEntry.json",
           "/recipes/remoteEntry.json",
-          "/recipes/*.js",
           "/shopping/remoteEntry.json",
-          "/shopping/*.js",
           "/account/remoteEntry.json",
-          "/account/*.js",
           "/assets/federation.manifest.json"
         ]
+      }
+    },
+    {
+      "name": "remote-libraries",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/recipes/*.js", "/shopping/*.js", "/account/*.js"]
       }
     },
     {
