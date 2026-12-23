@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
+import { shareReplay, tap } from 'rxjs';
 import {
   createAsyncState,
   debouncedEffect,
@@ -85,7 +86,7 @@ export class ProfileSettingsComponent {
   protected readonly cookingEfforts = ['quick-weekdays', 'balanced', 'elaborate-weekends'];
 
   constructor() {
-    debouncedEffect(this.autosaveTick, AUTOSAVE_DEBOUNCE_MS, () => this.persist());
+    debouncedEffect(this.autosaveTick, AUTOSAVE_DEBOUNCE_MS, () => this.persist(), { flushOnDestroy: true });
 
     effect(() => {
       // Push theme + voice settings into local services so the change is
@@ -151,9 +152,15 @@ export class ProfileSettingsComponent {
       cookingEffort: this.cookingEffort() || null,
     };
 
-    this.saveState.execute(this.api.updateProfile(request), ERROR_MAPS.account.save, (updated) => {
+    // Subscribed separately from the page, so leaving it does not cancel the save.
+    const save = this.api.updateProfile(request).pipe(
+      tap((updated) => this.preferences.applyProfile(updated)),
+      shareReplay(1),
+    );
+    save.subscribe({ error: () => undefined });
+
+    this.saveState.execute(save, ERROR_MAPS.account.save, (updated) => {
       this.profile.set(updated);
-      this.preferences.applyProfile(updated);
       this.saved.set(true);
       setTimeout(() => this.saved.set(false), UI.SAVED_INDICATOR_MS);
     });

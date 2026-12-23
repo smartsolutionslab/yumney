@@ -6,13 +6,14 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, Routes } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, Routes } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideTransloco, provideTranslocoScope } from '@jsverse/transloco';
 import { apiBaseInterceptor, authInterceptor, provideAuth } from '@yumney/shared/auth';
 import { TranslocoHttpLoader } from './transloco-loader';
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from './language-code';
 import { globalErrorInterceptor } from './global-error.interceptor';
+import { ParamRouteReuseStrategy } from './param-route-reuse-strategy';
 
 export interface MfeAppConfigOptions {
   /**
@@ -35,6 +36,7 @@ export function createMfeAppConfig(routes: Routes, options: MfeAppConfigOptions 
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
+    { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
     provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, authInterceptor, globalErrorInterceptor])),
     provideAuth(),
     provideTransloco({

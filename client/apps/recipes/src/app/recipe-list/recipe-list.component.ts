@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, inject, OnInit, DestroyRef, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
 import { RecipeApiService, GetRecipesParams } from '../api';
 import { debouncedEffect, ROUTES, UI, toggleFavoriteInList } from '@yumney/shared/models';
@@ -62,7 +62,6 @@ export class RecipeListComponent implements OnInit {
 
   private recipeApi = inject(RecipeApiService);
   private chatSearch = inject(RecipeChatSearchService);
-  private destroyRef = inject(DestroyRef);
   private loader = inject(RecipeListLoaderService);
   private searchInput = signal('');
 
@@ -153,7 +152,7 @@ export class RecipeListComponent implements OnInit {
   }
 
   onToggleFavorite(identifier: string): void {
-    toggleFavoriteInList(this.recipes, identifier, this.destroyRef, (id) => this.recipeApi.toggleFavorite(id));
+    toggleFavoriteInList(this.recipes, identifier, (id) => this.recipeApi.toggleFavorite(id));
   }
 
   onFilterChange(value: RecipeFilterValue): void {

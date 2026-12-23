@@ -218,4 +218,15 @@ describe('ProfileSettingsComponent', () => {
 
     expect(setTheme).not.toHaveBeenCalled();
   });
+
+  it('should save a change made right before leaving the page', () => {
+    fixture.componentInstance['displayName'].set('Updated');
+    fixture.componentInstance['onChange']();
+    fixture.detectChanges();
+
+    fixture.destroy();
+
+    expect(apiMock.updateProfile).toHaveBeenCalledTimes(1);
+    expect(apiMock.updateProfile.mock.calls[0][0].displayName).toBe('Updated');
+  });
 });

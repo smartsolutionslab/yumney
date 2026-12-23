@@ -23,6 +23,7 @@ export { UI } from './lib/ui-constants';
 export { createAsyncState, injectAsyncStates, type AsyncState } from './lib/async-state';
 export { resourceError } from './lib/resource-error';
 export { debouncedEffect } from './lib/debounced-effect';
+export { ParamRouteReuseStrategy } from './lib/param-route-reuse-strategy';
 export { ensureFormValid } from './lib/form-helpers';
 export { optimisticSignalUpdate, type OptimisticMutation } from './lib/optimistic-update';
 export { toggleFavoriteOnItem, toggleFavoriteInList } from './lib/favorite-toggle';

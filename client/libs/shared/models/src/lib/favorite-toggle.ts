@@ -1,5 +1,4 @@
-import { DestroyRef, WritableSignal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 interface Favoritable {
@@ -10,10 +9,12 @@ interface Favoritable {
 /**
  * Optimistic favorite toggle for a single-item signal (e.g. recipe detail).
  * Flips isFavorite immediately, reverts on error, updates from server on success.
+ *
+ * The request is not cancelled when the component goes away: the user has
+ * already seen the change, so it must reach the server.
  */
 export function toggleFavoriteOnItem<T extends Favoritable>(
   state: WritableSignal<T | null>,
-  destroyRef: DestroyRef,
   apiCall: (identifier: string) => Observable<{ isFavorite: boolean }>,
 ): void {
   const item = state();
@@ -22,32 +23,32 @@ export function toggleFavoriteOnItem<T extends Favoritable>(
   const original = item.isFavorite;
   state.set({ ...item, isFavorite: !original });
 
-  apiCall(item.identifier)
-    .pipe(takeUntilDestroyed(destroyRef))
-    .subscribe({
-      next: (result) => {
-        const current = state();
-        if (current?.identifier === item.identifier) {
-          state.set({ ...current, isFavorite: result.isFavorite });
-        }
-      },
-      error: () => {
-        const current = state();
-        if (current?.identifier === item.identifier) {
-          state.set({ ...current, isFavorite: original });
-        }
-      },
-    });
+  apiCall(item.identifier).subscribe({
+    next: (result) => {
+      const current = state();
+      if (current?.identifier === item.identifier) {
+        state.set({ ...current, isFavorite: result.isFavorite });
+      }
+    },
+    error: () => {
+      const current = state();
+      if (current?.identifier === item.identifier) {
+        state.set({ ...current, isFavorite: original });
+      }
+    },
+  });
 }
 
 /**
  * Optimistic favorite toggle for a list signal (e.g. recipe list).
  * Flips the item in the array immediately, reverts on error, updates from server on success.
+ *
+ * The request is not cancelled when the component goes away: the user has
+ * already seen the change, so it must reach the server.
  */
 export function toggleFavoriteInList<T extends Favoritable>(
   state: WritableSignal<T[]>,
   identifier: string,
-  destroyRef: DestroyRef,
   apiCall: (identifier: string) => Observable<{ isFavorite: boolean }>,
 ): void {
   const list = state();
@@ -63,26 +64,24 @@ export function toggleFavoriteInList<T extends Favoritable>(
     return next;
   });
 
-  apiCall(identifier)
-    .pipe(takeUntilDestroyed(destroyRef))
-    .subscribe({
-      next: (result) => {
-        state.update((items) => {
-          const index = items.findIndex((item) => item.identifier === identifier);
-          if (index === -1) return items;
-          const next = [...items];
-          next[index] = { ...next[index], isFavorite: result.isFavorite };
-          return next;
-        });
-      },
-      error: () => {
-        state.update((items) => {
-          const index = items.findIndex((item) => item.identifier === identifier);
-          if (index === -1) return items;
-          const next = [...items];
-          next[index] = { ...next[index], isFavorite: originalFavorite };
-          return next;
-        });
-      },
-    });
+  apiCall(identifier).subscribe({
+    next: (result) => {
+      state.update((items) => {
+        const index = items.findIndex((item) => item.identifier === identifier);
+        if (index === -1) return items;
+        const next = [...items];
+        next[index] = { ...next[index], isFavorite: result.isFavorite };
+        return next;
+      });
+    },
+    error: () => {
+      state.update((items) => {
+        const index = items.findIndex((item) => item.identifier === identifier);
+        if (index === -1) return items;
+        const next = [...items];
+        next[index] = { ...next[index], isFavorite: originalFavorite };
+        return next;
+      });
+    },
+  });
 }
