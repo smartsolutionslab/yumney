@@ -37,6 +37,10 @@ expect "$style" 'br' 200 '^content-encoding: br$' '^content-type: text/css' "$im
 expect '/recipes/remoteEntry.json' 'br' 200 '^cache-control: no-cache$'
 expect '/ngsw-worker.js' 'br' 200 '^cache-control: no-cache$' '^content-type: application/javascript'
 expect '/recipes/some-recipe' 'br' 200 '^content-type: text/html'
+# These pages share their name with a folder; nginx must not redirect to it.
+for page in / /recipes /recipes/ /shopping /account; do
+  expect "$page" 'br' 200 '^content-type: text/html' '^cache-control: no-cache$'
+done
 expect '/chunk-DOESNOTX.js' 'br' 404
 
 # The compressed copy must hold the same content as the original.
