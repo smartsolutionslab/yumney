@@ -1,8 +1,6 @@
-import { DestroyRef, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { of, Subject, throwError } from 'rxjs';
 import { toggleFavoriteInList, toggleFavoriteOnItem } from './favorite-toggle';
-
-const noopDestroyRef: DestroyRef = { destroyed: false, onDestroy: () => () => undefined };
 
 interface Item {
   identifier: string;
@@ -15,7 +13,7 @@ describe('toggleFavoriteOnItem', () => {
     const state = signal<Item | null>({ identifier: 'a', isFavorite: false });
     const api = vi.fn(() => of({ isFavorite: true }));
 
-    toggleFavoriteOnItem(state, noopDestroyRef, api);
+    toggleFavoriteOnItem(state, api);
 
     expect(state()?.isFavorite).toBe(true);
     expect(api).toHaveBeenCalledWith('a');
@@ -25,7 +23,7 @@ describe('toggleFavoriteOnItem', () => {
     const state = signal<Item | null>({ identifier: 'a', isFavorite: false });
     const api = vi.fn(() => of({ isFavorite: true }));
 
-    toggleFavoriteOnItem(state, noopDestroyRef, api);
+    toggleFavoriteOnItem(state, api);
 
     expect(state()?.isFavorite).toBe(true);
   });
@@ -34,7 +32,7 @@ describe('toggleFavoriteOnItem', () => {
     const state = signal<Item | null>({ identifier: 'a', isFavorite: true });
     const api = vi.fn(() => throwError(() => new Error('boom')));
 
-    toggleFavoriteOnItem(state, noopDestroyRef, api);
+    toggleFavoriteOnItem(state, api);
 
     expect(state()?.isFavorite).toBe(true);
   });
@@ -43,7 +41,7 @@ describe('toggleFavoriteOnItem', () => {
     const state = signal<Item | null>(null);
     const api = vi.fn(() => of({ isFavorite: true }));
 
-    toggleFavoriteOnItem(state, noopDestroyRef, api);
+    toggleFavoriteOnItem(state, api);
 
     expect(api).not.toHaveBeenCalled();
   });
@@ -51,7 +49,7 @@ describe('toggleFavoriteOnItem', () => {
   it('ignores the response if the item in the signal has been replaced', () => {
     const state = signal<Item | null>({ identifier: 'a', isFavorite: false });
     const pending = new Subject<{ isFavorite: boolean }>();
-    toggleFavoriteOnItem(state, noopDestroyRef, () => pending.asObservable());
+    toggleFavoriteOnItem(state, () => pending.asObservable());
 
     // User navigates to a different recipe before the response arrives.
     state.set({ identifier: 'b', isFavorite: false });
@@ -70,7 +68,7 @@ describe('toggleFavoriteInList', () => {
     ]);
     const api = vi.fn(() => of({ isFavorite: true }));
 
-    toggleFavoriteInList(state, 'a', noopDestroyRef, api);
+    toggleFavoriteInList(state, 'a', api);
 
     expect(state()[0].isFavorite).toBe(true);
     expect(state()[1].isFavorite).toBe(false);
@@ -80,7 +78,7 @@ describe('toggleFavoriteInList', () => {
     const state = signal<Item[]>([{ identifier: 'a', isFavorite: false }]);
     const api = vi.fn(() => of({ isFavorite: true }));
 
-    toggleFavoriteInList(state, 'missing', noopDestroyRef, api);
+    toggleFavoriteInList(state, 'missing', api);
 
     expect(api).not.toHaveBeenCalled();
     expect(state()[0].isFavorite).toBe(false);
@@ -90,7 +88,7 @@ describe('toggleFavoriteInList', () => {
     const state = signal<Item[]>([{ identifier: 'a', isFavorite: false }]);
     const api = vi.fn(() => throwError(() => new Error('boom')));
 
-    toggleFavoriteInList(state, 'a', noopDestroyRef, api);
+    toggleFavoriteInList(state, 'a', api);
 
     expect(state()[0].isFavorite).toBe(false);
   });
@@ -101,7 +99,7 @@ describe('toggleFavoriteInList', () => {
       { identifier: 'b', isFavorite: true, title: 'other' },
     ]);
 
-    toggleFavoriteInList(state, 'a', noopDestroyRef, () => throwError(() => new Error('x')));
+    toggleFavoriteInList(state, 'a', () => throwError(() => new Error('x')));
 
     expect(state()[1]).toEqual({ identifier: 'b', isFavorite: true, title: 'other' });
   });

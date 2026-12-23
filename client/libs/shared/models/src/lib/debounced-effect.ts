@@ -1,4 +1,4 @@
-import { Signal, effect } from '@angular/core';
+import { DestroyRef, Signal, effect, inject } from '@angular/core';
 
 /**
  * Runs `callback` after `ms` of quiet whenever `source` changes. Each new
@@ -7,17 +7,30 @@ import { Signal, effect } from '@angular/core';
  *
  * Must be called from an injection context — the underlying `effect` ties
  * its lifetime to the surrounding injector. Pending timeouts are cleared
- * on each re-run and on teardown.
+ * on each re-run and on teardown; with `flushOnDestroy` a value still waiting
+ * is delivered on teardown instead, for autosave.
  */
-export function debouncedEffect<T>(source: Signal<T>, ms: number, callback: (value: T) => void): void {
+export function debouncedEffect<T>(
+  source: Signal<T>,
+  ms: number,
+  callback: (value: T) => void,
+  options: { flushOnDestroy?: boolean } = {},
+): void {
   let firstRun = true;
+  let pending: (() => void) | null = null;
   effect((onCleanup) => {
     const value = source();
     if (firstRun) {
       firstRun = false;
       return;
     }
-    const timeoutId = setTimeout(() => callback(value), ms);
+    pending = () => {
+      pending = null;
+      callback(value);
+    };
+    const timeoutId = setTimeout(pending, ms);
     onCleanup(() => clearTimeout(timeoutId));
   });
+
+  if (options.flushOnDestroy) inject(DestroyRef).onDestroy(() => pending?.());
 }

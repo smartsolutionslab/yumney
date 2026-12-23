@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { RecipeApiService, RecipeDetail } from '../api';
 import { RecipeNotesAutosaveService } from './recipe-notes-autosave.service';
 
@@ -83,5 +83,56 @@ describe('RecipeNotesAutosaveService', () => {
 
     expect(updateRecipeNotes).toHaveBeenCalledTimes(1);
     expect(updateRecipeNotes).toHaveBeenCalledWith('r1', 'second');
+  }));
+
+  it('should save an edit still waiting when the user leaves the page', fakeAsync(() => {
+    const updateRecipeNotes = vi.fn().mockReturnValue(of(undefined));
+    const service = createService({ updateRecipeNotes });
+    service.attach(signal<RecipeDetail | null>(buildRecipe()));
+    TestBed.tick();
+
+    service.update('less salt');
+    TestBed.tick();
+    TestBed.resetTestingModule();
+
+    expect(updateRecipeNotes).toHaveBeenCalledWith('r1', 'less salt');
+  }));
+
+  it('should keep changes made to the recipe while the notes are being saved', fakeAsync(() => {
+    const response = new Subject<void>();
+    const service = createService({ updateRecipeNotes: vi.fn().mockReturnValue(response) });
+    const recipeRef = signal<RecipeDetail | null>(buildRecipe());
+    service.attach(recipeRef);
+    TestBed.tick();
+    service.update('less salt');
+    TestBed.tick();
+    tick(400);
+
+    recipeRef.update((recipe) => recipe && { ...recipe, isFavorite: true });
+    response.next();
+
+    expect(recipeRef()).toMatchObject({ notes: 'less salt', isFavorite: true });
+    tick(2000);
+  }));
+
+  it('should save the original text again when it was restored during a save', fakeAsync(() => {
+    const first = new Subject<void>();
+    const updateRecipeNotes = vi.fn().mockReturnValueOnce(first).mockReturnValue(of(undefined));
+    const service = createService({ updateRecipeNotes });
+    service.attach(signal<RecipeDetail | null>(buildRecipe({ notes: 'old' })));
+    TestBed.tick();
+    service.update('new');
+    TestBed.tick();
+    tick(400);
+    service.update('old');
+    TestBed.tick();
+    tick(400);
+
+    expect(updateRecipeNotes).toHaveBeenCalledTimes(1);
+    first.next();
+    first.complete();
+
+    expect(updateRecipeNotes).toHaveBeenLastCalledWith('r1', 'old');
+    tick(2000);
   }));
 });

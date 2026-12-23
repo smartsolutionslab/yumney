@@ -14,6 +14,16 @@ class HostComponent {
   }
 }
 
+@Component({ template: '' })
+class AutosaveComponent {
+  readonly source = signal('');
+  readonly saved: string[] = [];
+
+  constructor() {
+    debouncedEffect(this.source, 400, (value) => this.saved.push(value), { flushOnDestroy: true });
+  }
+}
+
 describe('debouncedEffect', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [HostComponent] });
@@ -76,5 +86,44 @@ describe('debouncedEffect', () => {
     tick(1000);
 
     expect(fixture.componentInstance.callbackInvocations).toEqual([]);
+  }));
+
+  it('should drop a waiting value when the component is destroyed', fakeAsync(() => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.componentInstance.source.set('hello');
+    TestBed.tick();
+
+    fixture.destroy();
+    tick(1000);
+
+    expect(fixture.componentInstance.callbackInvocations).toEqual([]);
+  }));
+
+  it('should deliver a waiting value exactly once when it flushes on destroy', fakeAsync(() => {
+    const fixture = TestBed.createComponent(AutosaveComponent);
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.componentInstance.source.set('hello');
+    TestBed.tick();
+
+    fixture.destroy();
+    tick(1000);
+
+    expect(fixture.componentInstance.saved).toEqual(['hello']);
+  }));
+
+  it('should not repeat a delivered value when it flushes on destroy', fakeAsync(() => {
+    const fixture = TestBed.createComponent(AutosaveComponent);
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.componentInstance.source.set('hello');
+    TestBed.tick();
+    tick(400);
+
+    fixture.destroy();
+
+    expect(fixture.componentInstance.saved).toEqual(['hello']);
   }));
 });

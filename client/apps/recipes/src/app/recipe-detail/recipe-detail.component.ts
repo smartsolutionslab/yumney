@@ -1,5 +1,5 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit, DestroyRef, signal, computed } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -48,7 +48,6 @@ export class RecipeDetailComponent implements OnInit {
   private activityApi = inject(ActivityApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
   private loadState = createAsyncState();
   private deleteState = createAsyncState();
   private notesAutosave = inject(RecipeNotesAutosaveService);
@@ -131,12 +130,9 @@ export class RecipeDetailComponent implements OnInit {
     if (!recipe) return;
     // Optimistic update so the star fill stays put while the network call runs.
     this.recipe.set({ ...recipe, rating });
-    this.recipeApi
-      .rateRecipe(recipe.identifier, rating)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.recipe.set(recipe),
-      });
+    this.recipeApi.rateRecipe(recipe.identifier, rating).subscribe({
+      error: () => this.recipe.update((current) => current && { ...current, rating: recipe.rating }),
+    });
   }
 
   onNotesInput(value: string): void {
@@ -180,7 +176,7 @@ export class RecipeDetailComponent implements OnInit {
   }
 
   onToggleFavorite(): void {
-    toggleFavoriteOnItem(this.recipe, this.destroyRef, (id) => this.recipeApi.toggleFavorite(id));
+    toggleFavoriteOnItem(this.recipe, (id) => this.recipeApi.toggleFavorite(id));
   }
 
   onUnitSystemChange(system: UnitSystem): void {

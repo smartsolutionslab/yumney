@@ -1,12 +1,10 @@
-import { DestroyRef, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { optimisticSignalUpdate } from './optimistic-update';
 
 interface TestState {
   count: number;
 }
-
-const noopDestroyRef: DestroyRef = { destroyed: false, onDestroy: () => () => undefined };
 
 describe('optimisticSignalUpdate', () => {
   it('applies the mutation immediately before the API call resolves', () => {
@@ -17,7 +15,7 @@ describe('optimisticSignalUpdate', () => {
     });
     const rollback = vi.fn();
 
-    optimisticSignalUpdate(state, noopDestroyRef, { apply, rollback, request: () => of(undefined) });
+    optimisticSignalUpdate(state, { apply, rollback, request: () => of(undefined) });
 
     expect(apply).toHaveBeenCalled();
     expect(state()?.count).toBe(2);
@@ -29,7 +27,7 @@ describe('optimisticSignalUpdate', () => {
     const rollback = vi.fn();
     const apiCall = vi.fn(() => of(undefined));
 
-    optimisticSignalUpdate(state, noopDestroyRef, { apply, rollback, request: apiCall });
+    optimisticSignalUpdate(state, { apply, rollback, request: apiCall });
 
     expect(apply).not.toHaveBeenCalled();
     expect(apiCall).not.toHaveBeenCalled();
@@ -45,7 +43,7 @@ describe('optimisticSignalUpdate', () => {
       value.count = 1;
     });
 
-    optimisticSignalUpdate(state, noopDestroyRef, { apply, rollback, request: () => throwError(() => new Error('boom')) });
+    optimisticSignalUpdate(state, { apply, rollback, request: () => throwError(() => new Error('boom')) });
 
     expect(rollback).toHaveBeenCalled();
     expect(state()?.count).toBe(1);
@@ -59,7 +57,7 @@ describe('optimisticSignalUpdate', () => {
     });
     const rollback = vi.fn();
 
-    optimisticSignalUpdate(state, noopDestroyRef, { apply, rollback, request: () => of(undefined) });
+    optimisticSignalUpdate(state, { apply, rollback, request: () => of(undefined) });
 
     expect(rollback).not.toHaveBeenCalled();
     expect(state()?.count).toBe(2);
