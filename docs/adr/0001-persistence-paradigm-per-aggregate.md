@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-04-20
-- Last revised: 2026-05-08
+- Last revised: 2026-12-23
 - Context: Architecture review US-000
 
 ## Context
@@ -62,6 +62,12 @@ event store database), keep the aggregates in separate folders under
 `Domain/`, with a short README in the module describing why each
 paradigm was chosen.
 
+**Reading event-sourced aggregates:** the projections are filled over the
+message bus and lag behind a write. Queries for one aggregate (a shopping
+list, the plan of a week) therefore load it from the event store, so users
+always see what they just saved. Overviews, search and analytics across
+aggregates use the read model.
+
 ## Consequences
 
 **Positive**
@@ -103,3 +109,5 @@ paradigm was chosen.
   accepted. Raised the revisit threshold from 30% to 50% because the
   current ratio (3 of ~7 aggregates) already brushes the original
   trigger without indicating a need to re-decide.
+- **2026-12-23** — Added how event-sourced aggregates are read, after a
+  newly created shopping list opened as "not found".

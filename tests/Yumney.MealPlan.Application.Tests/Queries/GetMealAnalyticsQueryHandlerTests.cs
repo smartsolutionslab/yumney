@@ -169,18 +169,6 @@ internal sealed class FakeAnalyticsReadModel : IMealPlanReadModelRepository
 		return Task.FromResult(filtered);
 	}
 
-	public Task<SmartSolutionsLab.Yumney.MealPlan.Application.DTOs.WeeklyPlanDto> GetByOwnerAndWeekAsync(
-		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.OwnerIdentifier owner,
-		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.WeekIdentifier week,
-		CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException();
-
-	public Task<SmartSolutionsLab.Yumney.MealPlan.Application.DTOs.WeeklyPlannedRecipesDto> GetPlannedRecipesAsync(
-		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.OwnerIdentifier owner,
-		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.WeekIdentifier week,
-		CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException();
-
 	public Task<SmartSolutionsLab.Yumney.Shared.Paging.PagedResult<SmartSolutionsLab.Yumney.MealPlan.Application.DTOs.MealHistoryEntryDto>> SearchCookedHistoryAsync(
 		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.OwnerIdentifier owner,
 		SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.SearchTerm? term,

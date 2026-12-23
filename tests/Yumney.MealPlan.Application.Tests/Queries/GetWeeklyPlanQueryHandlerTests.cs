@@ -8,12 +8,12 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Application.Tests.Queries;
 
 public class GetWeeklyPlanQueryHandlerTests
 {
-	private readonly FakeMealPlanReadModelRepository readModel = new();
+	private readonly FakeMealPlanEventStore eventStore = new();
 	private readonly GetWeeklyPlanQueryHandler handler;
 
 	public GetWeeklyPlanQueryHandlerTests()
 	{
-		handler = new GetWeeklyPlanQueryHandler(readModel, CreateCurrentUser());
+		handler = new GetWeeklyPlanQueryHandler(eventStore, CreateCurrentUser());
 	}
 
 	[Fact]
@@ -31,7 +31,7 @@ public class GetWeeklyPlanQueryHandlerTests
 	{
 		var plan = CreatePlan();
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe());
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 
 		var result = await handler.HandleAsync(new GetWeeklyPlanQuery(TestWeek));
 

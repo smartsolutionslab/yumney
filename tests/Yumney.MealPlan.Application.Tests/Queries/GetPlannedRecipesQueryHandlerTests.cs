@@ -9,12 +9,12 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Application.Tests.Queries;
 
 public class GetPlannedRecipesQueryHandlerTests
 {
-	private readonly FakeMealPlanReadModelRepository readModel = new();
+	private readonly FakeMealPlanEventStore eventStore = new();
 	private readonly GetPlannedRecipesQueryHandler handler;
 
 	public GetPlannedRecipesQueryHandlerTests()
 	{
-		handler = new GetPlannedRecipesQueryHandler(readModel, CreateCurrentUser());
+		handler = new GetPlannedRecipesQueryHandler(eventStore, CreateCurrentUser());
 	}
 
 	[Fact]
@@ -32,7 +32,7 @@ public class GetPlannedRecipesQueryHandlerTests
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe());
 		plan.SetFreetext(DayOfWeek.Tuesday, FreetextLabel.From("Eating out"));
 		plan.SetLeftover(DayOfWeek.Wednesday, DayOfWeek.Monday, MealType.Dinner, SlotRecipeTitle.From("Pasta"));
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
@@ -47,7 +47,7 @@ public class GetPlannedRecipesQueryHandlerTests
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe(), servings: SlotServings.From(4));
 		plan.AssignRecipe(DayOfWeek.Wednesday, Recipe("Steak"), servings: SlotServings.From(6));
 		plan.AssignRecipe(DayOfWeek.Friday, Recipe("Fish"), servings: SlotServings.From(2));
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
@@ -59,7 +59,7 @@ public class GetPlannedRecipesQueryHandlerTests
 	{
 		var plan = CreatePlan();
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe(), servings: SlotServings.From(8));
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
@@ -70,7 +70,7 @@ public class GetPlannedRecipesQueryHandlerTests
 	public async Task HandleAsync_EmptySlots_Excluded()
 	{
 		var plan = CreatePlan();
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 
 		var result = await handler.HandleAsync(new GetPlannedRecipesQuery(TestWeek));
 
