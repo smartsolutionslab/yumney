@@ -141,7 +141,13 @@
     />
   }
 
-  <div ynInfiniteScroll class="scroll-sentinel" [enabled]="hasMore() && !isLoading()" [items]="recipes()" (loadMore)="onLoadMore()"></div>
+  <div
+    ynInfiniteScroll
+    class="scroll-sentinel"
+    [enabled]="hasMore() && !isLoading() && !isUpdating()"
+    [items]="recipes()"
+    (loadMore)="onLoadMore()"
+  ></div>
 
   @if (isLoading() && !isRefreshing()) {
     <div class="skeleton-grid">

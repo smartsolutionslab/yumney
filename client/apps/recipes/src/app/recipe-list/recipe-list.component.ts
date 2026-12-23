@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
 import { RecipeApiService, GetRecipesParams } from '../api';
 import { debouncedEffect, ROUTES, UI, toggleFavoriteInList } from '@yumney/shared/models';
@@ -17,6 +17,7 @@ import {
 import { RecipeCardComponent } from './recipe-card/recipe-card.component';
 import { SortMenuComponent, SortMenuOption } from './sort-menu/sort-menu.component';
 import { RecipeListLoaderService } from './recipe-list-loader.service';
+import { RecipeListMemoryService } from './recipe-list-memory.service';
 import { RecipeAssignmentService } from '../integrations/meal-plan/recipe-assignment.service';
 import { MultiRecipePreviewDialogComponent } from '../integrations/shopping/multi-recipe-preview-dialog/multi-recipe-preview-dialog.component';
 import { MultiRecipeShoppingListService } from '../integrations/shopping/multi-recipe-shopping-list.service';
@@ -48,7 +49,7 @@ interface SortOption extends SortMenuOption {
   styleUrl: './recipe-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RecipeListComponent implements OnInit {
+export class RecipeListComponent implements OnInit, OnDestroy {
   protected readonly ROUTES = ROUTES;
 
   private static readonly sortOptionList: readonly SortOption[] = [
@@ -63,6 +64,8 @@ export class RecipeListComponent implements OnInit {
   private recipeApi = inject(RecipeApiService);
   private chatSearch = inject(RecipeChatSearchService);
   private loader = inject(RecipeListLoaderService);
+  private memory = inject(RecipeListMemoryService);
+  private visit = this.memory.currentVisit();
   private searchInput = signal('');
 
   constructor() {
@@ -84,6 +87,7 @@ export class RecipeListComponent implements OnInit {
   isAiPowered = this.loader.isAiPowered;
   isLoading = this.loader.isLoading;
   isRefreshing = this.loader.isRefreshing;
+  isUpdating = this.loader.isUpdating;
   pageSize = signal(UI.DEFAULT_PAGE_SIZE);
   sortBy = signal<'Name' | 'Date' | 'Rating'>('Date');
   sortDirection = signal<'Ascending' | 'Descending'>('Descending');
@@ -118,7 +122,23 @@ export class RecipeListComponent implements OnInit {
   ngOnInit(): void {
     this.assignment.initFromRoute();
     this.multiSelect.initFromRoute();
-    this.loader.load(this.buildParams());
+    if (!this.restoreList()) this.loader.load(this.buildParams());
+  }
+
+  ngOnDestroy(): void {
+    // A list that failed or never finished loading is better loaded anew.
+    const complete = !this.isLoading() && this.loader.serverError() === null;
+    this.memory.remember(complete ? this.visit : null, {
+      recipes: this.recipes(),
+      totalCount: this.totalCount(),
+      currentPage: this.currentPage(),
+      availableTags: this.availableTags(),
+      isAiPowered: this.isAiPowered(),
+      search: this.activeSearch(),
+      sortBy: this.sortBy(),
+      sortDirection: this.sortDirection(),
+      filter: this.filter(),
+    });
   }
 
   onSearchInput(event: Event): void {
@@ -152,12 +172,29 @@ export class RecipeListComponent implements OnInit {
   }
 
   onToggleFavorite(identifier: string): void {
+    this.loader.cancelRefresh();
     toggleFavoriteInList(this.recipes, identifier, (id) => this.recipeApi.toggleFavorite(id));
   }
 
   onFilterChange(value: RecipeFilterValue): void {
     this.filter.set(value);
     this.reload();
+  }
+
+  private restoreList(): boolean {
+    const list = this.memory.recall();
+    if (list === null) return false;
+
+    this.searchQuery.set(list.search);
+    this.searchInput.set(list.search);
+    this.activeSearch.set(list.search);
+    this.sortBy.set(list.sortBy);
+    this.sortDirection.set(list.sortDirection);
+    this.filter.set(list.filter);
+    this.loader.restore(list);
+    // The recipe may have been changed or deleted meanwhile. The assistant's answer is not asked for again.
+    if (!list.isAiPowered) this.loader.refresh(this.buildParams());
+    return true;
   }
 
   private reload(): void {

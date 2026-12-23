@@ -1,6 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
-import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, forkJoin, Observable, Subscription } from 'rxjs';
+import { createAsyncState, ERROR_MAPS, UI } from '@yumney/shared/models';
 import { GetRecipesParams, RecipeApiService, RecipeListItem } from '../api';
 import { RecipeChatSearchService } from '../integrations/chat/recipe-chat-search.service';
 
@@ -10,13 +11,29 @@ export interface ChatSearchOptions {
   sortDirection: 'Ascending' | 'Descending';
 }
 
+// The API's upper limit.
+const MAX_PAGE_SIZE = 100;
+
+export interface LoadedRecipes {
+  recipes: RecipeListItem[];
+  totalCount: number;
+  currentPage: number;
+  availableTags: string[];
+  isAiPowered: boolean;
+}
+
 @Injectable()
 export class RecipeListLoaderService {
   private recipeApi = inject(RecipeApiService);
   private chatSearch = inject(RecipeChatSearchService);
+  private destroyRef = inject(DestroyRef);
   private asyncState = createAsyncState();
   private currentRequest?: Subscription;
+  private refreshRequest?: Subscription;
   private isAppending = signal(false);
+
+  /** Pages restored from memory are being compared with the server. */
+  readonly isUpdating = signal(false);
 
   readonly recipes = signal<RecipeListItem[]>([]);
   readonly totalCount = signal(0);
@@ -43,6 +60,44 @@ export class RecipeListLoaderService {
     });
   }
 
+  /** Shows a list loaded earlier without asking the server. */
+  restore(list: LoadedRecipes): void {
+    this.recipes.set(list.recipes);
+    this.totalCount.set(list.totalCount);
+    this.currentPage.set(list.currentPage);
+    this.availableTags.set(list.availableTags);
+    this.isAiPowered.set(list.isAiPowered);
+  }
+
+  /** Brings the loaded pages up to date in the background. The list stays as it is if that fails. */
+  refresh(params: GetRecipesParams): void {
+    const wanted = this.currentPage() * (params.pageSize ?? UI.DEFAULT_PAGE_SIZE);
+    const pageSize = Math.min(wanted, MAX_PAGE_SIZE);
+    const requests = Array.from({ length: Math.ceil(wanted / pageSize) }, (_, index) =>
+      this.recipeApi.getRecipes({ ...params, page: index + 1, pageSize }),
+    );
+    this.isUpdating.set(true);
+    this.refreshRequest = forkJoin(requests)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isUpdating.set(false)),
+      )
+      .subscribe({
+        next: (responses) => {
+          const items = responses.flatMap((response) => response.items).slice(0, wanted);
+          this.recipes.set(items);
+          this.totalCount.set(responses[0].totalCount);
+          this.collectAvailableTags(items);
+        },
+        error: () => undefined,
+      });
+  }
+
+  /** Keeps a change the user just made from being overwritten by an older answer. */
+  cancelRefresh(): void {
+    this.refreshRequest?.unsubscribe();
+  }
+
   loadNextPage(params: GetRecipesParams): void {
     const page = this.currentPage() + 1;
     this.currentRequest?.unsubscribe();
@@ -57,6 +112,7 @@ export class RecipeListLoaderService {
 
   private replaceRecipes<T>(request: Observable<T>, onSuccess: (response: T) => void): void {
     this.currentRequest?.unsubscribe();
+    this.cancelRefresh();
     this.isAppending.set(false);
     this.serverError.set(null);
     this.currentRequest = this.asyncState.execute(request, ERROR_MAPS.recipes.list, onSuccess, (error) => {
