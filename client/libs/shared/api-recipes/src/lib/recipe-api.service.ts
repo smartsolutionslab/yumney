@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { shareReplay, tap } from 'rxjs/operators';
-import { AuthService } from '@yumney/shared/auth';
+import { fetchWithSession } from '@yumney/shared/auth';
 import { API_ENDPOINTS } from '@yumney/shared/api-common';
 import type { ImportRecipeRequest } from './import-recipe-request';
 import type { ImportRecipeResponse } from './import-recipe-response';
@@ -25,7 +25,6 @@ interface SseParserState {
 @Injectable({ providedIn: 'root' })
 export class RecipeApiService {
   private http = inject(HttpClient);
-  private auth = inject(AuthService);
   private recipeCache = new Map<string, Observable<RecipeDetail>>();
 
   importRecipe(request: ImportRecipeRequest): Observable<ImportRecipeResponse> {
@@ -70,12 +69,12 @@ export class RecipeApiService {
     abortController: AbortController,
     subscriber: import('rxjs').Subscriber<ImportStreamEvent>,
   ): Promise<void> {
-    const headers = this.buildSseHeaders();
+    const headers = { Accept: 'text/event-stream' };
     const { signal } = abortController;
 
     let response: Response;
     try {
-      response = await fetch(API_ENDPOINTS.recipes.importStream(url), { headers, signal });
+      response = await fetchWithSession(API_ENDPOINTS.recipes.importStream(url), { headers, signal });
     } catch {
       if (!signal.aborted) {
         // 502 = couldn't reach the upstream (network failure before we got
@@ -91,15 +90,6 @@ export class RecipeApiService {
     }
 
     await this.readSseBody(response.body, abortController, subscriber);
-  }
-
-  private buildSseHeaders(): Record<string, string> {
-    const headers: Record<string, string> = { Accept: 'text/event-stream' };
-    const token = this.auth.getAccessToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
   }
 
   private async readSseBody(

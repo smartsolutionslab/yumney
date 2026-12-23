@@ -31,5 +31,7 @@ The web app ran the OIDC code flow itself and kept the access, refresh and ID to
 - Scripts on the page can no longer read a token. They can still call the API while the page is open, so avoiding XSS remains as important as before.
 - Redis is now part of the login. If it loses its data, users have to sign in again; Keycloak usually does that without asking for the password.
 - All replicas need the same data protection keys. Container Apps provides them (`autoConfigureDataProtection`, set by Aspire).
+- The app stores the name of the last user, without any credentials, so it still opens offline.
+- If the session ends while the app is open, the next API call answers 401 and the app opens the login page.
 - Locally the app (`:4200`) and the gateway (`:5100`) have different origins. `Session:AppUrl` tells the gateway where the app is; the AppHost sets it in run mode only.
 - Not changed: how long Keycloak keeps a session. "Remember me" survives closing the browser, but not Keycloak's idle timeout.

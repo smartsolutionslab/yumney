@@ -9,6 +9,8 @@ gateway_url="$1"
 keycloak_url="$2"
 realm=src/Yumney.AppHost/Realms/yumney-realm.json
 
+# The app no longer reads these values: the gateway signs users in (ADR 0004).
+# They keep versions alive that a service worker cached before that change.
 cat > client/dist/apps/shell/browser/assets/config/app-config.json <<JSON
 {
   "keycloakUrl": "${keycloak_url}",

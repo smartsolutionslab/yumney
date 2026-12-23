@@ -28,7 +28,7 @@ public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<Gateway
 		(await response.Content.ReadAsStringAsync()).Should().Be(expectedHost);
 	}
 
-	// Keycloak has its own public address. The AppHost adds this route for local runs only.
+	// Keycloak has its own public address; browsers only visit it to sign in.
 	[Fact]
 	public async Task Get_KeycloakPath_IsNotProxiedToKeycloak()
 	{

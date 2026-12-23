@@ -9,7 +9,7 @@ import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angul
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
-import { apiBaseInterceptor, authInterceptor, provideAuth } from '@yumney/shared/auth';
+import { apiBaseInterceptor, sessionInterceptor, provideAuth } from '@yumney/shared/auth';
 import { provideYumneyIcons } from '@yumney/ui';
 import { appRoutes } from './app.routes';
 import {
@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
     provideYumneyIcons(),
-    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, authInterceptor, globalErrorInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, sessionInterceptor, globalErrorInterceptor])),
     provideAuth(),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -1,6 +1,6 @@
 export interface AuthUser {
   sub: string;
-  email: string;
-  preferredUsername: string;
+  email: string | null;
+  preferredUsername: string | null;
   roles: string[];
 }

@@ -1,10 +1,10 @@
 import { type Browser, type Page } from '@playwright/test';
 import { KeycloakLoginPage } from '../pages/keycloak-login.page';
 import { LoginPage } from '../pages/login.page';
+import { GATEWAY_URL, SESSION_HEADERS } from './session.helper';
 import { TIMEOUTS } from './timeouts';
 
 const STORAGE_STATE_PATH = 'src/.auth/user.json';
-const GATEWAY_URL = process.env['GATEWAY_URL'] ?? 'http://localhost:5100';
 
 /**
  * Test constants for E2E tests against the real system.
@@ -34,8 +34,8 @@ export async function openAuthenticatedPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ storageState: STORAGE_STATE_PATH });
   const page = await context.newPage();
   // Navigate to a tiny static asset on the :4200 origin so the page is
-  // on-origin (createTestRecipe reads access_token from localStorage and
-  // does relative fetches against the gateway). Avoids the 5–10s federation
+  // on-origin: the gateway answers createTestRecipe's fetches only for that
+  // origin. Avoids the 5–10s federation
   // cold-start that `page.goto('/')` triggers in dev mode — beforeAll hooks
   // were timing out at 60s when 30s+ was burned on Angular bootstrap before
   // a single API call could fire.
@@ -59,7 +59,7 @@ export async function loginViaKeycloak(
   const loginPage = new LoginPage(page);
   await loginPage.goto();
   await loginPage.signInButton.click();
-  await page.waitForURL('**/realms/yumney/protocol/openid-connect/**');
+  await page.waitForURL(KeycloakLoginPage.url);
   const keycloak = new KeycloakLoginPage(page);
   await keycloak.signIn(username, password);
   await page.waitForURL('**/dashboard', { timeout: TIMEOUTS.long });
@@ -67,8 +67,8 @@ export async function loginViaKeycloak(
 
 /**
  * Create a test recipe via the API (POST /api/v1/recipes) and return its
- * identifier. Runs inside the browser context so localStorage tokens are in
- * scope for the Authorization header. Targets the Gateway (:5100) directly,
+ * identifier. Runs inside the browser context so the session cookie is
+ * sent along. Targets the Gateway (:5100) directly,
  * not the dev server (:4200) — the dev server doesn't proxy /api/* so
  * relative fetches from there 404. ~1s vs ~15-25s for the UI-form
  * equivalent, and robust under parallel worker pressure.
@@ -84,13 +84,13 @@ export async function createTestRecipe(
   const tags = options?.tags ?? [];
 
   const identifier = await page.evaluate(
-    async ({ title, ingredient, step, servings, tags, gatewayUrl }) => {
-      const token = localStorage.getItem('access_token');
+    async ({ title, ingredient, step, servings, tags, gatewayUrl, sessionHeaders }) => {
       const res = await fetch(`${gatewayUrl}/api/v1/recipes`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...sessionHeaders,
         },
         body: JSON.stringify({
           title,
@@ -111,7 +111,7 @@ export async function createTestRecipe(
       const body = (await res.json()) as { identifier: string };
       return body.identifier;
     },
-    { title, ingredient, step, servings, tags, gatewayUrl: GATEWAY_URL },
+    { title, ingredient, step, servings, tags, gatewayUrl: GATEWAY_URL, sessionHeaders: SESSION_HEADERS },
   );
 
   return identifier;
@@ -134,13 +134,13 @@ export async function assignMealSlot(
   },
 ): Promise<void> {
   await page.evaluate(
-    async ({ assignOptions, gatewayUrl }) => {
-      const token = localStorage.getItem('access_token');
+    async ({ assignOptions, gatewayUrl, sessionHeaders }) => {
       const res = await fetch(`${gatewayUrl}/api/v1/meal-plans/${assignOptions.year}/w/${assignOptions.weekNumber}/slots`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...sessionHeaders,
         },
         body: JSON.stringify({
           day: assignOptions.day,
@@ -153,7 +153,7 @@ export async function assignMealSlot(
         throw new Error(`assignMealSlot failed: ${res.status} ${await res.text()}`);
       }
     },
-    { assignOptions: options, gatewayUrl: GATEWAY_URL },
+    { assignOptions: options, gatewayUrl: GATEWAY_URL, sessionHeaders: SESSION_HEADERS },
   );
 }
 
@@ -163,16 +163,16 @@ export async function assignMealSlot(
  */
 export async function deleteTestRecipe(page: Page, recipeIdentifier: string): Promise<void> {
   await page.evaluate(
-    async ({ id, gatewayUrl }) => {
-      const token = localStorage.getItem('access_token');
+    async ({ id, gatewayUrl, sessionHeaders }) => {
       const res = await fetch(`${gatewayUrl}/api/v1/recipes/${id}`, {
         method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+        headers: sessionHeaders,
       });
       if (!res.ok && res.status !== 404) {
         throw new Error(`deleteTestRecipe failed: ${res.status} ${await res.text()}`);
       }
     },
-    { id: recipeIdentifier, gatewayUrl: GATEWAY_URL },
+    { id: recipeIdentifier, gatewayUrl: GATEWAY_URL, sessionHeaders: SESSION_HEADERS },
   );
 }

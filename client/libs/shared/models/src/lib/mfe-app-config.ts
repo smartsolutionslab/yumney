@@ -9,7 +9,7 @@ import {
 import { provideRouter, RouteReuseStrategy, Routes } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideTransloco, provideTranslocoScope } from '@jsverse/transloco';
-import { apiBaseInterceptor, authInterceptor, provideAuth } from '@yumney/shared/auth';
+import { apiBaseInterceptor, sessionInterceptor, provideAuth } from '@yumney/shared/auth';
 import { TranslocoHttpLoader } from './transloco-loader';
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from './language-code';
 import { globalErrorInterceptor } from './global-error.interceptor';
@@ -37,7 +37,7 @@ export function createMfeAppConfig(routes: Routes, options: MfeAppConfigOptions 
     provideZonelessChangeDetection(),
     provideRouter(routes),
     { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
-    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, authInterceptor, globalErrorInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, sessionInterceptor, globalErrorInterceptor])),
     provideAuth(),
     provideTransloco({
       config: {

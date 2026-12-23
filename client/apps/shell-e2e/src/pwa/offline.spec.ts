@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { AppShellPage } from '../pages/app-shell.page';
-import { setupKeycloakMock, waitForServiceWorker, waitForServiceWorkerControl } from '../helpers/pwa.helper';
+import { mockSignedOut, waitForServiceWorker, waitForServiceWorkerControl } from '../helpers/pwa.helper';
 import { TIMEOUTS } from '../helpers/timeouts';
 
 test.describe('Offline Caching', () => {
   test.beforeEach(async ({ page }) => {
-    await setupKeycloakMock(page);
+    await mockSignedOut(page);
     // domcontentloaded is enough — the real readiness signals are the SW
     // helpers below. networkidle is a known anti-pattern under our Aspire
     // stack: OTLP/log streams keep the network busy and it can never fire.
