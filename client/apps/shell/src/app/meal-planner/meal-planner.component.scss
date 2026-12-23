@@ -135,7 +135,7 @@
 }
 
 .day-card {
-  @include glass.glass-surface(1);
+  @include glass.glass-item(1);
   border-radius: var(--yn-radius-card);
   padding: var(--yn-space-4);
   min-height: 140px;

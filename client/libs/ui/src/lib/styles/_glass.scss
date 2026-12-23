@@ -11,10 +11,7 @@
   will-change: transform;
 }
 
-/// Core glass surface mixin — parameterized by elevation level (0-3)
-@mixin glass-surface($level: 1) {
-  @include glass-base;
-
+@mixin glass-colors($level) {
   @if $level == 0 {
     background: var(--yn-glass-bg);
     border: 1px solid var(--yn-glass-border-subtle);
@@ -31,9 +28,26 @@
     background: var(--yn-glass-bg-strong);
     border: 1px solid var(--yn-glass-border);
     box-shadow: var(--yn-elevation-3);
+  }
+}
+
+/// Core glass surface mixin — parameterized by elevation level (0-3)
+@mixin glass-surface($level: 1) {
+  @include glass-base;
+  @include glass-colors($level);
+
+  @if $level == 3 {
     backdrop-filter: blur(var(--yn-glass-blur-strong));
     -webkit-backdrop-filter: blur(var(--yn-glass-blur-strong));
   }
+}
+
+/// Glass look for items that repeat in a list: no blur and no GPU layer.
+/// List items lie on the ambient background, a soft gradient that looks the
+/// same blurred, while each blurred layer costs GPU time on every scroll frame.
+@mixin glass-item($level: 1) {
+  @include glass-colors($level);
+  isolation: isolate; // keeps z-index inside the item, as the GPU layer did
 }
 
 /// Glass card — elevation 1, standard radius

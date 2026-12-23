@@ -23,7 +23,8 @@ h1 {
 }
 
 .list-card {
-  @include glass.glass-card;
+  @include glass.glass-item(1);
+  border-radius: var(--yn-radius-card);
   display: block;
   padding: var(--yn-card-padding-sm);
   text-decoration: none;
