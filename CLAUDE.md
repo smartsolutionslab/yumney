@@ -194,6 +194,8 @@ without `Version`. Frontend: Yarn only (see `client/CLAUDE.md`).
   implemented by `CurrentUserProvider` in Users.Infrastructure; the Users module syncs Keycloak claims into
   `AppUserProfile`.
 - HTTPS only + HSTS. CORS only for allowed origins, enforced at the Gateway, not the APIs.
+- Content-Security-Policy: `client/scripts/content-security-policy.mjs`, computed at build time and sent with the page.
+  Inline scripts run only by hash; a new external source must be added there.
 - Rate limiting: 10 imports/minute/user (the same policy also guards chat and intent parsing).
 - No token in localStorage (HttpOnly cookie); never disable Angular sanitization.
 - **Secrets never in code.** All credentials flow through Aspire `AddParameter(..., secret: true)`

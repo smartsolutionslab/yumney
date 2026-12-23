@@ -68,6 +68,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Browsers must not guess that a response is a script. The Content-Security-Policy
+// comes with the page itself, from the frontend image.
+app.Use((context, next) =>
+{
+	context.Response.Headers.XContentTypeOptions = "nosniff";
+	return next(context);
+});
 app.UseResponseCompression();
 app.UseCors();
 

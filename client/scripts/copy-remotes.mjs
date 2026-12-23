@@ -21,6 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compressAssets } from './compress-assets.mjs';
+import { contentSecurityPolicy } from './content-security-policy.mjs';
 import { exposedFiles, librariesMissingInShell, startupScripts } from './federation-output.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -84,6 +85,11 @@ const preloads = [...startupData, ...(await startupScripts(shellBrowser))].map(
 const indexHtml = readFileSync(indexFile, 'utf8').replace(/<link [^>]*data-startup>/g, '');
 writeFileSync(indexFile, indexHtml.replace('</head>', `${preloads.join('')}</head>`));
 console.log(`✓ Preloading ${preloads.length} startup files`);
+
+// nginx includes this file (docker/nginx.conf); it is not part of the public folder.
+const policy = contentSecurityPolicy(readFileSync(indexFile, 'utf8'));
+writeFileSync(join(distRoot, 'shell', 'content-security-policy.conf'), `add_header Content-Security-Policy "${policy}";\n`);
+console.log('✓ Wrote the Content-Security-Policy');
 
 // Regenerate ngsw.json against the final on-disk bytes.
 //
