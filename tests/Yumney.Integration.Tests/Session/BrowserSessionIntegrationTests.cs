@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Aspire.Hosting.Testing;
 using FluentAssertions;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
 using Xunit;
@@ -55,12 +56,47 @@ public sealed partial class BrowserSessionIntegrationTests(AspireFixture fixture
 		nextLogin.StatusCode.Should().Be(HttpStatusCode.OK, "Keycloak asks for the password again");
 	}
 
+	[Fact]
+	public async Task RememberedLogin_KeepsAnOfflineSessionUntilLogout()
+	{
+		var before = await fixture.CountOfflineSessionsAsync();
+
+		await SignInAsync(remember: true);
+
+		(await CallApiAsync()).Should().Be(HttpStatusCode.OK);
+		(await fixture.CountOfflineSessionsAsync()).Should().Be(before + 1);
+
+		var logout = await (await SendToGatewayAsync(HttpMethod.Post, "/session/logout")).Content.ReadFromJsonAsync<JsonElement>();
+		var keycloakAnswer = await browser.GetAsync(logout.GetProperty("logoutUrl").GetString());
+
+		keycloakAnswer.Headers.Location!.AbsolutePath.Should().Be("/session/signed-out");
+		(await fixture.CountOfflineSessionsAsync()).Should().Be(before);
+	}
+
+	// The gateway refreshes shortly before the access token expires, so the refresh token has to live longer.
+	[Fact]
+	public async Task RefreshToken_OutlivesTheAccessToken()
+	{
+		using var credentials = new FormUrlEncodedContent(new Dictionary<string, string>
+		{
+			["grant_type"] = "password",
+			["client_id"] = "yumney-web",
+			["username"] = "testuser",
+			["password"] = "Test1234",
+		});
+
+		var response = await fixture.App.CreateHttpClient("keycloak").PostAsync("/realms/yumney/protocol/openid-connect/token", credentials);
+
+		var tokens = await response.Content.ReadFromJsonAsync<JsonElement>();
+		tokens.GetProperty("refresh_expires_in").GetInt32().Should().BeGreaterThan(tokens.GetProperty("expires_in").GetInt32());
+	}
+
 	[GeneratedRegex("""<form[^>]*id="kc-form-login"[^>]*action="([^"]+)""")]
 	private static partial Regex LoginFormAction();
 
-	private async Task SignInAsync()
+	private async Task SignInAsync(bool remember = false)
 	{
-		var login = await SendToGatewayAsync(HttpMethod.Get, "/session/login?returnUrl=/recipes");
+		var login = await SendToGatewayAsync(HttpMethod.Get, $"/session/login?returnUrl=/recipes&remember={remember}");
 		login.StatusCode.Should().Be(HttpStatusCode.Redirect);
 
 		var keycloak = await OpenLoginPageAsync(login.Headers.Location!);

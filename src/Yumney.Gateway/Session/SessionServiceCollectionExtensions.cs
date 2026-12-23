@@ -8,7 +8,7 @@ namespace SmartSolutionsLab.Yumney.Gateway.Session;
 
 public static class SessionServiceCollectionExtensions
 {
-	/// <summary>How long an unused session is kept. Keycloak usually ends it earlier by refusing the refresh token.</summary>
+	/// <summary>How long an unused session is kept. Without "remember me" Keycloak ends it earlier by refusing the refresh token.</summary>
 	private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
 
 	/// <summary>Signs users in at Keycloak on the server and gives the browser an HttpOnly cookie (ADR 0004).</summary>
@@ -22,6 +22,7 @@ public static class SessionServiceCollectionExtensions
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddSingleton<ITicketStore, DistributedTicketStore>();
 		services.AddSingleton<SessionTokenRefresher>();
+		services.AddSingleton<SessionTokenRevoker>();
 		services.AddSingleton<SessionTokenTransform>();
 
 		services.AddAuthentication()

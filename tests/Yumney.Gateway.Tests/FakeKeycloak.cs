@@ -18,9 +18,14 @@ public sealed class FakeKeycloak : HttpMessageHandler
 		AuthorizationEndpoint = "https://keycloak.test/auth",
 		TokenEndpoint = "https://keycloak.test/token",
 		EndSessionEndpoint = "https://keycloak.test/logout",
+		RevocationEndpoint = "https://keycloak.test/revoke",
 	};
 
 	public HttpStatusCode RefreshStatus { get; set; } = HttpStatusCode.OK;
+
+	public HttpStatusCode RevocationStatus { get; set; } = HttpStatusCode.OK;
+
+	public List<Dictionary<string, string>> Revocations { get; } = [];
 
 	/// <summary>Gets or sets a task the next answers wait for.</summary>
 	public Task Delay { get; set; } = Task.CompletedTask;
@@ -34,6 +39,12 @@ public sealed class FakeKeycloak : HttpMessageHandler
 	{
 		var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken))
 			.ToDictionary(field => field.Key, field => field.Value.ToString());
+		if (request.RequestUri!.AbsolutePath == "/revoke")
+		{
+			Revocations.Add(form);
+			return new HttpResponseMessage(RevocationStatus);
+		}
+
 		lock (Requests) Requests.Add(form);
 
 		await Delay;

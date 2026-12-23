@@ -9,12 +9,17 @@ public sealed class SessionLoginEvents : OpenIdConnectEvents
 	/// <summary>Keycloak action to run during the login, such as choosing a new password.</summary>
 	public const string KeycloakAction = "kc_action";
 
+	/// <summary>Asks for a refresh token that outlives Keycloak's own session (30 days without use).</summary>
+	private const string OfflineAccess = "offline_access";
+
 	public override Task RedirectToIdentityProvider(RedirectContext context)
 	{
 		if (context.Properties.GetParameter<string>(KeycloakAction) is { } action)
 		{
 			context.ProtocolMessage.SetParameter(KeycloakAction, action);
 		}
+
+		if (context.Properties.IsPersistent) context.ProtocolMessage.Scope += $" {OfflineAccess}";
 
 		return Task.CompletedTask;
 	}

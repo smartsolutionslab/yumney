@@ -15,7 +15,7 @@ public static class SessionEndpoints
 	public static IEndpointRouteBuilder MapSessionEndpoints(this IEndpointRouteBuilder endpoints)
 	{
 		endpoints.MapGet("/session", (Delegate)GetSessionAsync);
-		endpoints.MapGet("/session/login", Login);
+		endpoints.MapGet("/session/login", LoginAsync);
 		endpoints.MapPost("/session/logout", LogoutAsync);
 		endpoints.MapGet(SignedOutPath, (HttpContext context) => Results.Redirect(AppLocation(context, "/")));
 		return endpoints;
@@ -38,8 +38,11 @@ public static class SessionEndpoints
 		return Results.Ok(new SessionResponse(session.Succeeded ? SessionUser.From(session.Principal) : null));
 	}
 
-	private static IResult Login(HttpContext context, string? returnUrl = null, bool remember = false, bool changePassword = false)
+	private static async Task<IResult> LoginAsync(HttpContext context, string? returnUrl = null, bool remember = false, bool changePassword = false)
 	{
+		// Changing the password starts a new session, which stays remembered if the current one is.
+		if (changePassword) remember |= (await context.AuthenticateAsync(SessionDefaults.CookieScheme)).Properties?.IsPersistent is true;
+
 		var properties = new AuthenticationProperties
 		{
 			RedirectUri = AppLocation(context, IsLocalPath(returnUrl) ? returnUrl! : "/"),
@@ -51,12 +54,16 @@ public static class SessionEndpoints
 	}
 
 	// Answers with the address that ends the Keycloak session too; the app opens it next.
-	private static async Task<IResult> LogoutAsync(HttpContext context, IOptionsMonitor<OpenIdConnectOptions> loginOptions)
+	private static async Task<IResult> LogoutAsync(
+		HttpContext context,
+		IOptionsMonitor<OpenIdConnectOptions> loginOptions,
+		SessionTokenRevoker revoker)
 	{
 		if (!context.Request.Headers.ContainsKey(SessionDefaults.RequestHeader)) return Results.BadRequest();
 
 		var session = await context.AuthenticateAsync(SessionDefaults.CookieScheme);
 		await context.SignOutAsync(SessionDefaults.CookieScheme);
+		await revoker.RevokeAsync(session.Properties);
 
 		var keycloak = await loginOptions.Get(SessionDefaults.LoginScheme).ConfigurationManager!.GetConfigurationAsync(context.RequestAborted);
 		var parameters = new Dictionary<string, string?>

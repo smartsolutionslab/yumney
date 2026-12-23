@@ -516,7 +516,17 @@ jobs:
             echo "::error::kc-admin-api client scope missing in realm yumney after 5 minutes"
             exit 1
           fi
-          clients="$KEYCLOAK_URL/admin/realms/yumney/clients"
+          realm="$KEYCLOAK_URL/admin/realms/yumney"
+          clients="$realm/clients"
+
+          # Session lifetimes (ADR 0004), taken from the realm file.
+          python3 -c '
+          import json
+          realm = json.load(open("src/Yumney.AppHost/Realms/yumney-realm.json"))
+          print(json.dumps({key: realm[key] for key in ("ssoSessionIdleTimeout", "offlineSessionIdleTimeout")}))
+          ' > /tmp/yumney-sessions.json
+          curl -sS --fail-with-body -X PUT "$realm" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-sessions.json -w "  session lifetimes PUT: HTTP %{http_code}\n"
 
           # yumney-web: keep the localhost entries, point everything else at this gateway.
           web=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-web")
@@ -537,13 +547,25 @@ jobs:
           curl -sS -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" --data @/tmp/yumney-web.json -w "  yumney-web PUT: HTTP %{http_code}\n"
 
+          # yumney-web: "remember me" asks for offline_access. Registered users
+          # may use it by default; those imported with the realm get it from
+          # the "user" role.
+          offline_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$realm/client-scopes" \
+            | python3 -c "import json,sys; print(next(scope['id'] for scope in json.load(sys.stdin) if scope['name']=='offline_access'))")
+          curl -sS --fail-with-body -X PUT "$clients/$web_id/optional-client-scopes/$offline_scope_id" -H "Authorization: Bearer $token" \
+            -w "  yumney-web offline_access scope PUT: HTTP %{http_code}\n"
+          curl -sS --fail-with-body -H "Authorization: Bearer $token" "$realm/roles/offline_access" \
+            | python3 -c "import json,sys; print(json.dumps([json.load(sys.stdin)]))" > /tmp/yumney-offline-role.json
+          curl -sS --fail-with-body -X POST "$realm/roles/user/composites" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-offline-role.json -w "  user role offline_access POST: HTTP %{http_code}\n"
+
           # yumney-api: the secret the Users API sends.
           api_id=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-api" \
             | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
           python3 -c "import json,os; print(json.dumps({'secret': os.environ['API_CLIENT_SECRET']}))" > /tmp/yumney-api.json
           curl -sS -X PUT "$clients/$api_id" -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" --data @/tmp/yumney-api.json -w "  yumney-api PUT: HTTP %{http_code}\n"
-          rm -f /tmp/yumney-web.json /tmp/yumney-api.json
+          rm -f /tmp/yumney-web.json /tmp/yumney-api.json /tmp/yumney-sessions.json /tmp/yumney-offline-role.json
 
           # yumney-api: since Keycloak 26.8.2 the Admin REST API rejects tokens
           # without the kc-admin-api client scope (401). Keycloak creates the

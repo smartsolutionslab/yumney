@@ -3,6 +3,8 @@
   "enabled": true,
   "sslRequired": "none",
   "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 7200,
+  "offlineSessionIdleTimeout": 2592000,
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -87,7 +89,8 @@
         "profile",
         "email",
         "roles"
-      ]
+      ],
+      "optionalClientScopes": ["offline_access"]
     }
   ],
   "components": {
@@ -119,7 +122,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["user"]
+      "realmRoles": ["user", "offline_access"]
     },
     {
       "username": "admin",
@@ -135,7 +138,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["user", "admin"]
+      "realmRoles": ["user", "admin", "offline_access"]
     },
     {
       "username": "service-account-yumney-api",
