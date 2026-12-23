@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
+import { from, switchMap } from 'rxjs';
 import { ImportRecipeResponse, RecipeApiService } from '@yumney/shared/api-recipes';
 import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
-import { CameraService, ERROR_MAPS, UI, createAsyncState, mapToSaveRecipeRequest } from '@yumney/shared/models';
+import { CameraService, ERROR_MAPS, UI, createAsyncState, mapToSaveRecipeRequest, shrinkPhoto } from '@yumney/shared/models';
 import {
   ButtonComponent,
   CameraCaptureComponent,
@@ -150,7 +151,7 @@ export class ImportPanelComponent implements OnDestroy {
     this.resetImportState();
 
     this.importState.execute(
-      this.recipeApi.importFromPhotos(photos),
+      from(Promise.all(photos.map(shrinkPhoto))).pipe(switchMap((shrunk) => this.recipeApi.importFromPhotos(shrunk))),
       ERROR_MAPS.dashboard.import,
       (response) => {
         this.extractedRecipe.set(response);

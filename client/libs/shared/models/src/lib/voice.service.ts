@@ -120,6 +120,9 @@ export class VoiceService {
           onCommand(command);
           return;
         }
+        // The microphone also hears what we read aloud. That must not reach the
+        // chat, where it could change data; spoken commands still work.
+        if (this.isSpeaking()) return;
         onTranscript(transcript);
       },
     });

@@ -461,4 +461,17 @@ describe('VoiceService.startListeningWithFallback (US-362)', () => {
 
     expect(service.isListening()).toBe(false);
   });
+
+  it('does not send its own voice to the chat but still obeys commands', () => {
+    const onCommand = vi.fn();
+    const onTranscript = vi.fn();
+    service.startListeningWithFallback(onCommand, onTranscript);
+    service.isSpeaking.set(true);
+
+    getRecognition().onresult?.({ results: [[{ transcript: 'add butter and stir' }]] });
+    getRecognition().onresult?.({ results: [[{ transcript: 'next step' }]] });
+
+    expect(onTranscript).not.toHaveBeenCalled();
+    expect(onCommand).toHaveBeenCalledWith({ type: 'next' });
+  });
 });

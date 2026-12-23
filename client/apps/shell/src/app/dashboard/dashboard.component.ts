@@ -66,6 +66,10 @@ export class DashboardComponent implements OnInit {
 
       if (!sharedText) return;
 
+      // Used once: with the parameters still in the URL, going back to the
+      // dashboard after saving would import the same recipe again.
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+
       const url = urlParam || this.extractUrl(textParam);
 
       if (url) {
