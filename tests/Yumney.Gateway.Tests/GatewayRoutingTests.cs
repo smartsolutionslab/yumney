@@ -51,6 +51,17 @@ public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<Gateway
 		response.Headers.Contains("Access-Control-Allow-Origin").Should().BeFalse();
 	}
 
+	[Theory]
+	[InlineData("/")]
+	[InlineData("/api/v1/recipes")]
+	[InlineData("/session")]
+	public async Task Get_AnyPath_ForbidsContentTypeSniffing(string path)
+	{
+		var response = await factory.CreateBrowser().GetAsync(path);
+
+		response.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+	}
+
 	[Fact]
 	public async Task Get_WithBearerToken_PassesItOn()
 	{

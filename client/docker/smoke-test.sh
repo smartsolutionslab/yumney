@@ -39,7 +39,7 @@ expect '/ngsw-worker.js' 'br' 200 '^cache-control: no-cache$' '^content-type: ap
 expect '/recipes/some-recipe' 'br' 200 '^content-type: text/html'
 # These pages share their name with a folder; nginx must not redirect to it.
 for page in / /recipes /recipes/ /shopping /account; do
-  expect "$page" 'br' 200 '^content-type: text/html' '^cache-control: no-cache$'
+  expect "$page" 'br' 200 '^content-type: text/html' '^cache-control: no-cache$' "^content-security-policy: default-src 'self'; script-src 'self' blob: 'sha256-"
 done
 expect '/chunk-DOESNOTX.js' 'br' 404
 
