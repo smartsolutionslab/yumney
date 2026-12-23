@@ -9,7 +9,7 @@ Claude.ai speaks MCP over HTTP/SSE natively. The OAuth handshake is built in —
 1. Open Claude.ai → **Settings** → **Connectors** → **Add custom connector**.
 2. **Name:** `Yumney` (or whatever you'd like to see in the tool picker).
 3. **URL:** `https://yumney-gateway.<env>.azurecontainerapps.io/mcp`
-   - Staging: `https://yumney-gateway.calmsky-ae1ea5be.canadacentral.azurecontainerapps.io/mcp`
+   - Staging: `https://yumney-gateway.salmoncliff-9472b6ef.northeurope.azurecontainerapps.io/mcp`
    - Production: TBD (Phase 4 rollout)
 4. Click **Connect**. Claude.ai will:
    - GET `/.well-known/oauth-protected-resource` to discover the Keycloak realm

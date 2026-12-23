@@ -34,13 +34,15 @@ describe('DocsMcpComponent', () => {
     http.verify();
   });
 
-  it('renders the MCP server URL in the hero', () => {
+  it('should point every setup path to the server the app runs on', () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').flush(emptyResponse());
 
     const html = fixture.nativeElement as HTMLElement;
-    expect(html.textContent).toContain('yumney-gateway');
-    expect(html.textContent).toContain('/mcp');
+    const mcpUrl = `${window.location.origin}/mcp`;
+    expect(html.querySelector('code')?.textContent).toBe(mcpUrl);
+    expect(html.querySelector('a[href^="https://claude.ai/"]')?.getAttribute('href')).toContain(encodeURIComponent(mcpUrl));
+    expect(html.textContent).toContain(`"${mcpUrl}"`);
   });
 
   it('filters discovered capabilities to the MCP surface', async () => {
