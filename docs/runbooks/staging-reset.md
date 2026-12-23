@@ -52,7 +52,7 @@ Nothing to do by hand. The Container Apps Environment gets a fresh random domain
 - `Resolve environment URLs` reads the gateway and Keycloak FQDNs from Azure. The repo vars `GATEWAY_URL` / `KEYCLOAK_URL` are only a fallback for a resource group that does not exist yet.
 - `Deploy to Azure` compares the URLs after `aspire deploy` with the ones it shipped. On a new environment they differ, so it rewrites the frontend `app-config.json` and the realm JSON and runs `aspire deploy` a second time.
 - Keycloak's `KC_DB_URL_HOST` comes from the Postgres Flexible Server's Bicep output; there is no `POSTGRES_HOST` var any more.
-- `Align Keycloak clients with this environment` sets the `yumney-web` redirect URIs to the gateway and the `yumney-api` secret to `secrets.YUMNEY_API_CLIENT_SECRET` on every deploy, then checks a `client_credentials` grant.
+- `Align Keycloak clients with this environment` sets the `yumney-web` redirect URIs to the gateway, turns off its password grant (only the test suites use it) and the `yumney-api` secret to `secrets.YUMNEY_API_CLIENT_SECRET` on every deploy, then checks a `client_credentials` grant.
 
 ## Step 4 — trigger the deploy
 

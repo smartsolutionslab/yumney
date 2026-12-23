@@ -529,6 +529,8 @@ jobs:
             -H "Content-Type: application/json" --data @/tmp/yumney-sessions.json -w "  session lifetimes PUT: HTTP %{http_code}\n"
 
           # yumney-web: keep the localhost entries, point everything else at this gateway.
+          # Users sign in on Keycloak's page only; trading a password for tokens
+          # directly is for the test suites, which run on the realm file itself.
           web=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-web")
           web_id=$(echo "$web" | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
           echo "$web" | GATEWAY_URL="$GATEWAY_URL" python3 -c '
@@ -536,6 +538,7 @@ jobs:
           client = json.load(sys.stdin)[0]
           target = os.environ["GATEWAY_URL"] + "/*"
           keep = lambda uris: [uri for uri in uris if "localhost" in uri]
+          client["directAccessGrantsEnabled"] = False
           client["redirectUris"] = keep(client.get("redirectUris", [])) + [target]
           attributes = client.setdefault("attributes", {})
           # Keycloak separates post-logout redirect URIs with "##"; older realms
@@ -544,7 +547,7 @@ jobs:
           attributes["post.logout.redirect.uris"] = "##".join(keep(logout) + [target])
           json.dump(client, sys.stdout)
           ' > /tmp/yumney-web.json
-          curl -sS -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
+          curl -sS --fail-with-body -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" --data @/tmp/yumney-web.json -w "  yumney-web PUT: HTTP %{http_code}\n"
 
           # yumney-web: "remember me" asks for offline_access. Registered users
@@ -587,7 +590,17 @@ jobs:
             echo "::error::yumney-api service account got HTTP $status from the Admin REST API"
             exit 1
           fi
-          echo "  ✓ yumney-web redirects point at $GATEWAY_URL, yumney-api secret matches and reaches the Admin API"
+
+          # Keycloak checks the grant type before the credentials, so no real account is needed.
+          grant_error=$(curl -sS -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
+            --data-urlencode grant_type=password --data-urlencode client_id=yumney-web \
+            --data-urlencode username=deploy-check --data-urlencode password=none \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('error',''))")
+          if [ "$grant_error" != "unauthorized_client" ]; then
+            echo "::error::yumney-web still accepts password sign-in without the login page (error: '$grant_error')"
+            exit 1
+          fi
+          echo "  ✓ yumney-web redirects point at $GATEWAY_URL and take no passwords, yumney-api secret matches and reaches the Admin API"
 
       - name: Run EF migrations
         # yumney-migrations is published as a Container Apps Job (manual
