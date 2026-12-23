@@ -84,14 +84,16 @@
     </div>
   }
 
-  @if (extractedRecipe()) {
-    <yn-recipe-preview
-      [recipe]="extractedRecipe()!"
-      [isSaving]="isSaving()"
-      [previewTitle]="isManualEntry() ? t('dashboard.create.previewTitle') : undefined"
-      (save)="onSaveRecipe($event)"
-      (discard)="onDiscardRecipe()"
-    />
+  @defer (when extractedRecipe(); prefetch when importSectionExpanded()) {
+    @if (extractedRecipe(); as recipe) {
+      <yn-recipe-preview
+        [recipe]="recipe"
+        [isSaving]="isSaving()"
+        [previewTitle]="isManualEntry() ? t('dashboard.create.previewTitle') : undefined"
+        (save)="onSaveRecipe($event)"
+        (discard)="onDiscardRecipe()"
+      />
+    }
   }
 
   @if (cameraActive()) {

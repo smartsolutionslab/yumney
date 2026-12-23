@@ -3,13 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { RecipeApiService, ImportRecipeResponse } from '../api';
 import { createAsyncState, mapToUpdateRecipeRequest, mapDetailToImportResponse, ERROR_MAPS, ROUTES } from '@yumney/shared/models';
-import {
-  BackLinkComponent,
-  ConfirmDialogComponent,
-  LoadingSpinnerComponent,
-  MessageBannerComponent,
-  RecipePreviewComponent,
-} from '@yumney/ui';
+import { BackLinkComponent, ConfirmDialogComponent, LoadingSpinnerComponent, MessageBannerComponent } from '@yumney/ui';
+import { RecipePreviewComponent } from '@yumney/ui/recipe-form';
 
 @Component({
   selector: 'yn-recipe-edit',

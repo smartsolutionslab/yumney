@@ -4,15 +4,9 @@ import { from, switchMap } from 'rxjs';
 import { ImportRecipeResponse, RecipeApiService } from '@yumney/shared/api-recipes';
 import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
 import { CameraService, ERROR_MAPS, UI, createAsyncState, mapToSaveRecipeRequest, shrinkPhoto } from '@yumney/shared/models';
-import {
-  ButtonComponent,
-  CameraCaptureComponent,
-  IngredientScannerComponent,
-  IngredientsToastComponent,
-  MessageBannerComponent,
-  RecipePreviewComponent,
-  IconComponent,
-} from '@yumney/ui';
+import { ButtonComponent, IngredientsToastComponent, MessageBannerComponent, IconComponent } from '@yumney/ui';
+import { CameraCaptureComponent, IngredientScannerComponent } from '@yumney/ui/capture';
+import { RecipePreviewComponent } from '@yumney/ui/recipe-form';
 import { UrlImportComponent } from '../url-import.component';
 
 /**
