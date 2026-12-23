@@ -36,6 +36,7 @@ export { createMfeAppConfig } from './lib/mfe-app-config';
 export { KNOWN_UNITS, UNIT_GROUPS, getGroupedUnits, type KnownUnit, type UnitGroup, type UnitGroupInfo } from './lib/known-units';
 export { ROUTES } from './lib/route-paths';
 export { ThemeService, type Theme, type ThemePreference } from './lib/theme.service';
+export { shrinkPhoto } from './lib/shrink-photo';
 export { CameraService, type FacingMode } from './lib/camera.service';
 export { IngredientRecognitionService } from './lib/ingredient-recognition.service';
 export { ChatStateService } from './lib/chat-state.service';

@@ -744,4 +744,12 @@ describe('DashboardComponent – Share Intent', () => {
 
     expect(component.shareToast()).toBeNull();
   }));
+
+  it('should take the shared link out of the URL so going back does not import it again', fakeAsync(() => {
+    const { fixture } = createComponentWithQueryParams({ url: 'https://example.com/recipe' });
+
+    runShareFlow(fixture);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
+  }));
 });
