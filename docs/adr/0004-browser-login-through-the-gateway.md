@@ -14,7 +14,7 @@ The web app ran the OIDC code flow itself and kept the access, refresh and ID to
 
 - **One gateway everywhere**: Azure runs `Yumney.Gateway`, like local runs, instead of the stock container.
 - **Login** is ASP.NET Core's OpenID Connect handler with code flow and PKCE. It uses the existing public client `yumney-web`, so there is no additional secret to manage.
-- **Session**: `DistributedTicketStore` keeps the encrypted tokens in Redis. The cookie `__Host-yumney-session` (HttpOnly, Secure, SameSite=Lax) refers to them. "Remember me" makes the cookie persistent.
+- **Session**: `DistributedTicketStore` keeps the encrypted tokens in Redis. The cookie `__Host-yumney-session` (HttpOnly, Secure, SameSite=Lax) refers to them. "Remember me" makes the cookie persistent and asks Keycloak for an offline token (`offline_access`), which is valid until it has not been used for 30 days. Logout revokes it.
 - **API calls**: `SessionTokenTransform` replaces the cookie with the bearer token the module hosts already validate, so the modules do not change. Requests that bring their own `Authorization` header (MCP clients, tests) pass through unchanged.
 - **CSRF**: the cookie only counts together with the header `X-Yumney-Session`. Another site cannot send it without a CORS preflight, which a published gateway never grants.
 - **Refresh** happens in the gateway one minute before the access token expires, once per session even when requests arrive together. If Keycloak refuses, the session ends. If Keycloak is unreachable, API calls answer 503 and the session stays.
@@ -34,4 +34,5 @@ The web app ran the OIDC code flow itself and kept the access, refresh and ID to
 - The app stores the name of the last user, without any credentials, so it still opens offline.
 - If the session ends while the app is open, the next API call answers 401 and the app opens the login page.
 - Locally the app (`:4200`) and the gateway (`:5100`) have different origins. `Session:AppUrl` tells the gateway where the app is; the AppHost sets it in run mode only.
-- Not changed: how long Keycloak keeps a session. "Remember me" survives closing the browser, but not Keycloak's idle timeout.
+- Without "remember me" a session ends after about two hours without use, and after 10 hours at the latest. The idle time (`ssoSessionIdleTimeout`) has to be longer than the access token is valid, because the gateway refreshes only shortly before that token expires.
+- "Remember me" needs the realm role `offline_access`. Registered users get it from the default roles; users in the realm file have to list it.

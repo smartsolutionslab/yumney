@@ -124,6 +124,19 @@ public sealed partial class AspireFixture
 		return (keycloakUserId, email, password);
 	}
 
+	/// <summary>Number of sessions at Keycloak that belong to a "remember me" login.</summary>
+	/// <returns>The number over all users of the web app.</returns>
+	public async Task<int> CountOfflineSessionsAsync()
+	{
+		var keycloak = App.CreateHttpClient("keycloak");
+		keycloak.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await GetMasterRealmAdminTokenAsync(keycloak));
+
+		const string clients = "/admin/realms/yumney/clients";
+		var webClient = (await keycloak.GetFromJsonAsync<JsonElement>($"{clients}?clientId=yumney-web"))[0].GetProperty("id").GetString();
+		var sessions = await keycloak.GetFromJsonAsync<JsonElement>($"{clients}/{webClient}/offline-session-count");
+		return sessions.GetProperty("count").GetInt32();
+	}
+
 	private static async Task<string> GetMasterRealmAdminTokenAsync(HttpClient keycloak)
 	{
 		var form = new FormUrlEncodedContent(new Dictionary<string, string>
