@@ -33,11 +33,21 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
+        "files": ["/assets/**", "!/assets/config/**", "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     }
   ],
   "dataGroups": [
+    {
+      "name": "config",
+      "urls": ["/assets/config/app-config.json"],
+      "cacheConfig": {
+        "maxSize": 1,
+        "maxAge": "30d",
+        "strategy": "freshness",
+        "timeout": "3s"
+      }
+    },
     {
       "name": "recipes-api",
       "urls": ["/api/v1/recipes", "/api/v1/recipes/*"],
