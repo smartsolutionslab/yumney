@@ -5740,7 +5740,6 @@ __metadata:
     "@vitest/coverage-v8": "npm:4.1.12"
     "@vitest/ui": "npm:4.1.12"
     angular-eslint: "npm:22.8.0"
-    angular-oauth2-oidc: "npm:^22.0.2"
     es-module-shims: "npm:^2.8.1"
     esbuild: "npm:^0.28.0"
     eslint: "npm:^10.6.5"
@@ -9149,18 +9148,6 @@ __metadata:
   version: 10.4.0
   resolution: "angular-html-parser@npm:10.4.0"
   checksum: 10c0/d3635eb97b7fc166c85d582b98e665939d883ff6f12c714d0ce9e394397e48cc68ae65a7718bca8985ab5229eafeba3d7dc93e0e41743e017a733bd7ec366149
-  languageName: node
-  linkType: hard
-
-"angular-oauth2-oidc@npm:^22.0.2":
-  version: 22.0.2
-  resolution: "angular-oauth2-oidc@npm:22.0.2"
-  dependencies:
-    tslib: "npm:^2.5.2"
-  peerDependencies:
-    "@angular/common": ">=22.0.0"
-    "@angular/core": ">=22.0.0"
-  checksum: 10c0/7d8707ce9bcbfa3cb9e53c179229fc3bacb6ff708d44b57b94ebbc98f1fb75b8d67be31f37e6a1fdb4187a6687253efe957964d99178f978f8a4db40dc35f4f0
   languageName: node
   linkType: hard
 
@@ -18026,7 +18013,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.9.1, tslib@npm:^2.0.0, tslib@npm:^2.0.1, tslib@npm:^2.0.3, tslib@npm:^2.1.0, tslib@npm:^2.2.0, tslib@npm:^2.3.0, tslib@npm:^2.4.0, tslib@npm:^2.5.2, tslib@npm:^2.8.0, tslib@npm:^2.8.1":
+"tslib@npm:2.9.1, tslib@npm:^2.0.0, tslib@npm:^2.0.1, tslib@npm:^2.0.3, tslib@npm:^2.1.0, tslib@npm:^2.2.0, tslib@npm:^2.3.0, tslib@npm:^2.4.0, tslib@npm:^2.8.0, tslib@npm:^2.8.1":
   version: 2.9.1
   resolution: "tslib@npm:2.9.1"
   checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c

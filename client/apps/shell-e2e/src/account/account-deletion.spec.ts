@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/auth.fixture';
+import { startOwnSession } from '../helpers/session.helper';
 import { TIMEOUTS } from '../helpers/timeouts';
 
 /**
@@ -37,7 +38,8 @@ test.describe('Danger Zone — account deletion (US-101)', () => {
     await expect(deleteButton).toBeEnabled();
   });
 
-  test('clicking delete calls the API and logs the user out', async ({ authenticatedPage }) => {
+  test('clicking delete calls the API and logs the user out', async ({ context, authenticatedPage }) => {
+    await startOwnSession(context);
     let deleteCalled = false;
     await authenticatedPage.context().route('**/api/v1/users/me', (route) => {
       if (route.request().method() === 'DELETE') {

@@ -16,7 +16,7 @@ test.describe('PWA Installation', () => {
   });
 
   test('should link manifest in index.html', async ({ page }) => {
-    await page.route('**/realms/**', (route) => route.abort());
+    await page.route('**/session', (route) => route.abort());
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     const shell = new AppShellPage(page);
@@ -24,7 +24,7 @@ test.describe('PWA Installation', () => {
   });
 
   test('should have theme-color meta tag', async ({ page }) => {
-    await page.route('**/realms/**', (route) => route.abort());
+    await page.route('**/session', (route) => route.abort());
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     const shell = new AppShellPage(page);
@@ -41,7 +41,7 @@ test.describe('PWA Installation', () => {
   });
 
   test('should register a service worker', async ({ page }) => {
-    await page.route('**/realms/**', (route) => route.abort());
+    await page.route('**/session', (route) => route.abort());
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     const registered = await isServiceWorkerRegistered(page);

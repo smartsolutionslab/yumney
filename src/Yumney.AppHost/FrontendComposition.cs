@@ -97,7 +97,7 @@ internal static class FrontendComposition
 	}
 
 	// Set here rather than in the gateway's appsettings, so a published gateway
-	// neither proxies Keycloak nor accepts calls from the local dev server.
+	// does not accept calls from the local dev server.
 	private static IResourceBuilder<DotnetProjectResource> WithLocalDevelopmentAccess(
 		this IResourceBuilder<DotnetProjectResource> gateway,
 		AppHostOptions options)
@@ -107,9 +107,7 @@ internal static class FrontendComposition
 		return gateway
 			.WithEnvironment("ASPNETCORE_ENVIRONMENT", gateway.ApplicationBuilder.Environment.EnvironmentName)
 			.WithEnvironment("Session__AppUrl", DevServerUrl)
-			.WithEnvironment("Cors__AllowedOrigins__0", DevServerUrl)
-			.WithEnvironment("ReverseProxy__Routes__keycloak-route__ClusterId", "keycloak")
-			.WithEnvironment("ReverseProxy__Routes__keycloak-route__Match__Path", "/realms/{**remainder}");
+			.WithEnvironment("Cors__AllowedOrigins__0", DevServerUrl);
 	}
 
 	private static IResourceBuilder<JavaScriptAppResource> AddMfes(IDistributedApplicationBuilder builder, AppHostOptions options)

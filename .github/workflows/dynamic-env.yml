@@ -149,11 +149,7 @@ jobs:
       - name: Write frontend config
         run: |
           mkdir -p apps/shell/src/assets/config
-          echo '{
-            "keycloakUrl": "https://placeholder.keycloak.url",
-            "keycloakRealm": "yumney",
-            "keycloakClientId": "yumney-web"
-          }' > apps/shell/src/assets/config/app-config.json
+          echo '{}' > apps/shell/src/assets/config/app-config.json
         working-directory: client
 
       - name: Build Angular frontend
@@ -258,11 +254,7 @@ jobs:
       - name: Write frontend config
         run: |
           mkdir -p apps/shell/src/assets/config
-          echo '{
-            "keycloakUrl": "https://placeholder.keycloak.url",
-            "keycloakRealm": "yumney",
-            "keycloakClientId": "yumney-web"
-          }' > apps/shell/src/assets/config/app-config.json
+          echo '{}' > apps/shell/src/assets/config/app-config.json
         working-directory: client
 
       - name: Build Angular frontend

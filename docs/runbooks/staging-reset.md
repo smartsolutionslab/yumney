@@ -79,7 +79,7 @@ Handled by the `Align Keycloak clients with this environment` step (see step 3).
 Drive the staging frontend in a browser (or `curl` the gateway) and confirm:
 
 - `GET /` returns the shell with title `Sign In — Yumney`
-- `GET /assets/config/app-config.json` shows the **new** Keycloak URL (not the stale one from before the wipe)
+- `GET /session/login` redirects to the **new** Keycloak URL, and `GET /session` returns 200
 - `GET <keycloak>/realms/yumney/.well-known/openid-configuration` returns 200
 - Login via UI works for the seeded `testuser` / `admin` users (passwords in `Realms/yumney-realm.json`)
 - A test recipe imports end-to-end (use [Wikipedia Carbonara](https://en.wikipedia.org/wiki/Carbonara) — the MCP setup sample URL was stale until 2026-05-23)

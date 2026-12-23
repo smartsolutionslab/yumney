@@ -2,9 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { AppConfigService, getAppConfigGatewayUrl } from '@yumney/shared/auth';
 
 interface AppConfig {
-  keycloakUrl: string;
-  keycloakRealm: string;
-  keycloakClientId: string;
   gatewayUrl?: string;
 }
 
@@ -12,9 +9,6 @@ const GLOBAL_KEY = '__yumneyAppConfig';
 type ConfigHost = { [GLOBAL_KEY]?: AppConfig };
 
 const fetchedConfig: AppConfig = {
-  keycloakUrl: 'https://kc.example.com',
-  keycloakRealm: 'yumney-prod',
-  keycloakClientId: 'yumney-web',
   gatewayUrl: 'https://gateway.example.com/',
 };
 
@@ -35,11 +29,7 @@ describe('AppConfigService', () => {
   });
 
   it('returns the default config when load() has not been called', () => {
-    expect(service.get()).toEqual({
-      keycloakUrl: 'http://localhost:8080',
-      keycloakRealm: 'yumney',
-      keycloakClientId: 'yumney-web',
-    });
+    expect(service.get()).toEqual({});
   });
 
   it('publishes the fetched config on globalThis when load succeeds', async () => {
@@ -59,7 +49,7 @@ describe('AppConfigService', () => {
 
     await service.load();
 
-    expect(service.get().keycloakUrl).toBe('http://localhost:8080');
+    expect(service.get()).toEqual({});
   });
 
   it('falls back to the default config when fetch throws', async () => {
@@ -67,7 +57,7 @@ describe('AppConfigService', () => {
 
     await service.load();
 
-    expect(service.get().keycloakUrl).toBe('http://localhost:8080');
+    expect(service.get()).toEqual({});
   });
 
   it('exposes the gateway URL with any trailing slash stripped', async () => {

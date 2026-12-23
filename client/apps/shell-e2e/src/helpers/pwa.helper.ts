@@ -1,34 +1,8 @@
 import { type Page } from '@playwright/test';
 
-/**
- * Mock Keycloak OIDC endpoints so PWA tests can load without a real auth server.
- */
-export async function setupKeycloakMock(page: Page): Promise<void> {
-  await page.route('**/realms/yumney/.well-known/openid-configuration', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        issuer: 'http://localhost:8080/realms/yumney',
-        authorization_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/auth',
-        token_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/token',
-        end_session_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/logout',
-        jwks_uri: 'http://localhost:8080/realms/yumney/protocol/openid-connect/certs',
-        userinfo_endpoint: 'http://localhost:8080/realms/yumney/protocol/openid-connect/userinfo',
-        response_types_supported: ['code'],
-        subject_types_supported: ['public'],
-        id_token_signing_alg_values_supported: ['RS256'],
-      }),
-    }),
-  );
-  await page.route('**/realms/yumney/protocol/openid-connect/auth*', (route) => route.fulfill({ status: 200, body: '' }));
-  await page.route('**/realms/yumney/protocol/openid-connect/certs', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ keys: [] }),
-    }),
-  );
+/** Lets PWA tests load the app signed out, without the gateway. */
+export async function mockSignedOut(page: Page): Promise<void> {
+  await page.route('**/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"user":null}' }));
 }
 
 /**
