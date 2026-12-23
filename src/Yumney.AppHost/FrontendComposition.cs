@@ -1,13 +1,14 @@
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
-using Aspire.Hosting.Yarp;
 using SmartSolutionsLab.Yumney.AppHost.Options;
-using Yarp.ReverseProxy.Forwarder;
 
 namespace SmartSolutionsLab.Yumney.AppHost;
 
 internal static class FrontendComposition
 {
+	private const string GatewayName = "yumney-gateway";
+	private const string GatewayProject = "../Yumney.Gateway/Yumney.Gateway.csproj";
+
 	// Wires the frontend layer for `aspire run` (incl. E2E): four MFEs +
 	// the Yumney.Gateway project. Sets the MCP public-URL env var so
 	// in-browser OIDC discovery hits the gateway origin even though YARP
@@ -24,7 +25,7 @@ internal static class FrontendComposition
 	{
 		var shell = AddMfes(builder, options);
 
-		var gateway = builder.AddDotnetProject("yumney-gateway", "../Yumney.Gateway/Yumney.Gateway.csproj")
+		var gateway = builder.AddDotnetProject(GatewayName, GatewayProject)
 			.WithHttpEndpoint(port: AppHostExtensions.GatewayPort)
 			.WithReference(recipesApi)
 			.WithReference(shoppingApi)
@@ -34,6 +35,7 @@ internal static class FrontendComposition
 			.WithReference(shell)
 			.WithReference(keycloak)
 			.WaitFor(keycloak)
+			.WithLocalDevelopmentAccess()
 			.WithApiDocsRoutes(recipesApi, shoppingApi, usersApi, mealplanApi);
 
 		// MCP's OAuth challenge advertises the public discovery URL via
@@ -47,9 +49,8 @@ internal static class FrontendComposition
 	}
 
 	// Wires the frontend layer for publish mode (Azure Container Apps): a
-	// Dockerfile-built static-site container + a YARP gateway that routes
-	// each module's API plus the SPA catch-all and the OAuth-protected-
-	// resource well-known path.
+	// Dockerfile-built static-site container + the same Yumney.Gateway
+	// project as in run mode.
 	public static IDistributedApplicationBuilder AddPublishModeFrontend(
 		this IDistributedApplicationBuilder builder,
 		IResourceBuilder<DotnetProjectResource> recipesApi,
@@ -62,41 +63,19 @@ internal static class FrontendComposition
 			.AddDockerfile("yumney-frontend", "../../client", "docker/Dockerfile")
 			.WithHttpEndpoint(targetPort: 80);
 
-		var gateway = builder
-			.AddYarp("yumney-gateway")
-			.WithConfiguration(yarp =>
-			{
-				yarp.AddRoute("/api/v1/recipes/{**catch-all}", recipesApi);
-				yarp.AddRoute("/api/v1/shopping-lists/{**catch-all}", shoppingApi);
-				yarp.AddRoute("/api/v1/auth/{**catch-all}", usersApi);
-				yarp.AddRoute("/api/v1/users/{**catch-all}", usersApi);
-				yarp.AddRoute("/api/v1/meal-plans/{**catch-all}", mealplanApi);
-				var mcpCluster = yarp.AddCluster(mcpServer);
-
-				// MCP SSE: extend the 100 s ActivityTimeout so idle sessions survive; buffering pinned off.
-				mcpCluster.WithForwarderRequestConfig(new ForwarderRequestConfig
-				{
-					ActivityTimeout = TimeSpan.FromMinutes(10),
-					AllowResponseBuffering = false,
-				});
-				yarp.AddRoute("/mcp/{**catch-all}", mcpCluster);
-
-				// RFC 9728 mandates the protected-resource metadata document lives
-				// at the origin's well-known path. Route it to MCP so Claude/ChatGPT
-				// can fetch it through the public gateway (otherwise it falls
-				// through to the SPA catch-all below).
-				yarp.AddRoute("/.well-known/oauth-protected-resource", mcpCluster);
-
-				// MCP server's anonymous discovery endpoints — without these
-				// explicit routes both fall through to the SPA catch-all and
-				// return the frontend HTML instead of the JSON manifests that
-				// the MCP setup docs advertise (Claude.ai/ChatGPT custom-GPT
-				// setup fetch these to enumerate the tool surface).
-				yarp.AddRoute("/discovered-capabilities", mcpCluster);
-				yarp.AddRoute("/openapi/v1.json", mcpCluster);
-				yarp.AddRoute("/{**catch-all}", frontend.GetEndpoint("http"));
-			})
-			.WithExternalHttpEndpoints();
+		// The routes live in the gateway's appsettings.json, shared with run mode.
+		var gateway = builder.AddDotnetProject(GatewayName, GatewayProject)
+			.WithHttpEndpoint()
+			.WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+			.WithEnvironment("ReverseProxy__Clusters__shell__Destinations__primary__Address", frontend.GetEndpoint("http"))
+			.WithReference(recipesApi)
+			.WithReference(shoppingApi)
+			.WithReference(usersApi)
+			.WithReference(mealplanApi)
+			.WithReference(mcpServer)
+			.WithExternalHttpEndpoints()
+			.WithHttpProbe(ProbeType.Liveness, "/alive", initialDelaySeconds: 10, periodSeconds: 30, timeoutSeconds: 3, endpointName: "http");
+		gateway.PublishAsScaledContainerApp(min: 1, max: 5, concurrentRequests: 100);
 
 		// See run-mode comment in AddRunModeFrontend. In publish mode the
 		// gateway endpoint resolves to the externally-published Container
@@ -108,6 +87,14 @@ internal static class FrontendComposition
 
 		return builder;
 	}
+
+	// Set here rather than in the gateway's appsettings, so a published gateway
+	// neither proxies Keycloak nor accepts calls from the local dev server.
+	private static IResourceBuilder<DotnetProjectResource> WithLocalDevelopmentAccess(this IResourceBuilder<DotnetProjectResource> gateway) =>
+		gateway
+			.WithEnvironment("Cors__AllowedOrigins__0", "http://localhost:4200")
+			.WithEnvironment("ReverseProxy__Routes__keycloak-route__ClusterId", "keycloak")
+			.WithEnvironment("ReverseProxy__Routes__keycloak-route__Match__Path", "/realms/{**remainder}");
 
 	private static IResourceBuilder<JavaScriptAppResource> AddMfes(IDistributedApplicationBuilder builder, AppHostOptions options)
 	{

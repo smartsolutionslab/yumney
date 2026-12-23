@@ -33,14 +33,16 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.SmallestSize);
 
+// Only the local dev server (:4200) talks to the gateway from another origin; the
+// AppHost sets it in run mode. A published gateway serves the app itself, and the
+// MCP server answers its own CORS requests: headers from both would break them.
+var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
 	options.AddDefaultPolicy(policy =>
 	{
-		var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-			?? ["http://localhost:4200"];
-
-		policy.WithOrigins(allowedOrigins)
+		policy.WithOrigins(corsAllowedOrigins)
 			.AllowAnyMethod()
 			.AllowAnyHeader()
 			.AllowCredentials();
@@ -73,9 +75,6 @@ app.UseCors();
 //
 // Curl warmup is unaffected — those requests have no `Origin` header, so
 // this middleware is a no-op for them.
-var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-	?? ["http://localhost:4200"];
-
 app.Use(async (context, next) =>
 {
 	var origin = context.Request.Headers.Origin.ToString();

@@ -89,7 +89,7 @@ tests/
 ├── Yumney.{Recipes,Shopping,MealPlan,Users}.{Domain,Application,Infrastructure}.Tests/   # per module and layer
 ├── Yumney.{Recipes,Shopping,Users}.Api.Tests/
 ├── Yumney.Shared.Tests/ · Yumney.Shared.Guards.Tests/ · Yumney.Shared.Events.Tests/ · Yumney.Shared.Events.Contracts.Tests/
-├── Yumney.Mcp.Server.Tests/
+├── Yumney.Gateway.Tests/ · Yumney.Mcp.Server.Tests/
 ├── Yumney.Integration.Tests/        # Aspire-fixture cross-module + contract tests
 ├── Yumney.Architecture.Tests/       # CLAUDE.md rule enforcement (layers, naming, void methods, project map, …)
 ├── Yumney.TestBuilders/             # Shared builders + fake IChatClients
