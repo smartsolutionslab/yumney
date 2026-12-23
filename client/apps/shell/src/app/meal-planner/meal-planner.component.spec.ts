@@ -1,3 +1,4 @@
+import { type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
@@ -140,6 +141,7 @@ describe('MealPlannerComponent', () => {
     getWeeklyPlan: ReturnType<typeof vi.fn>;
     clearSlot: ReturnType<typeof vi.fn>;
     copyPlanToWeek: ReturnType<typeof vi.fn>;
+    generateShoppingList: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -149,6 +151,7 @@ describe('MealPlannerComponent', () => {
       getWeeklyPlan: vi.fn().mockReturnValue(of(emptyPlan)),
       clearSlot: vi.fn().mockReturnValue(of(emptyPlan)),
       copyPlanToWeek: vi.fn().mockReturnValue(of(emptyPlan)),
+      generateShoppingList: vi.fn().mockReturnValue(of({ itemsAdded: 3, staplesSkipped: 0 })),
     };
 
     await TestBed.configureTestingModule({
@@ -359,6 +362,52 @@ describe('MealPlannerComponent', () => {
 
     expect(earlier.observed).toBe(false);
     expect(fixture.componentInstance['plan']()?.week).toBe('2024-W01');
+  });
+
+  it('should not show the answer to clearing a slot in another week', async () => {
+    const cleared = new Subject<WeeklyPlan>();
+    apiMock.clearSlot.mockReturnValue(cleared);
+    fixture.componentInstance['onClearSlot']('Monday');
+    fixture.componentInstance['onNextWeek']();
+    await render();
+
+    cleared.next(pastPlan());
+
+    expect(fixture.componentInstance['plan']()).toBe(emptyPlan);
+  });
+
+  it('should show the shopping result only in the week it belongs to', async () => {
+    fixture.componentInstance['onGenerateShoppingList']();
+    expect(fixture.componentInstance['shoppingResult']()?.itemsAdded).toBe(3);
+
+    fixture.componentInstance['onNextWeek']();
+    expect(fixture.componentInstance['shoppingResult']()).toBeNull();
+
+    const late = new Subject<{ itemsAdded: number; staplesSkipped: number }>();
+    apiMock.generateShoppingList.mockReturnValue(late);
+    fixture.componentInstance['onGenerateShoppingList']();
+    fixture.componentInstance['onNextWeek']();
+    late.next({ itemsAdded: 5, staplesSkipped: 0 });
+    expect(fixture.componentInstance['shoppingResult']()).toBeNull();
+  });
+
+  it('should load the current week after copying when the user is already there', async () => {
+    const { year, weekNumber } = fixture.componentInstance as unknown as Record<'year' | 'weekNumber', WritableSignal<number>>;
+    const current = { year: year(), week: weekNumber() };
+    const copied = new Subject<WeeklyPlan>();
+    apiMock.copyPlanToWeek.mockReturnValue(copied);
+    year.set(2024);
+    weekNumber.set(1);
+    fixture.componentInstance['onCopyToCurrentWeek']();
+    year.set(current.year);
+    weekNumber.set(current.week);
+    await render();
+    apiMock.getWeeklyPlan.mockClear();
+
+    copied.next(emptyPlan);
+    await render();
+
+    expect(apiMock.getWeeklyPlan).toHaveBeenCalledWith(current.year, current.week);
   });
 
   it('should reach week 53 and then week 1 when paging over the end of a long year', () => {
