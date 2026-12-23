@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, effect, inject, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, effect, inject, linkedSignal, signal, computed } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -44,9 +44,11 @@ export class MealPlannerComponent {
   );
   protected generatingList = this.states.generate.isLoading;
   protected copyingToCurrent = this.states.copy.isLoading;
-  protected shoppingResult = signal<GenerateShoppingListResult | null>(null);
 
   protected weekLabel = computed(() => `${this.year()}-W${String(this.weekNumber()).padStart(2, '0')}`);
+
+  // Belongs to one week, so it disappears when another one is opened.
+  protected shoppingResult = linkedSignal<string, GenerateShoppingListResult | null>({ source: this.weekLabel, computation: () => null });
 
   protected isPastWeek = computed(() => {
     const { year, week } = this.currentWeek;
@@ -117,11 +119,13 @@ export class MealPlannerComponent {
 
   protected onGenerateShoppingList(): void {
     this.shoppingResult.set(null);
+    const week = this.weekLabel();
 
     this.states.generate.execute(
       this.api.generateShoppingList(this.year(), this.weekNumber()),
       ERROR_MAPS.mealPlanner.generateShoppingList,
       (result) => {
+        if (this.weekLabel() !== week) return;
         this.shoppingResult.set(result);
         setTimeout(() => this.shoppingResult.set(null), UI.RESULT_DISPLAY_MS);
       },
@@ -132,16 +136,18 @@ export class MealPlannerComponent {
     if (this.isPastWeek()) return;
     void this.router.navigate(['/recipes'], {
       queryParams: {
-        assignTo: `${this.year()}-W${String(this.weekNumber()).padStart(2, '0')}-${day}`,
+        assignTo: `${this.weekLabel()}-${day}`,
       },
     });
   }
 
   protected onClearSlot(day: string): void {
     if (this.isPastWeek()) return;
-    this.states.clearSlot.execute(this.api.clearSlot(this.year(), this.weekNumber(), { day }), ERROR_MAPS.mealPlanner.clearSlot, (plan) =>
-      this.planResource.set(plan),
-    );
+    const week = this.weekLabel();
+    this.states.clearSlot.execute(this.api.clearSlot(this.year(), this.weekNumber(), { day }), ERROR_MAPS.mealPlanner.clearSlot, (plan) => {
+      // The user may have swiped on; the answer must not replace the week now on screen.
+      if (this.weekLabel() === week) this.planResource.set(plan);
+    });
   }
 
   protected onCopyToCurrentWeek(): void {
@@ -154,6 +160,8 @@ export class MealPlannerComponent {
       () => {
         this.year.set(this.currentWeek.year);
         this.weekNumber.set(this.currentWeek.week);
+        // Needed when the user has already swiped to the current week; otherwise the week change loads it.
+        this.planResource.reload();
       },
     );
   }

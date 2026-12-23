@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MealPlanApiService, type WeekSuggestion, type WeeklyPlan } from '@yumney/shared/api-meal-plan';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import { provideYumneyIcons } from '@yumney/ui';
@@ -108,6 +108,20 @@ describe('MealSuggestionPanelComponent', () => {
     expect(apiMock.assignRecipe).toHaveBeenCalledTimes(2);
     expect(apiMock.assignRecipe).toHaveBeenCalledWith(2026, 20, expect.objectContaining({ day: 'Monday', recipeTitle: 'Lasagna' }));
     expect(emitted).toBe(true);
+  });
+
+  it('assigns the remaining days when the panel disappears while accepting', () => {
+    const first = new Subject<WeeklyPlan>();
+    const second = new Subject<WeeklyPlan>();
+    apiMock.assignRecipe.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    fixture.componentInstance['onSuggest']();
+    fixture.componentInstance['onAccept']();
+
+    fixture.destroy();
+    first.next(emptyPlan);
+    first.complete();
+
+    expect(second.observed).toBe(true);
   });
 
   it('dismiss clears the suggestion and returns to the CTA', () => {
