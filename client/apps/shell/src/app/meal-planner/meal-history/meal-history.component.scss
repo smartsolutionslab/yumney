@@ -90,7 +90,7 @@
 }
 
 .history-item-btn {
-  @include glass.glass-surface(1);
+  @include glass.glass-item(1);
   width: 100%;
   display: flex;
   flex-direction: column;

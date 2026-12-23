@@ -69,8 +69,6 @@
   border: 1px solid var(--yn-glass-border);
   border-radius: var(--yn-radius-card);
   background: var(--yn-glass-bg);
-  backdrop-filter: blur(var(--yn-glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
 }
 
 .pantry-item-main {

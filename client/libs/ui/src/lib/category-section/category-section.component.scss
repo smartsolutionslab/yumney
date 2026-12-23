@@ -2,8 +2,6 @@
   border-radius: var(--yn-radius-card);
   background: var(--yn-glass-bg);
   border: 1px solid var(--yn-glass-border-subtle);
-  backdrop-filter: blur(var(--yn-glass-blur-soft));
-  -webkit-backdrop-filter: blur(var(--yn-glass-blur-soft));
   margin-bottom: var(--yn-space-3);
   overflow: hidden;
 }
