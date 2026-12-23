@@ -54,7 +54,7 @@ Shopping is event-sourced, the rest are state-based — see
 src/
 ├── Yumney.AppHost/                  # Aspire orchestration: Postgres x4, Keycloak, Redis, RabbitMQ, LLM, all hosts
 ├── Yumney.ServiceDefaults/          # Aspire host defaults (telemetry, health, resilience, Keycloak JWT)
-├── Yumney.Gateway/                  # YARP reverse proxy: public entry point, CORS, routing to module hosts
+├── Yumney.Gateway/                  # YARP reverse proxy: public entry point, routing to module hosts, browser login (ADR 0004)
 ├── Yumney.MigrationRunner/          # One-shot worker running EF migrations across all module DBs
 ├── Yumney.Mcp.Server/               # MCP server: discovers module capabilities, proxies tool calls to REST (OAuth via Keycloak)
 │
@@ -123,7 +123,7 @@ Extraction     → Application + Shared.AI (+ Microsoft.Extensions.AI, AngleShar
 Api            → Application + Shared (Requests/ may use Domain for VO conversion; never Infrastructure)
 
 Yumney.{Module}.Api (host) → its Application + Infrastructure + Extraction + Shared.Web (composition root)
-Yumney.Gateway             → ServiceDefaults + YARP (no domain logic)
+Yumney.Gateway             → ServiceDefaults + YARP + Redis for login sessions (no domain logic)
 Yumney.MigrationRunner     → all *.Infrastructure
 Yumney.AppHost             → all hosts + Gateway + MigrationRunner + Mcp.Server + ServiceDefaults
 ```
@@ -189,7 +189,8 @@ without `Version`. Frontend: Yarn only (see `client/CLAUDE.md`).
 
 ## Security
 
-- Auth: Keycloak (OIDC) via Aspire; JWT bearer tokens validated against Keycloak. `ICurrentUser` (Shared) is
+- Auth: Keycloak (OIDC) via Aspire; JWT bearer tokens validated against Keycloak. The gateway holds the tokens of
+  browser sessions behind an HttpOnly cookie (see [ADR 0004](docs/adr/0004-browser-login-through-the-gateway.md)). `ICurrentUser` (Shared) is
   implemented by `CurrentUserProvider` in Users.Infrastructure; the Users module syncs Keycloak claims into
   `AppUserProfile`.
 - HTTPS only + HSTS. CORS only for allowed origins, enforced at the Gateway, not the APIs.
