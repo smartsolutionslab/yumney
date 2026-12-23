@@ -238,11 +238,11 @@ mcpServer.PublishAsScaledContainerApp(min: 1, max: 3);
 
 if (isRunMode)
 {
-	builder.AddRunModeFrontend(options, recipesApi, shoppingApi, usersApi, mealplanApi, mcpServer, keycloak);
+	builder.AddRunModeFrontend(options, recipesApi, shoppingApi, usersApi, mealplanApi, mcpServer, keycloak, redis);
 }
 else
 {
-	builder.AddPublishModeFrontend(recipesApi, shoppingApi, usersApi, mealplanApi, mcpServer);
+	builder.AddPublishModeFrontend(recipesApi, shoppingApi, usersApi, mealplanApi, mcpServer, keycloak, redis);
 }
 
 builder.Build().Run();

@@ -7,6 +7,7 @@ namespace SmartSolutionsLab.Yumney.AppHost;
 internal static class FrontendComposition
 {
 	private const string GatewayName = "yumney-gateway";
+	private const string DevServerUrl = "http://localhost:4200";
 	private const string GatewayProject = "../Yumney.Gateway/Yumney.Gateway.csproj";
 
 	// Wires the frontend layer for `aspire run` (incl. E2E): four MFEs +
@@ -21,7 +22,8 @@ internal static class FrontendComposition
 		IResourceBuilder<DotnetProjectResource> usersApi,
 		IResourceBuilder<DotnetProjectResource> mealplanApi,
 		IResourceBuilder<DotnetProjectResource> mcpServer,
-		IResourceBuilder<KeycloakResource> keycloak)
+		IResourceBuilder<KeycloakResource> keycloak,
+		IResourceBuilder<RedisResource> redis)
 	{
 		var shell = AddMfes(builder, options);
 
@@ -34,8 +36,10 @@ internal static class FrontendComposition
 			.WithReference(mcpServer)
 			.WithReference(shell)
 			.WithReference(keycloak)
+			.WithReference(redis)
 			.WaitFor(keycloak)
-			.WithLocalDevelopmentAccess()
+			.WaitFor(redis)
+			.WithLocalDevelopmentAccess(options)
 			.WithApiDocsRoutes(recipesApi, shoppingApi, usersApi, mealplanApi);
 
 		// MCP's OAuth challenge advertises the public discovery URL via
@@ -57,7 +61,9 @@ internal static class FrontendComposition
 		IResourceBuilder<DotnetProjectResource> shoppingApi,
 		IResourceBuilder<DotnetProjectResource> usersApi,
 		IResourceBuilder<DotnetProjectResource> mealplanApi,
-		IResourceBuilder<DotnetProjectResource> mcpServer)
+		IResourceBuilder<DotnetProjectResource> mcpServer,
+		IResourceBuilder<KeycloakResource> keycloak,
+		IResourceBuilder<RedisResource> redis)
 	{
 		var frontend = builder
 			.AddDockerfile("yumney-frontend", "../../client", "docker/Dockerfile")
@@ -73,6 +79,8 @@ internal static class FrontendComposition
 			.WithReference(usersApi)
 			.WithReference(mealplanApi)
 			.WithReference(mcpServer)
+			.WithReference(keycloak)
+			.WithReference(redis)
 			.WithExternalHttpEndpoints()
 			.WithHttpProbe(ProbeType.Liveness, "/alive", initialDelaySeconds: 10, periodSeconds: 30, timeoutSeconds: 3, endpointName: "http");
 		gateway.PublishAsScaledContainerApp(min: 1, max: 5, concurrentRequests: 100);
@@ -90,11 +98,19 @@ internal static class FrontendComposition
 
 	// Set here rather than in the gateway's appsettings, so a published gateway
 	// neither proxies Keycloak nor accepts calls from the local dev server.
-	private static IResourceBuilder<DotnetProjectResource> WithLocalDevelopmentAccess(this IResourceBuilder<DotnetProjectResource> gateway) =>
-		gateway
-			.WithEnvironment("Cors__AllowedOrigins__0", "http://localhost:4200")
+	private static IResourceBuilder<DotnetProjectResource> WithLocalDevelopmentAccess(
+		this IResourceBuilder<DotnetProjectResource> gateway,
+		AppHostOptions options)
+	{
+		if (options.E2ETests) gateway.WithEnvironment("E2ETests", "true");
+
+		return gateway
+			.WithEnvironment("ASPNETCORE_ENVIRONMENT", gateway.ApplicationBuilder.Environment.EnvironmentName)
+			.WithEnvironment("Session__AppUrl", DevServerUrl)
+			.WithEnvironment("Cors__AllowedOrigins__0", DevServerUrl)
 			.WithEnvironment("ReverseProxy__Routes__keycloak-route__ClusterId", "keycloak")
 			.WithEnvironment("ReverseProxy__Routes__keycloak-route__Match__Path", "/realms/{**remainder}");
+	}
 
 	private static IResourceBuilder<JavaScriptAppResource> AddMfes(IDistributedApplicationBuilder builder, AppHostOptions options)
 	{

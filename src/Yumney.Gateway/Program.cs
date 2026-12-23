@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
+using SmartSolutionsLab.Yumney.Gateway.Session;
 using SmartSolutionsLab.Yumney.ServiceDefaults;
+using Yarp.ReverseProxy.Transforms;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,9 +51,14 @@ builder.Services.AddCors(options =>
 	});
 });
 
+builder.AddRedisDistributedCache("redis");
+builder.Services.AddBrowserSession(builder.Configuration, builder.Environment);
+
 builder.Services.AddReverseProxy()
 	.LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
-	.AddServiceDiscoveryDestinationResolver();
+	.AddServiceDiscoveryDestinationResolver()
+	.AddTransforms(transforms => transforms.AddRequestTransform(
+		context => context.HttpContext.RequestServices.GetRequiredService<SessionTokenTransform>().ApplyAsync(context)));
 
 var app = builder.Build();
 
@@ -100,6 +107,11 @@ app.Use(async (context, next) =>
 	await next();
 });
 
+// Completes the login when Keycloak redirects back.
+app.UseAuthentication();
+
+app.MapSessionEndpoints()
+	.MapTestSession(app.Configuration, app.Environment);
 app.MapDefaultEndpoints()
 	.MapReverseProxy();
 
