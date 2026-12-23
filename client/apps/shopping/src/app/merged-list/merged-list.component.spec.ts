@@ -138,6 +138,21 @@ describe('MergedListComponent', () => {
       expect(apiMock.getMergedList).toHaveBeenCalledWith(true);
     });
 
+    it('keeps the items on screen, marked as busy, until the other view arrives', () => {
+      const response = new Subject<typeof mockList>();
+      apiMock.getMergedList.mockReturnValue(response);
+      fixture.componentInstance['onTogglePastPurchases']();
+      fixture.detectChanges();
+
+      const groups: HTMLElement = fixture.nativeElement.querySelector('.groups');
+      expect(groups.getAttribute('aria-busy')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+
+      response.next(mockList);
+      fixture.detectChanges();
+      expect(groups.getAttribute('aria-busy')).toBe('false');
+    });
+
     it('toggling twice returns to the default view', () => {
       fixture.componentInstance['onTogglePastPurchases']();
       apiMock.getMergedList.mockClear();

@@ -78,6 +78,8 @@ export class MergedListComponent {
   });
 
   protected totalItems = computed(() => this.list()?.items.length ?? 0);
+  /** The items on screen are about to be replaced, e.g. after switching to past purchases. */
+  protected isRefreshing = computed(() => this.loading() && this.totalItems() > 0);
   protected boughtItems = computed(() => this.list()?.items.filter((item) => item.isBought).length ?? 0);
 
   constructor() {

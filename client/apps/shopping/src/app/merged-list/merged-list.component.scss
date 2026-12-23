@@ -117,6 +117,11 @@
   }
 }
 
+.groups.refreshing {
+  opacity: 0.6;
+  transition: opacity var(--yn-duration-fast);
+}
+
 .item-card {
   margin-bottom: var(--yn-space-2);
 }
@@ -206,12 +211,16 @@
   border: none;
   color: var(--yn-text-muted);
   cursor: pointer;
-  opacity: 0;
   transition: opacity var(--yn-duration-fast);
 
-  .item-row-container:hover &,
-  .item-row-container:focus-within & {
-    opacity: 1;
+  // Touch screens cannot hover, so the button always shows there.
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+
+    .item-row-container:hover &,
+    .item-row-container:focus-within & {
+      opacity: 1;
+    }
   }
 
   &:focus-visible {
