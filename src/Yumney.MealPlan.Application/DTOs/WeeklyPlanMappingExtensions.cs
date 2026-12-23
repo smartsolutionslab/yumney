@@ -30,6 +30,17 @@ public static class WeeklyPlanMappingExtensions
 			.Select(slot => slot.ToDto())
 			.ToList();
 
+	public static WeeklyPlannedRecipesDto ToPlannedRecipesDto(this WeeklyPlan plan) =>
+		new(plan.Week.Value, plan.Slots.Where(slot => slot.Recipe is not null).Select(slot => slot.ToPlannedRecipeDto()).ToList());
+
+	public static PlannedRecipeDto ToPlannedRecipeDto(this MealSlot slot) =>
+		new(
+			slot.Recipe!.Identifier.Value,
+			slot.Recipe.Title.Value,
+			slot.Servings.Value,
+			slot.Day.ToString(),
+			slot.MealType.ToString());
+
 	public static IReadOnlyList<CookedIngredient> ToCookedIngredients(this IEnumerable<RecipeIngredientLookupResult> ingredients) =>
 		ingredients
 			.Where(ingredient => ingredient.Amount.HasValue && ingredient.Amount.Value > 0m)

@@ -10,7 +10,7 @@ using SmartSolutionsLab.Yumney.Shared.Quantities.Foods;
 namespace SmartSolutionsLab.Yumney.MealPlan.Application.Commands.Handlers;
 
 public sealed class GenerateShoppingListCommandHandler(
-	IMealPlanReadModelRepository readModel,
+	IMealPlanEventStore eventStore,
 	IRecipeIngredientLookup recipeIngredients,
 	IStaplesProvider staplesProvider,
 	IShoppingListWriter shoppingListWriter,
@@ -28,10 +28,11 @@ public sealed class GenerateShoppingListCommandHandler(
 		var week = command.Week;
 		var owner = currentUser.AsOwner();
 
-		var planned = await readModel.GetPlannedRecipesAsync(owner, week, cancellationToken);
-		if (planned.Recipes.Count == 0) return GenerateShoppingListErrors.NoRecipes;
+		var plan = await eventStore.FindAsync(owner, week, cancellationToken);
+		var recipes = plan?.ToPlannedRecipesDto().Recipes ?? [];
+		if (recipes.Count == 0) return GenerateShoppingListErrors.NoRecipes;
 
-		var mergeInputs = await BuildMergeInputsAsync(planned.Recipes, cancellationToken);
+		var mergeInputs = await BuildMergeInputsAsync(recipes, cancellationToken);
 		var merged = IngredientLineMerger.Merge(mergeInputs);
 		(int staplesSkipped, List<ShoppingItemRequest> itemsToAdd) = await FilterOutStaplesAsync(owner, merged, cancellationToken);
 

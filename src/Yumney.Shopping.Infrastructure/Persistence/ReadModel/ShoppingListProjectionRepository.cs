@@ -29,22 +29,6 @@ public sealed class ShoppingListProjectionRepository(ShoppingReadDbContext conte
 			.ToPagedListAsync(paging, cancellationToken);
 	}
 
-	public async Task<ShoppingListProjectedDetail> GetByIdAsync(
-		ShoppingListIdentifier identifier,
-		CancellationToken cancellationToken = default)
-	{
-		var summary = await context.ShoppingListSummaryReadItems
-			.FirstOrDefaultAsync(row => row.Id == identifier.Value, cancellationToken)
-			?? throw new EntityNotFoundException(nameof(ShoppingList), identifier.Value);
-
-		var itemRows = await context.ShoppingListItemReadItems
-			.Where(item => item.ListId == identifier.Value)
-			.OrderBy(item => item.CreatedAt)
-			.ToListAsync(cancellationToken);
-
-		return new ShoppingListProjectedDetail(summary.OwnerId, summary.ToDetailDto(itemRows.ToDtos()));
-	}
-
 	public async Task<IReadOnlyList<ShoppingListIdentifier>> FindIdsByRecipeAsync(
 		OwnerIdentifier owner,
 		RecipeReference recipeReference,

@@ -61,17 +61,11 @@ public class GenerateShoppingListFlowTests(AspireFixture fixture)
 		var assignResponse = await mealplanClient.PostAsJsonAsync($"{WeekPath}/slots", assignRequest);
 		assignResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-		// 3. Generate shopping list — wait for the planned-recipes read model
-		// to catch up with the RabbitMQ projection before issuing the call.
-		await Eventually.AssertAsync(
-			async () =>
-			{
-				var response = await mealplanClient.PostAsync($"{WeekPath}/generate-shopping-list", null);
-				response.StatusCode.Should().Be(HttpStatusCode.OK);
-				var result = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-				result.GetProperty("itemsAdded").GetInt32().Should().BeGreaterThan(0);
-			},
-			timeout: TimeSpan.FromSeconds(15));
+		// 3. The meal planned a moment ago has to be there without waiting for the read model.
+		var response = await mealplanClient.PostAsync($"{WeekPath}/generate-shopping-list", null);
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		var result = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		result.GetProperty("itemsAdded").GetInt32().Should().BeGreaterThan(0);
 	}
 
 	[Fact]
