@@ -85,6 +85,19 @@ jobs:
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
     steps:
+      - name: Refuse a production deploy into staging
+        # A variable the "production" environment does not define falls back to
+        # the repository's value, and that one names the staging resource group.
+        if: needs.version.outputs.environment == 'production'
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          if [ -z "$RG" ] || grep -qi staging <<<"$RG"; then
+            echo "::error::Production has no resource group of its own (AZURE_RESOURCE_GROUP is '$RG'). Set the variables and secrets of the GitHub environment 'production' first."
+            exit 1
+          fi
+          echo "Production deploys to $RG"
+
       - uses: actions/checkout@v6
 
       - name: Setup .NET
