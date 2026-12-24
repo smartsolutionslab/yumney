@@ -7,6 +7,7 @@ using SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.Events;
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Common;
 using SmartSolutionsLab.Yumney.Shared.Events;
+using SmartSolutionsLab.Yumney.Shared.Events.Contracts;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Recipes.Application.Tests.Commands;
@@ -95,6 +96,9 @@ public class DeleteRecipeCommandHandlerTests
 
 		recipes.Received(1).Remove(recipe);
 		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+		await eventBus.Received(1).PublishAsync(
+			Arg.Is<RecipeDeletedIntegrationEvent>(deleted => deleted.RecipeIdentifier == recipeId.Value),
+			Arg.Any<CancellationToken>());
 	}
 
 	[Fact]

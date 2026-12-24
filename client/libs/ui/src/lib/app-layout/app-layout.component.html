@@ -4,6 +4,8 @@
   <router-outlet />
 </main>
 <ng-content select="[ynLayoutFloating]" />
-@if (chatState.isOpen()) {
-  <yn-chat-panel />
+@defer (when chatState.isOpen(); prefetch on idle) {
+  @if (chatState.isOpen()) {
+    <yn-chat-panel />
+  }
 }

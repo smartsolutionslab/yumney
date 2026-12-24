@@ -10,33 +10,25 @@ public class ResultTests
 	private static readonly ApiError NotFoundError = new("NOT_FOUND", "Not found", 404);
 
 	[Fact]
-	public void Success_MatchesTheSuccessCase()
+	public void Ok_MatchesTheSuccessCase()
 	{
-		var result = Result.Success();
+		Result result = Result.Ok;
 
 		(result is Success).Should().BeTrue();
 	}
 
 	[Fact]
-	public void Failure_MatchesTheErrorCase()
+	public void ImplicitConversion_FromApiError_MatchesTheErrorCase()
 	{
-		var result = Result.Failure(TestError);
+		Result result = TestError;
 
 		(result is ApiError error ? error : null).Should().Be(TestError);
 	}
 
 	[Fact]
-	public void Failure_WithNullError_ThrowsArgumentNullException()
-	{
-		var act = () => Result.Failure(null!);
-
-		act.Should().Throw<ArgumentNullException>();
-	}
-
-	[Fact]
 	public void AsError_FailedResult_ReturnsTheError()
 	{
-		var result = Result.Failure(TestError);
+		Result result = TestError;
 
 		result.AsError().Should().Be(TestError);
 	}
@@ -44,7 +36,7 @@ public class ResultTests
 	[Fact]
 	public void AsError_SuccessfulResult_ThrowsInvalidOperationException()
 	{
-		var result = Result.Success();
+		Result result = Result.Ok;
 
 		var act = () => result.AsError();
 
@@ -52,97 +44,7 @@ public class ResultTests
 	}
 
 	[Fact]
-	public void ImplicitConversion_FromApiError_ProducesFailure()
-	{
-		Result result = TestError;
-
-		(result is ApiError).Should().BeTrue();
-	}
-
-	[Fact]
-	public void GenericSuccess_MatchesTheValueCase()
-	{
-		var result = Result<int>.Success(42);
-
-		(result is int value ? value : 0).Should().Be(42);
-	}
-
-	[Fact]
-	public void GenericFailure_MatchesTheErrorCase()
-	{
-		var result = Result<int>.Failure(NotFoundError);
-
-		(result is ApiError error ? error : null).Should().Be(NotFoundError);
-	}
-
-	[Fact]
-	public void GenericFailure_DoesNotMatchTheValueCase()
-	{
-		var result = Result<int>.Failure(NotFoundError);
-
-		(result is int).Should().BeFalse();
-	}
-
-	[Fact]
-	public void GenericSuccess_WithNullValue_ThrowsArgumentNullException()
-	{
-		var act = () => Result<string>.Success(null!);
-
-		act.Should().Throw<ArgumentNullException>();
-	}
-
-	[Fact]
-	public void GenericFailure_WithNullError_ThrowsArgumentNullException()
-	{
-		var act = () => Result<int>.Failure(null!);
-
-		act.Should().Throw<ArgumentNullException>();
-	}
-
-	[Fact]
-	public void GenericAsError_FailedResult_ReturnsTheError()
-	{
-		var result = Result<int>.Failure(NotFoundError);
-
-		result.AsError().Should().Be(NotFoundError);
-	}
-
-	[Fact]
-	public void GenericAsError_SuccessfulResult_ThrowsInvalidOperationException()
-	{
-		var result = Result<int>.Success(42);
-
-		var act = () => result.AsError();
-
-		act.Should().Throw<InvalidOperationException>();
-	}
-
-	[Fact]
-	public void SuccessOfT_OnTheNonGenericResult_ProducesTypedSuccess()
-	{
-		var result = Result.Success("hello");
-
-		(result is string text ? text : null).Should().Be("hello");
-	}
-
-	[Fact]
-	public void SuccessOfT_WithNullValue_ThrowsArgumentNullException()
-	{
-		var act = () => Result.Success<string>(null!);
-
-		act.Should().Throw<ArgumentNullException>();
-	}
-
-	[Fact]
-	public void FailureOfT_OnTheNonGenericResult_ProducesTypedFailure()
-	{
-		var result = Result.Failure<int>(TestError);
-
-		(result is ApiError error ? error : null).Should().Be(TestError);
-	}
-
-	[Fact]
-	public void ImplicitConversion_FromValue_ProducesSuccess()
+	public void GenericImplicitConversion_FromValue_MatchesTheValueCase()
 	{
 		Result<int> result = 42;
 
@@ -150,11 +52,37 @@ public class ResultTests
 	}
 
 	[Fact]
-	public void GenericImplicitConversion_FromApiError_ProducesFailure()
+	public void GenericImplicitConversion_FromApiError_MatchesTheErrorCase()
 	{
-		Result<int> result = TestError;
+		Result<int> result = NotFoundError;
 
-		(result is ApiError error ? error : null).Should().Be(TestError);
+		(result is ApiError error ? error : null).Should().Be(NotFoundError);
+	}
+
+	[Fact]
+	public void GenericFailure_DoesNotMatchTheValueCase()
+	{
+		Result<int> result = NotFoundError;
+
+		(result is int).Should().BeFalse();
+	}
+
+	[Fact]
+	public void GenericAsError_FailedResult_ReturnsTheError()
+	{
+		Result<int> result = NotFoundError;
+
+		result.AsError().Should().Be(NotFoundError);
+	}
+
+	[Fact]
+	public void GenericAsError_SuccessfulResult_ThrowsInvalidOperationException()
+	{
+		Result<int> result = 42;
+
+		var act = () => result.AsError();
+
+		act.Should().Throw<InvalidOperationException>();
 	}
 
 	[Fact]

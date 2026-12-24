@@ -24,7 +24,7 @@ public class ChatCommandHandlerTests
 	{
 		currentUser.UserId.Returns("user-123");
 		intentParser.ParseAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(new ParsedIntentDto("general_chat", new(), null)));
+			.Returns(new ParsedIntentDto("general_chat", new(), null));
 		handler = new ChatCommandHandler(chatService, intentParser, currentUser, NullLogger<ChatCommandHandler>.Instance);
 	}
 
@@ -36,7 +36,7 @@ public class ChatCommandHandlerTests
 		var expectedResponse = new ChatResponseDto("Try pasta!", [], []);
 
 		chatService.ChatAsync(message, history, Arg.Any<OwnerIdentifier>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(expectedResponse));
+			.Returns(expectedResponse);
 
 		var result = await handler.HandleAsync(new ChatCommand(message, history));
 
@@ -54,7 +54,7 @@ public class ChatCommandHandlerTests
 				Arg.Any<IReadOnlyList<ChatHistoryEntry>>(),
 				Arg.Any<OwnerIdentifier>(),
 				Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(new ChatResponseDto("Hi!", [], [])));
+			.Returns(new ChatResponseDto("Hi!", [], []));
 
 		await handler.HandleAsync(new ChatCommand(message, history));
 
@@ -80,7 +80,7 @@ public class ChatCommandHandlerTests
 				Arg.Any<IReadOnlyList<ChatHistoryEntry>>(),
 				Arg.Any<OwnerIdentifier>(),
 				Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(new ChatResponseDto("Try risotto!", [], [])));
+			.Returns(new ChatResponseDto("Try risotto!", [], []));
 
 		var result = await handler.HandleAsync(new ChatCommand(message, history));
 
@@ -103,7 +103,7 @@ public class ChatCommandHandlerTests
 				Arg.Any<IReadOnlyList<ChatHistoryEntry>>(),
 				Arg.Any<OwnerIdentifier>(),
 				Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Failure(error));
+			.Returns(error);
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
@@ -115,12 +115,12 @@ public class ChatCommandHandlerTests
 	{
 		var message = ChatMessageContent.From("Open shopping list");
 		chatService.ChatAsync(message, Arg.Any<IReadOnlyList<ChatHistoryEntry>>(), Arg.Any<OwnerIdentifier>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(new ChatResponseDto("Sure!", [], [])));
+			.Returns(new ChatResponseDto("Sure!", [], []));
 		intentParser.ParseAsync("Open shopping list", null, Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(new ParsedIntentDto(
+			.Returns(new ParsedIntentDto(
 				"navigate",
 				new() { ["target"] = "shopping-list" },
-				null)));
+				null));
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
@@ -134,9 +134,9 @@ public class ChatCommandHandlerTests
 	{
 		var message = ChatMessageContent.From("How do I poach an egg?");
 		chatService.ChatAsync(message, Arg.Any<IReadOnlyList<ChatHistoryEntry>>(), Arg.Any<OwnerIdentifier>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(new ChatResponseDto("Bring water to a simmer…", [], [])));
+			.Returns(new ChatResponseDto("Bring water to a simmer…", [], []));
 		intentParser.ParseAsync("How do I poach an egg?", null, Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Success(new ParsedIntentDto("general_chat", new(), null)));
+			.Returns(new ParsedIntentDto("general_chat", new(), null));
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 
@@ -148,9 +148,9 @@ public class ChatCommandHandlerTests
 	{
 		var message = ChatMessageContent.From("Open shopping list");
 		chatService.ChatAsync(message, Arg.Any<IReadOnlyList<ChatHistoryEntry>>(), Arg.Any<OwnerIdentifier>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ChatResponseDto>.Success(new ChatResponseDto("Sure!", [], [])));
+			.Returns(new ChatResponseDto("Sure!", [], []));
 		intentParser.ParseAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ParsedIntentDto>.Failure(new ApiError("INTENT_FAILED", "boom", 500)));
+			.Returns(new ApiError("INTENT_FAILED", "boom", 500));
 
 		var result = await handler.HandleAsync(new ChatCommand(message, []));
 

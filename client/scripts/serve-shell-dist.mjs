@@ -13,13 +13,19 @@
  * Tiny zero-dep Node http server with SPA fallback to index.html.
  */
 import { createServer } from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { join, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contentSecurityPolicy } from './content-security-policy.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', 'dist', 'apps', 'shell', 'browser');
 const PORT = Number(process.env.PORT ?? 4200);
+
+// The same policy nginx sends, so the E2E suite runs under it. Only here the
+// gateway is another origin, which the app must be allowed to call.
+const { gatewayUrl } = JSON.parse(readFileSync(join(ROOT, 'assets', 'config', 'app-config.json'), 'utf8'));
+const POLICY = contentSecurityPolicy(readFileSync(join(ROOT, 'index.html'), 'utf8'), { gatewayUrl });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -48,6 +54,7 @@ function serveFile(res, path) {
       'Content-Type': MIME[extname(path).toLowerCase()] ?? 'application/octet-stream',
       'Content-Length': stat.size,
       'Cache-Control': isSwAsset ? 'no-cache, no-store, must-revalidate' : 'public, max-age=300',
+      ...(path === join(ROOT, 'index.html') && { 'Content-Security-Policy': POLICY }),
     });
     createReadStream(path).pipe(res);
     return true;

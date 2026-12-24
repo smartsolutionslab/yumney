@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Microsoft.Extensions.AI;
 using SmartSolutionsLab.Yumney.Recipes.Application.Interfaces;
 
@@ -11,7 +10,8 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.Services.Tools;
 /// Cross-module via <see cref="IMealConfirmation"/>.
 /// </summary>
 /// <param name="confirmation">Consumer-defined confirmation contract.</param>
-public sealed class ConfirmMealTool(IMealConfirmation confirmation)
+/// <param name="timeProvider">Clock for resolving the current ISO week.</param>
+public sealed class ConfirmMealTool(IMealConfirmation confirmation, TimeProvider timeProvider)
 	: IChatTool
 {
 	/// <inheritdoc/>
@@ -34,20 +34,12 @@ public sealed class ConfirmMealTool(IMealConfirmation confirmation)
 		[Description("ISO week number 1-53, or 0 for the current week")] int weekNumber = 0,
 		CancellationToken cancellationToken = default)
 	{
-		var (resolvedYear, resolvedWeek) = ResolveWeek(year, weekNumber);
+		var (resolvedYear, resolvedWeek) = IsoWeekResolver.Resolve(year, weekNumber, timeProvider);
 		var request = new ConfirmMealRequest(resolvedYear, resolvedWeek, day, mealType, state);
 
 		var success = await confirmation.ConfirmAsync(request, cancellationToken);
 		if (!success) return $"Couldn't update {day}'s {mealType.ToLowerInvariant()} — the slot may not exist.";
 
 		return $"Marked {day} {mealType.ToLowerInvariant()} as {state.ToLowerInvariant()}.";
-	}
-
-	private static (int Year, int Week) ResolveWeek(int year, int weekNumber)
-	{
-		var now = DateTimeOffset.UtcNow;
-		var resolvedYear = year > 0 ? year : ISOWeek.GetYear(now.DateTime);
-		var resolvedWeek = weekNumber > 0 ? weekNumber : ISOWeek.GetWeekOfYear(now.DateTime);
-		return (resolvedYear, resolvedWeek);
 	}
 }

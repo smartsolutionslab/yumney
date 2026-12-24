@@ -34,16 +34,18 @@ describe('DocsMcpComponent', () => {
     http.verify();
   });
 
-  it('renders the MCP server URL in the hero', () => {
+  it('should point every setup path to the server the app runs on', () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').flush(emptyResponse());
 
     const html = fixture.nativeElement as HTMLElement;
-    expect(html.textContent).toContain('yumney-gateway');
-    expect(html.textContent).toContain('/mcp');
+    const mcpUrl = `${window.location.origin}/mcp`;
+    expect(html.querySelector('code')?.textContent).toBe(mcpUrl);
+    expect(html.querySelector('a[href^="https://claude.ai/"]')?.getAttribute('href')).toContain(encodeURIComponent(mcpUrl));
+    expect(html.textContent).toContain(`"${mcpUrl}"`);
   });
 
-  it('filters discovered capabilities to the MCP surface', () => {
+  it('filters discovered capabilities to the MCP surface', async () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').flush({
       serviceCount: 1,
@@ -55,17 +57,17 @@ describe('DocsMcpComponent', () => {
         { name: 'chat_only', description: 'Chat only', httpMethod: 'POST', routePattern: '/c', surfaces: 'Chat' },
       ],
     });
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(html).toContain('search_recipes');
     expect(html).not.toContain('chat_only');
   });
 
-  it('falls back to an empty list when discovery fails', () => {
+  it('falls back to an empty list when discovery fails', async () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').error(new ProgressEvent('Network error'));
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     // Stub Transloco loader leaves keys untranslated, so assert against the
     // structural marker (the empty-state paragraph) instead of the message text.

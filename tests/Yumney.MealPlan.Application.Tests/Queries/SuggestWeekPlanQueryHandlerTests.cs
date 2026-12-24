@@ -131,7 +131,7 @@ internal sealed class FakeWeekSuggestionService : IWeekSuggestionService
 		LastHistory = recentHistory;
 		LastDietary = dietary;
 
-		if (failure is not null) return Task.FromResult(Result<IReadOnlyList<WeekSuggestionEntryDto>>.Failure(failure));
-		return Task.FromResult(Result<IReadOnlyList<WeekSuggestionEntryDto>>.Success(entries));
+		if (failure is not null) return Task.FromResult<Result<IReadOnlyList<WeekSuggestionEntryDto>>>(failure);
+		return Task.FromResult<Result<IReadOnlyList<WeekSuggestionEntryDto>>>(entries);
 	}
 }

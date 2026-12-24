@@ -55,7 +55,8 @@ test.describe('Login Page (US-002)', () => {
 
   test('should redirect to Keycloak on sign in click', async ({ page }) => {
     await loginPage.signInButton.click();
-    await expect(page).toHaveURL(/realms\/yumney\/protocol\/openid-connect/);
+    await expect(page).toHaveURL(KeycloakLoginPage.url);
+    await expect(new KeycloakLoginPage(page).usernameInput).toBeVisible();
   });
 
   test('should complete full login flow and reach dashboard', async ({ page }) => {

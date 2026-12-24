@@ -32,11 +32,11 @@ public sealed partial class LlmChatServiceTests
 				HasNotes: false));
 		}
 
-		return Result<PagedResult<RecipeListItemDto>>.Success(new PagedResult<RecipeListItemDto>(
+		return new PagedResult<RecipeListItemDto>(
 			items,
 			TotalCount: items.Count,
 			Page: 1,
-			PageSize: 10));
+			PageSize: 10);
 	}
 
 	private static Result<PagedResult<CookableRecipeDto>> SuccessCookable(Guid id, string title, CookableRecipeMatchTier tier)
@@ -52,15 +52,15 @@ public sealed partial class LlmChatServiceTests
 			IngredientCount: 6,
 			Tier: tier,
 			MissingIngredients: []);
-		return Result<PagedResult<CookableRecipeDto>>.Success(new PagedResult<CookableRecipeDto>(
+		return new PagedResult<CookableRecipeDto>(
 			[item],
 			TotalCount: 1,
 			Page: 1,
-			PageSize: 5));
+			PageSize: 5);
 	}
 
 	private static Result<RecipeDetailDto> SuccessRecipeDetail(Guid id, string title) =>
-		Result<RecipeDetailDto>.Success(new RecipeDetailDto(
+		new RecipeDetailDto(
 			id,
 			title,
 			Description: null,
@@ -77,5 +77,5 @@ public sealed partial class LlmChatServiceTests
 			Tags: [],
 			IsFavorite: false,
 			Rating: null,
-			Notes: null));
+			Notes: null);
 }

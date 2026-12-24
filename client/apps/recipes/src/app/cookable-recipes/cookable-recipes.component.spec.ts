@@ -21,9 +21,6 @@ class MockIntersectionObserver implements IntersectionObserver {
   readonly thresholds: ReadonlyArray<number> = [];
 
   // eslint-disable-next-line @typescript-eslint/no-empty-function
-  constructor(_: IntersectionObserverCallback) {}
-
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   observe(): void {}
 
   // eslint-disable-next-line @typescript-eslint/no-empty-function

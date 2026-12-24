@@ -1,12 +1,13 @@
 import type { AddedItem, MergedShoppingList } from '../api';
 import {
   applyOptimisticAdd,
-  containsAddedItem,
   expandKey,
   formatSourceQuantity,
   setBought,
   sourceLiteral,
   sourceTranslationKey,
+  totalOf,
+  withoutItem,
 } from './merged-list-helpers';
 
 const list: MergedShoppingList = {
@@ -121,6 +122,27 @@ describe('applyOptimisticAdd', () => {
     expect(result.items).toHaveLength(3);
   });
 
+  it('should round the merged display quantity up like the backend when the total is fractional', () => {
+    const withButter: MergedShoppingList = {
+      items: [
+        { itemName: 'Butter', totalQuantity: 0.2, displayQuantity: 0.25, unit: 'kg', category: 'dairy', isBought: false, sources: [] },
+      ],
+    };
+    const added: AddedItem = { itemName: 'Butter', quantity: 0.11, unit: 'kg', category: 'dairy' };
+
+    const result = applyOptimisticAdd(withButter, added);
+
+    expect(result.items[0]).toMatchObject({ totalQuantity: 0.31, displayQuantity: 0.35 });
+  });
+
+  it('should round a new item up to its purchase step when it is appended', () => {
+    const added: AddedItem = { itemName: 'Onion', quantity: 0.5, unit: 'piece', category: 'produce' };
+
+    const result = applyOptimisticAdd(list, added);
+
+    expect(result.items[2]).toMatchObject({ totalQuantity: 0.5, displayQuantity: 1 });
+  });
+
   it('handles a null initial list', () => {
     const added: AddedItem = { itemName: 'Eggs', quantity: 2, unit: null, category: 'dairy' };
 
@@ -131,21 +153,20 @@ describe('applyOptimisticAdd', () => {
   });
 });
 
-describe('containsAddedItem', () => {
-  it('returns true when the list contains the added item with at least the added quantity', () => {
-    expect(containsAddedItem(list, { itemName: 'Eggs', quantity: 6, unit: null, category: 'dairy' })).toBe(true);
+describe('totalOf', () => {
+  it('should give the total of the item regardless of case', () => {
+    expect(totalOf(list, { itemName: 'EGGS', unit: null })).toBe(6);
   });
 
-  it('returns false when totalQuantity is below the added quantity', () => {
-    expect(containsAddedItem(list, { itemName: 'Eggs', quantity: 10, unit: null, category: 'dairy' })).toBe(false);
+  it('should be 0 when the unit differs or there is no list', () => {
+    expect(totalOf(list, { itemName: 'Eggs', unit: 'kg' })).toBe(0);
+    expect(totalOf(null, { itemName: 'Eggs', unit: null })).toBe(0);
   });
+});
 
-  it('matches case-insensitively', () => {
-    expect(containsAddedItem(list, { itemName: 'EGGS', quantity: 6, unit: null, category: 'dairy' })).toBe(true);
-  });
-
-  it('requires unit match', () => {
-    expect(containsAddedItem(list, { itemName: 'Flour', quantity: 1, unit: 'kg', category: 'pantry' })).toBe(false);
+describe('withoutItem', () => {
+  it('should drop only the given item', () => {
+    expect(withoutItem(list, list.items[0])?.items).toEqual(list.items.slice(1));
   });
 });
 

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { shareReplay, tap } from 'rxjs/operators';
-import { AuthService } from '@yumney/shared/auth';
+import { fetchWithSession } from '@yumney/shared/auth';
 import { API_ENDPOINTS } from '@yumney/shared/api-common';
 import type { ImportRecipeRequest } from './import-recipe-request';
 import type { ImportRecipeResponse } from './import-recipe-response';
@@ -16,6 +16,7 @@ import type { GetRecipesParams } from './get-recipes-params';
 import type { CookableRecipeListResponse, GetCookableRecipesParams } from './cookable-recipe';
 import type { RecognizedIngredientsResponse } from './recognized-ingredient';
 import type { FavoriteState } from './favorite-state';
+import { toQueryParams } from './query-params';
 
 interface SseParserState {
   eventType: string | null;
@@ -24,7 +25,6 @@ interface SseParserState {
 @Injectable({ providedIn: 'root' })
 export class RecipeApiService {
   private http = inject(HttpClient);
-  private auth = inject(AuthService);
   private recipeCache = new Map<string, Observable<RecipeDetail>>();
 
   importRecipe(request: ImportRecipeRequest): Observable<ImportRecipeResponse> {
@@ -69,12 +69,12 @@ export class RecipeApiService {
     abortController: AbortController,
     subscriber: import('rxjs').Subscriber<ImportStreamEvent>,
   ): Promise<void> {
-    const headers = this.buildSseHeaders();
+    const headers = { Accept: 'text/event-stream' };
     const { signal } = abortController;
 
     let response: Response;
     try {
-      response = await fetch(API_ENDPOINTS.recipes.importStream(url), { headers, signal });
+      response = await fetchWithSession(API_ENDPOINTS.recipes.importStream(url), { headers, signal });
     } catch {
       if (!signal.aborted) {
         // 502 = couldn't reach the upstream (network failure before we got
@@ -90,15 +90,6 @@ export class RecipeApiService {
     }
 
     await this.readSseBody(response.body, abortController, subscriber);
-  }
-
-  private buildSseHeaders(): Record<string, string> {
-    const headers: Record<string, string> = { Accept: 'text/event-stream' };
-    const token = this.auth.getAccessToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
   }
 
   private async readSseBody(
@@ -196,10 +187,12 @@ export class RecipeApiService {
   }
 
   getRecipeById(identifier: string): Observable<RecipeDetail> {
-    if (!this.recipeCache.has(identifier)) {
-      this.recipeCache.set(identifier, this.http.get<RecipeDetail>(API_ENDPOINTS.recipes.byIdentifier(identifier)).pipe(shareReplay(1)));
+    let recipe = this.recipeCache.get(identifier);
+    if (!recipe) {
+      recipe = this.http.get<RecipeDetail>(API_ENDPOINTS.recipes.byIdentifier(identifier)).pipe(shareReplay(1));
+      this.recipeCache.set(identifier, recipe);
     }
-    return this.recipeCache.get(identifier)!;
+    return recipe;
   }
 
   invalidateRecipeCache(identifier: string): void {
@@ -207,30 +200,11 @@ export class RecipeApiService {
   }
 
   getCookableRecipes(params: GetCookableRecipesParams = {}): Observable<CookableRecipeListResponse> {
-    return this.http.get<CookableRecipeListResponse>(API_ENDPOINTS.recipes.whatCanICook, {
-      params: {
-        ...(params.page != null && { page: params.page }),
-        ...(params.pageSize != null && { pageSize: params.pageSize }),
-        ...(params.fullMatchOnly === true && { fullMatchOnly: true }),
-      },
-    });
+    return this.http.get<CookableRecipeListResponse>(API_ENDPOINTS.recipes.whatCanICook, { params: toQueryParams({ ...params }) });
   }
 
   getRecipes(params: GetRecipesParams = {}): Observable<RecipeListResponse> {
-    return this.http.get<RecipeListResponse>(API_ENDPOINTS.recipes.base, {
-      params: {
-        ...(params.page != null && { page: params.page }),
-        ...(params.pageSize != null && { pageSize: params.pageSize }),
-        ...(params.sortBy != null && { sortBy: params.sortBy }),
-        ...(params.sortDirection != null && { sortDirection: params.sortDirection }),
-        ...(params.search != null && params.search !== '' && { search: params.search }),
-        ...(params.tags != null && params.tags.length > 0 && { tags: params.tags.join(',') }),
-        ...(params.difficulty != null && { difficulty: params.difficulty }),
-        ...(params.maxPrepTime != null && { maxPrepTime: params.maxPrepTime }),
-        ...(params.maxCookTime != null && { maxCookTime: params.maxCookTime }),
-        ...(params.favorites === true && { favorites: true }),
-      },
-    });
+    return this.http.get<RecipeListResponse>(API_ENDPOINTS.recipes.base, { params: toQueryParams({ ...params }) });
   }
 
   // Records a cook-mode completion (US-121). The server publishes a

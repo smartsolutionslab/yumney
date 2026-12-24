@@ -31,7 +31,7 @@ If any of these fail, fix before submitting — the registry rejects servers tha
 2. Fill in:
    - **Name:** Yumney
    - **Description:** _"From URL to cook-ready recipe in seconds — no ads, no blabla. Import recipes from any URL, plan meals for the week, assemble shopping lists, all from Claude or ChatGPT."_ (mirrors the README marketing copy)
-   - **Public URL:** `https://yumney-gateway.calmsky-ae1ea5be.canadacentral.azurecontainerapps.io/mcp` (staging) or the production URL once Phase 4 ships
+   - **Public URL:** `https://yumney-gateway.salmoncliff-9472b6ef.northeurope.azurecontainerapps.io/mcp` (staging) or the production URL once Phase 4 ships
    - **Logo:** the brand SVG/PNG; host it on the marketing site or repo raw URL, not on a CDN that requires auth
    - **Tags:** `recipes`, `meal-planning`, `shopping`, `food`
    - **Connect / setup link:** `https://github.com/smartsolutionslab/yumney/blob/main/docs/mcp/claude-setup.md` (Phase 4.1 doc; once we have a marketing site, point at that instead)

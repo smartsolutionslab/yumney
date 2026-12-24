@@ -13,11 +13,11 @@ import { getAppConfigGatewayUrl } from './app-config.service';
  * token than the one the shell populated, and DI lookup returns an empty
  * instance. The global is federation-safe.
  *
- * Order matters: register this before authInterceptor so the Authorization
- * header lands on the rewritten absolute URL.
+ * Order matters: register this before sessionInterceptor, which recognises
+ * API calls by the rewritten absolute URL.
  */
 export const apiBaseInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/') && !req.url.startsWith('/realms/')) {
+  if (!req.url.startsWith('/api/')) {
     return next(req);
   }
 

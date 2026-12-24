@@ -61,6 +61,17 @@ export default [
     },
   },
   {
+    // The remaining limits from CLAUDE.md (frontend column), for app and library code.
+    files: ['apps/**/*.ts', 'libs/**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/*.stories.ts', 'apps/*-e2e/**'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
+      'max-params': ['error', 4],
+      'max-depth': ['error', 3],
+      complexity: ['error', 10],
+    },
+  },
+  {
     files: ['apps/**/*.ts', 'libs/**/*.ts'],
     ignores: ['libs/ui/**'],
     rules: {

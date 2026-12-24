@@ -39,7 +39,7 @@ public class AddManualItemContractTests(AspireFixture fixture) : IAsyncLifetime
 		var response = await client.PostAsJsonAsync(Endpoint, new { name = "Apples" });
 
 		response.StatusCode.Should().Be(HttpStatusCode.Created);
-		response.Headers.Location!.ToString().Should().StartWith("/shopping-lists/items/");
+		response.Headers.Location!.ToString().Should().Be("/api/v1/shopping-lists/merged");
 		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
 		body.GetProperty("itemName").GetString().Should().Be("Apples");
 		body.GetProperty("quantity").GetDecimal().Should().BeGreaterThan(0m);

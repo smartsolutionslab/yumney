@@ -3,6 +3,8 @@
   "enabled": true,
   "sslRequired": "none",
   "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 7200,
+  "offlineSessionIdleTimeout": 2592000,
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -47,7 +49,8 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "defaultClientScopes": ["basic", "profile", "email", "roles", "kc-admin-api"]
     },
     {
       "clientId": "yumney-web",
@@ -61,11 +64,11 @@
         "http://localhost:*",
         "__GATEWAY_URL__/*"
       ],
-      "webOrigins": ["+"],
+      "webOrigins": ["+", "http://localhost:4200"],
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5100/* __GATEWAY_URL__/*"
+        "post.logout.redirect.uris": "http://localhost:5100/*##__GATEWAY_URL__/*"
       },
       "protocolMappers": [
         {
@@ -86,7 +89,8 @@
         "profile",
         "email",
         "roles"
-      ]
+      ],
+      "optionalClientScopes": ["offline_access"]
     }
   ],
   "components": {
@@ -118,7 +122,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["user"]
+      "realmRoles": ["user", "offline_access"]
     },
     {
       "username": "admin",
@@ -134,7 +138,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["user", "admin"]
+      "realmRoles": ["user", "admin", "offline_access"]
     },
     {
       "username": "service-account-yumney-api",

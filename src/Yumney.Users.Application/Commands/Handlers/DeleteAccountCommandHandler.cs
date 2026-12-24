@@ -52,7 +52,7 @@ public sealed partial class DeleteAccountCommandHandler(
 		if (keycloakResult is ApiError)
 		{
 			LogKeycloakDeletionFailed(keycloakId.Value);
-			return Result.Failure(DeleteAccountErrors.IdentityProviderUnavailable);
+			return DeleteAccountErrors.IdentityProviderUnavailable;
 		}
 
 		LogDeletionCompleted(keycloakId.Value);
@@ -65,7 +65,7 @@ public sealed partial class DeleteAccountCommandHandler(
 			await TrySendConfirmationAsync(emailPayload, cancellationToken);
 		}
 
-		return Result.Success();
+		return Result.Ok;
 	}
 
 	private async Task<AccountDeletionEmailPayload?> TryBuildEmailPayloadAsync(KeycloakUserId keycloakId, CancellationToken cancellationToken)

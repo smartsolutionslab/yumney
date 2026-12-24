@@ -3,7 +3,6 @@ import { TranslocoModule } from '@jsverse/transloco';
 
 @Component({
   selector: 'yn-async-state',
-  standalone: true,
   imports: [TranslocoModule],
   template: `
     @if (loading()) {

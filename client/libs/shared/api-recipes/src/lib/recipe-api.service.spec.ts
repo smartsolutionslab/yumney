@@ -1,8 +1,7 @@
 import { ReadableStream } from 'node:stream/web';
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AuthService } from '@yumney/shared/auth';
 import { RecipeApiService } from './recipe-api.service';
 import type { ImportRecipeRequest } from './import-recipe-request';
 import type { ImportRecipeResponse } from './import-recipe-response';
@@ -55,11 +54,7 @@ describe('RecipeApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: AuthService, useValue: { gatewayUrl: () => '', getAccessToken: () => 'test-token' } },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(RecipeApiService);
@@ -334,6 +329,10 @@ describe('RecipeApiService', () => {
       });
 
       expect(received.map((evt) => evt.type)).toEqual(['status', 'status', 'chunk', 'done']);
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/recipes/import'),
+        expect.objectContaining({ credentials: 'include', headers: { Accept: 'text/event-stream', 'X-Yumney-Session': '1' } }),
+      );
       expect(received[2].data).toBe('{"title":"Carbonara"}');
     });
 
@@ -362,7 +361,7 @@ describe('RecipeApiService', () => {
       // arrived in different network frames. The pre-fix parser dropped it.
       const chunkEvent = received.find((evt) => evt.type === 'chunk');
       expect(chunkEvent).toBeDefined();
-      expect(chunkEvent!.data).toBe('{"title":"Bolognese","ingredients":[]}');
+      expect(chunkEvent?.data).toBe('{"title":"Bolognese","ingredients":[]}');
 
       const doneEvent = received.find((evt) => evt.type === 'done');
       expect(doneEvent).toBeDefined();

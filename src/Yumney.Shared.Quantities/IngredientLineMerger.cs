@@ -5,8 +5,8 @@ namespace SmartSolutionsLab.Yumney.Shared.Quantities;
 /// then merge identical lines across recipes". Lives in Shared.Quantities so
 /// both Shopping and MealPlan can apply the same merge semantics without
 /// copying the math (and the same subtle rules — case-insensitive name
-/// match, unit-sensitive grouping, null-amount preservation, smart-rounding
-/// of integer originals).
+/// match, unit-sensitive grouping, null-amount preservation, unit-aware rounding
+/// via <see cref="QuantityRounder.RoundScaled"/>).
 ///
 /// Inputs and outputs are primitives: callers wrap/unwrap their own domain
 /// types at the boundary so no module's domain leaks here.
@@ -20,7 +20,7 @@ public static class IngredientLineMerger
 		{
 			foreach (var (name, amount, unit, recipeServings) in ingredients)
 			{
-				scaled.Add(new ScaledIngredientLine(name, ScaleAmount(amount, recipeServings, desiredServings), unit));
+				scaled.Add(new ScaledIngredientLine(name, ScaleAmount(amount, unit, recipeServings, desiredServings), unit));
 			}
 		}
 
@@ -30,17 +30,14 @@ public static class IngredientLineMerger
 			.ToList();
 	}
 
-	private static decimal? ScaleAmount(decimal? amount, int? recipeServings, int? desiredServings)
+	private static decimal? ScaleAmount(decimal? amount, string? unit, int? recipeServings, int? desiredServings)
 	{
 		if (amount is null) return null;
 		if (desiredServings is null || recipeServings is null or <= 0) return amount;
 		if (recipeServings == desiredServings.Value) return amount;
 
 		var ratio = (decimal)desiredServings.Value / recipeServings.Value;
-		var scaled = amount.Value * ratio;
-		return amount.Value % 1 == 0
-			? Math.Round(scaled)
-			: Math.Round(scaled, 2);
+		return QuantityRounder.RoundScaled(amount.Value * ratio, amount.Value, unit);
 	}
 
 	private static MergedIngredientLine BuildMerged(IGrouping<MergeKey, ScaledIngredientLine> group)

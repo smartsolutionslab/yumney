@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-radii-shadows-docs',
-  standalone: true,
   template: `
     <div class="docs">
       <section>

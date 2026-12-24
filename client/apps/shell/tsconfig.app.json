@@ -4,7 +4,13 @@
     "outDir": "../../dist/out-tsc",
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "../../libs/shared/*/src/index.ts",
+    "../../libs/ui/src/index.ts",
+    "../../libs/ui/src/capture.ts",
+    "../../libs/ui/src/recipe-form.ts",
+    "src/**/*.ts"
+  ],
   "exclude": [
     "jest.config.ts",
     "src/test-setup.ts",
@@ -21,5 +27,13 @@
     "src/**/*.test.jsx",
     "src/**/*.spec.jsx",
     "src/test-setup.ts"
-  ]
+  ],
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
+  }
 }

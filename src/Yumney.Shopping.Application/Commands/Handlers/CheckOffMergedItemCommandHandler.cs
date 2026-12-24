@@ -13,7 +13,7 @@ public sealed class CheckOffMergedItemCommandHandler(IShoppingEventStore eventSt
 		var (itemName, unit, isChecked) = command;
 
 		var ledger = await eventStore.FindAsync(currentUser.AsOwner(), cancellationToken);
-		if (ledger is null) return Result.Success();
+		if (ledger is null) return Result.Ok;
 
 		if (isChecked)
 		{
@@ -26,6 +26,6 @@ public sealed class CheckOffMergedItemCommandHandler(IShoppingEventStore eventSt
 
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return Result.Success();
+		return Result.Ok;
 	}
 }

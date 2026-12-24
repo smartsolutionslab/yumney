@@ -23,9 +23,8 @@ builder.Services.AddHttpContextAccessor();
 
 // CORS for browser-originating MCP clients (Claude.ai, ChatGPT custom GPTs).
 // Registered on the MCP server itself — not the gateway — so the policy lives
-// next to the resource it protects and works under both `aspire run` (project-
-// based gateway) and `aspire deploy` (Aspire.Hosting.Yarp prebuilt container,
-// which has no CORS wrapper). The `UseCors` call below runs BEFORE
+// next to the resource it protects; a published gateway adds no CORS headers.
+// The `UseCors` call below runs BEFORE
 // `UseAuthentication`, so preflight OPTIONS returns 204 with the headers
 // instead of being short-circuited to 401 by the bearer challenge.
 const string McpClientsCorsPolicy = "ExternalMcpClients";
@@ -106,8 +105,8 @@ app.MapOAuthProtectedResourceEndpoint(builder.Configuration.GetValue<string>("Mc
 app.MapGet("/openapi/v1.json", (AggregatedCapabilityRegistry registry, IConfiguration configuration) =>
 {
 	var serverUrl = configuration.GetValue<string>("McpServer:GatewayUrl") ?? "http://localhost:5100";
-	var authorizationUrl = configuration.GetValue<string>("McpServer:KeycloakAuthorizationUrl") ?? $"{KeycloakAuthExtensions.ResolveRealmUrl(configuration)}/protocol/openid-connect/auth";
-	var tokenUrl = configuration.GetValue<string>("McpServer:KeycloakTokenUrl") ?? $"{KeycloakAuthExtensions.ResolveRealmUrl(configuration)}/protocol/openid-connect/token";
+	var authorizationUrl = configuration.GetValue<string>("McpServer:KeycloakAuthorizationUrl") ?? KeycloakDefaults.AuthorizationUrl(configuration);
+	var tokenUrl = configuration.GetValue<string>("McpServer:KeycloakTokenUrl") ?? KeycloakDefaults.TokenUrl(configuration);
 	return Results.Json(OpenApiCapabilityBuilder.Build(registry, serverUrl, authorizationUrl, tokenUrl));
 }).AllowAnonymous();
 

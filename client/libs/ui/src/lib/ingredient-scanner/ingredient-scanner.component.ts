@@ -18,7 +18,6 @@ import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
 
 @Component({
   selector: 'yn-ingredient-scanner',
-  standalone: true,
   imports: [TranslocoModule, LucideAngularModule],
   templateUrl: './ingredient-scanner.component.html',
   styleUrl: './ingredient-scanner.component.scss',

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit, DestroyRef, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { ShoppingApiService, ShoppingListDetail, ShoppingListItemResponse } from '../api';
@@ -52,7 +52,6 @@ export class ShoppingDetailComponent implements OnInit {
   private shoppingApi = inject(ShoppingApiService);
   private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
   private asyncState = createAsyncState();
 
   shoppingList = signal<ShoppingListDetail | null>(null);
@@ -89,25 +88,21 @@ export class ShoppingDetailComponent implements OnInit {
 
   onToggleItem(item: ShoppingListItemResponse): void {
     const previousState = item.isChecked;
-    optimisticSignalUpdate(
-      this.shoppingList,
-      this.destroyRef,
-      () => (item.isChecked = !previousState),
-      () => (item.isChecked = previousState),
-      (list) => this.shoppingApi.checkOffItem(list.identifier, item.identifier, !previousState),
-    );
+    optimisticSignalUpdate(this.shoppingList, {
+      apply: () => (item.isChecked = !previousState),
+      rollback: () => (item.isChecked = previousState),
+      request: (list) => this.shoppingApi.checkOffItem(list.identifier, item.identifier, !previousState),
+    });
   }
 
   onChangeCategory(item: ShoppingListItemResponse, nextCategory: string): void {
     const previousCategory = item.category;
     if (previousCategory === nextCategory) return;
-    optimisticSignalUpdate(
-      this.shoppingList,
-      this.destroyRef,
-      () => (item.category = nextCategory),
-      () => (item.category = previousCategory),
-      (list) => this.shoppingApi.changeItemCategory(list.identifier, item.identifier, nextCategory),
-    );
+    optimisticSignalUpdate(this.shoppingList, {
+      apply: () => (item.category = nextCategory),
+      rollback: () => (item.category = previousCategory),
+      request: (list) => this.shoppingApi.changeItemCategory(list.identifier, item.identifier, nextCategory),
+    });
   }
 
   onCheckAll(): void {
@@ -157,16 +152,14 @@ export class ShoppingDetailComponent implements OnInit {
     if (!list) return;
 
     const previousStates = list.items.map((item) => item.isChecked);
-    optimisticSignalUpdate(
-      this.shoppingList,
-      this.destroyRef,
-      () => {
+    optimisticSignalUpdate(this.shoppingList, {
+      apply: () => {
         for (const item of list.items) item.isChecked = checked;
       },
-      () => {
+      rollback: () => {
         list.items.forEach((item, index) => (item.isChecked = previousStates[index]));
       },
-      (current) => this.shoppingApi.checkOffAllItems(current.identifier, checked),
-    );
+      request: (current) => this.shoppingApi.checkOffAllItems(current.identifier, checked),
+    });
   }
 }

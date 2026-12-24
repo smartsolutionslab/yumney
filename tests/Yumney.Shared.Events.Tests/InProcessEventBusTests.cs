@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -127,6 +128,32 @@ public class InProcessEventBusTests
 		handler.HandledEvents.Should().ContainSingle().Which.Should().Be(moduleEvent);
 	}
 
+	[Fact]
+	public async Task PublishAsync_ModuleEvent_NamesTheActivityAfterTheModuleCategory()
+	{
+		var eventBus = CreateEventBus(services => services.AddSingleton<IModuleEventHandler<TestModuleEvent>>(new TestModuleEventHandler()));
+		using var recorder = new ActivityRecorder(nameof(TestModuleEventHandler));
+
+		await eventBus.PublishAsync(new TestModuleEvent("owner-1"));
+
+		var activity = recorder.Activities.Should().ContainSingle().Subject;
+		activity.OperationName.Should().StartWith("module_event.");
+		activity.GetTagItem("event.category").Should().Be("module");
+	}
+
+	[Fact]
+	public async Task PublishAsync_IntegrationEvent_NamesTheActivityAfterTheIntegrationCategory()
+	{
+		var eventBus = CreateEventBus(services => services.AddSingleton<IIntegrationEventHandler<TestIntegrationEvent>>(new TestIntegrationEventHandler()));
+		using var recorder = new ActivityRecorder(nameof(TestIntegrationEventHandler));
+
+		await eventBus.PublishAsync(new TestIntegrationEvent());
+
+		var activity = recorder.Activities.Should().ContainSingle().Subject;
+		activity.OperationName.Should().StartWith("integration_event.");
+		activity.GetTagItem("event.category").Should().Be("integration");
+	}
+
 	private static InProcessEventBus CreateEventBus(Action<IServiceCollection> configureServices)
 	{
 		var services = new ServiceCollection();
@@ -154,6 +181,32 @@ public class InProcessEventBusTests
 			HandledEvents.Add(integrationEvent);
 			return Task.CompletedTask;
 		}
+	}
+
+	private sealed class ActivityRecorder : IDisposable
+	{
+		private readonly ActivityListener listener;
+
+		public ActivityRecorder(string handlerName)
+		{
+			listener = new ActivityListener
+			{
+				ShouldListenTo = source => source.Name == EventsDiagnostics.SourceName,
+				Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+				ActivityStopped = activity =>
+				{
+					if (activity.OperationName.EndsWith($".{handlerName}", StringComparison.Ordinal))
+					{
+						Activities.Add(activity);
+					}
+				},
+			};
+			ActivitySource.AddActivityListener(listener);
+		}
+
+		public List<Activity> Activities { get; } = [];
+
+		public void Dispose() => listener.Dispose();
 	}
 
 	private sealed class TestModuleEventHandler : IModuleEventHandler<TestModuleEvent>

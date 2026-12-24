@@ -19,7 +19,7 @@ public sealed class CreateShoppingListFromRecipesCommandHandler(
 		CancellationToken cancellationToken = default)
 	{
 		var (title, recipes) = command;
-		if (recipes.Count == 0) return Result<ShoppingListDetailDto>.Failure(CreateShoppingListFromRecipesErrors.NoRecipesProvided);
+		if (recipes.Count == 0) return CreateShoppingListFromRecipesErrors.NoRecipesProvided;
 
 		List<IngredientMergeInput> inputs = new(recipes.Count);
 		foreach (var (recipe, desiredServings) in recipes)
@@ -29,7 +29,7 @@ public sealed class CreateShoppingListFromRecipesCommandHandler(
 			inputs.Add(new IngredientMergeInput(ingredients, desiredServings));
 		}
 
-		if (inputs.Count == 0) return Result<ShoppingListDetailDto>.Failure(CreateShoppingListFromRecipesErrors.NoIngredientsResolved);
+		if (inputs.Count == 0) return CreateShoppingListFromRecipesErrors.NoIngredientsResolved;
 
 		var merged = IngredientMerger.Merge(inputs);
 		var items = merged

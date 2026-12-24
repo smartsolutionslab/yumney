@@ -40,68 +40,76 @@
     </button>
   </div>
 
-  <yn-async-state [loading]="loading()" [error]="error()" loadingKey="shopping.loading" retryKey="shopping.retry" (retry)="onRetry()" />
+  <yn-async-state
+    [loading]="loading() && !isRefreshing()"
+    [error]="error()"
+    loadingKey="shopping.loading"
+    retryKey="shopping.retry"
+    (retry)="onRetry()"
+  />
 
-  @for (group of categoryGroups(); track group.category) {
-    <yn-category-section [category]="group.category" [itemCount]="group.items.length" data-testid="shopping-category-group">
-      @for (item of group.items; track item.itemName + '|' + item.unit) {
-        <div class="item-card" data-testid="shopping-item-card">
-          <div class="item-row-container" [class.bought]="item.isBought" [class.expanded]="isExpanded(item)">
-            <input
-              type="checkbox"
-              class="bought-checkbox"
-              [checked]="item.isBought"
-              (change)="onToggleBought(item)"
-              [attr.aria-label]="t('shopping.markBought', { item: item.itemName })"
-              data-testid="shopping-item-checkbox"
-            />
-            <button
-              type="button"
-              class="item-row"
-              (click)="onToggleExpanded(item)"
-              [attr.aria-expanded]="isExpanded(item)"
-              [attr.aria-label]="t('shopping.sources.toggle')"
-              data-testid="shopping-item-row"
-            >
-              <span class="item-info">
-                <span class="item-quantity">{{ item.displayQuantity }}{{ item.unit ? ' ' + item.unit : '' }}</span>
-                <span class="item-name">{{ item.itemName }}</span>
-              </span>
-              <span class="item-meta">
-                <span class="source-count" [attr.aria-hidden]="true">{{ item.sources.length || 1 }}</span>
-                <yn-icon name="chevron-down" [size]="16" class="chevron" [attr.aria-hidden]="true" />
-              </span>
-            </button>
-            <button type="button" class="remove-btn" (click)="onRemoveItem(item.itemName)" [attr.aria-label]="t('shopping.remove')">
-              <yn-icon name="x" [size]="14" />
-            </button>
-          </div>
-          @if (isExpanded(item)) {
-            <div class="sources-panel" data-testid="shopping-sources-panel">
-              <div class="sources-header">{{ t('shopping.sources.header') }}</div>
-              @if (item.sources.length === 0) {
-                <p class="sources-empty">{{ t('shopping.sources.empty') }}</p>
-              } @else {
-                <ul class="sources-list">
-                  @for (source of item.sources; track source.occurredAt + '|' + source.source) {
-                    <li class="source-row" data-testid="shopping-source-row">
-                      <span class="source-quantity">{{ formatSourceQuantity(source, item) }}</span>
-                      @if (sourceTranslationKey(source); as key) {
-                        <span class="source-name">{{ t(key) }}</span>
-                      } @else {
-                        <span class="source-name">{{ sourceLiteral(source) }}</span>
-                      }
-                      <span class="source-date">{{ source.occurredAt | date: 'shortDate' }}</span>
-                    </li>
-                  }
-                </ul>
-              }
+  <div class="groups" [class.refreshing]="isRefreshing()" [attr.aria-busy]="isRefreshing()">
+    @for (group of categoryGroups(); track group.category) {
+      <yn-category-section [category]="group.category" [itemCount]="group.items.length" data-testid="shopping-category-group">
+        @for (item of group.items; track item.itemName + '|' + item.unit) {
+          <div class="item-card" data-testid="shopping-item-card">
+            <div class="item-row-container" [class.bought]="item.isBought" [class.expanded]="isExpanded(item)">
+              <input
+                type="checkbox"
+                class="bought-checkbox"
+                [checked]="item.isBought"
+                (change)="onToggleBought(item)"
+                [attr.aria-label]="t('shopping.markBought', { item: item.itemName })"
+                data-testid="shopping-item-checkbox"
+              />
+              <button
+                type="button"
+                class="item-row"
+                (click)="onToggleExpanded(item)"
+                [attr.aria-expanded]="isExpanded(item)"
+                [attr.aria-label]="t('shopping.sources.toggle')"
+                data-testid="shopping-item-row"
+              >
+                <span class="item-info">
+                  <span class="item-quantity">{{ item.displayQuantity }}{{ item.unit ? ' ' + item.unit : '' }}</span>
+                  <span class="item-name">{{ item.itemName }}</span>
+                </span>
+                <span class="item-meta">
+                  <span class="source-count" [attr.aria-hidden]="true">{{ item.sources.length || 1 }}</span>
+                  <yn-icon name="chevron-down" [size]="16" class="chevron" [attr.aria-hidden]="true" />
+                </span>
+              </button>
+              <button type="button" class="remove-btn" (click)="onRemoveItem(item)" [attr.aria-label]="t('shopping.remove')">
+                <yn-icon name="x" [size]="14" />
+              </button>
             </div>
-          }
-        </div>
-      }
-    </yn-category-section>
-  }
+            @if (isExpanded(item)) {
+              <div class="sources-panel" data-testid="shopping-sources-panel">
+                <div class="sources-header">{{ t('shopping.sources.header') }}</div>
+                @if (item.sources.length === 0) {
+                  <p class="sources-empty">{{ t('shopping.sources.empty') }}</p>
+                } @else {
+                  <ul class="sources-list">
+                    @for (source of item.sources; track source.occurredAt + '|' + source.source) {
+                      <li class="source-row" data-testid="shopping-source-row">
+                        <span class="source-quantity">{{ formatSourceQuantity(source, item) }}</span>
+                        @if (sourceTranslationKey(source); as key) {
+                          <span class="source-name">{{ t(key) }}</span>
+                        } @else {
+                          <span class="source-name">{{ sourceLiteral(source) }}</span>
+                        }
+                        <span class="source-date">{{ source.occurredAt | date: 'shortDate' }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </div>
+        }
+      </yn-category-section>
+    }
+  </div>
 
   @if (!loading() && totalItems() === 0) {
     <yn-empty-state

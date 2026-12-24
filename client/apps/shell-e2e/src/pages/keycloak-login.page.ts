@@ -1,6 +1,9 @@
 import { type Page, type Locator } from '@playwright/test';
 
 export class KeycloakLoginPage {
+  /** Any address of the realm: Keycloak redirects once before it shows the form. */
+  static readonly url = /\/realms\/yumney\//;
+
   readonly usernameInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;

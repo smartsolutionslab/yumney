@@ -18,7 +18,7 @@ public class LoggingQueryHandlerDecoratorTests
 	[Fact]
 	public async Task HandleAsync_Success_DelegatesAndReturnsResult()
 	{
-		var expected = Result<int>.Success(42);
+		Result<int> expected = 42;
 		inner.HandleAsync(Arg.Any<TestQuery>(), Arg.Any<CancellationToken>()).Returns(expected);
 		var decorator = new LoggingQueryHandlerDecorator<TestQuery, Result<int>>(inner, logger, metrics);
 
@@ -32,7 +32,7 @@ public class LoggingQueryHandlerDecoratorTests
 	public async Task HandleAsync_Failure_DelegatesAndReturnsResult()
 	{
 		var error = new ApiError("NOT_FOUND", "Not found", 404);
-		var expected = Result<int>.Failure(error);
+		Result<int> expected = error;
 		inner.HandleAsync(Arg.Any<TestQuery>(), Arg.Any<CancellationToken>()).Returns(expected);
 		var decorator = new LoggingQueryHandlerDecorator<TestQuery, Result<int>>(inner, logger, metrics);
 

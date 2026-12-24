@@ -12,6 +12,12 @@
     <meta name="theme-color" content="#f97316" />
   </head>
   <body>
-    <yn-root></yn-root>
+    <yn-root>
+      <!-- Shown until Angular renders the app and replaces it. -->
+      <div class="yn-splash" aria-hidden="true">
+        <span class="yn-splash-name">Yumney</span>
+        <span class="yn-splash-spinner"></span>
+      </div>
+    </yn-root>
   </body>
 </html>

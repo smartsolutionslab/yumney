@@ -6,16 +6,6 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Application.Interfaces;
 
 public interface IMealPlanReadModelRepository
 {
-	Task<WeeklyPlanDto> GetByOwnerAndWeekAsync(
-		OwnerIdentifier owner,
-		WeekIdentifier week,
-		CancellationToken cancellationToken = default);
-
-	Task<WeeklyPlannedRecipesDto> GetPlannedRecipesAsync(
-		OwnerIdentifier owner,
-		WeekIdentifier week,
-		CancellationToken cancellationToken = default);
-
 	Task<PagedResult<MealHistoryEntryDto>> SearchCookedHistoryAsync(
 		OwnerIdentifier owner,
 		SearchTerm? term,

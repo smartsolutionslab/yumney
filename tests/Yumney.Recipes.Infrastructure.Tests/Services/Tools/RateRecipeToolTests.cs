@@ -22,7 +22,7 @@ public class RateRecipeToolTests
 			.Returns(callInfo =>
 			{
 				captured = callInfo.ArgAt<RateRecipeCommand>(0);
-				return Result.Success();
+				return Result.Ok;
 			});
 
 		var tool = new RateRecipeTool(handler);
@@ -62,7 +62,7 @@ public class RateRecipeToolTests
 	public async Task RateAsync_HandlerFailure_ReturnsErrorMessage()
 	{
 		handler.HandleAsync(Arg.Any<RateRecipeCommand>(), Arg.Any<CancellationToken>())
-			.Returns(Result.Failure(new ApiError("ACCESS_DENIED", "Access denied", 403)));
+			.Returns(new ApiError("ACCESS_DENIED", "Access denied", 403));
 
 		var tool = new RateRecipeTool(handler);
 		var reply = await tool.RateAsync(Guid.NewGuid().ToString(), 4);

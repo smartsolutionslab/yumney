@@ -96,11 +96,13 @@ public class ExportShoppingListQueryHandlerTests
 	}
 
 	[Fact]
-	public async Task HandleAsync_RoundsQuantities()
+	public async Task HandleAsync_RoundsQuantitiesUpToUnitStep()
 	{
 		var items = new List<MergedShoppingItemDto>
 		{
-			new("Milk", 5.3m, 6, "L", "dairy", false, []),
+			new("Milk", 5.33m, 5.4m, "l", "dairy", false, []),
+			new("Butter", 0.3m, 0.5m, "tbsp", "dairy", false, []),
+			new("Yoghurt", 1.2m, 2m, "pack", "dairy", false, []),
 		};
 		readModel.GetByOwnerAsync(
 				OwnerIdentifier.From("user-123"),
@@ -110,7 +112,10 @@ public class ExportShoppingListQueryHandlerTests
 
 		var result = await handler.HandleAsync(new ExportShoppingListQuery());
 
-		result.ShouldSucceed().Should().Contain("6 L Milk");
+		var text = result.ShouldSucceed();
+		text.Should().Contain("5.4 l Milk");
+		text.Should().Contain("0.5 tbsp Butter");
+		text.Should().Contain("2 pack Yoghurt");
 	}
 
 	[Fact]

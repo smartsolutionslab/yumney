@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-button-docs',
-  standalone: true,
   template: `
     <div class="button-docs">
       <section>

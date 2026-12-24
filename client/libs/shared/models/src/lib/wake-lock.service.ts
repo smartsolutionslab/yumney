@@ -18,16 +18,41 @@ export class WakeLockService {
 
   private sentinel: WakeLockSentinelLike | null = null;
   private visibilityHandler: (() => void) | null = null;
-
   private releaseListener: (() => void) | null = null;
 
+  // What the caller asked for, as opposed to `active`: the browser takes the
+  // lock away whenever the page is hidden, and we want it back afterwards.
+  private wanted = false;
+
   async acquire(): Promise<void> {
-    if (!this.supported() || this.sentinel !== null) {
-      return;
+    if (!this.supported()) return;
+    this.wanted = true;
+    this.installVisibilityHandler();
+    await this.requestLock();
+  }
+
+  async release(): Promise<void> {
+    this.wanted = false;
+    this.removeVisibilityHandler();
+    const sentinel = this.sentinel;
+    if (sentinel) {
+      if (this.releaseListener) sentinel.removeEventListener('release', this.releaseListener);
+      this.releaseListener = null;
+      this.sentinel = null;
+      await this.releaseQuietly(sentinel);
     }
+    this.active.set(false);
+  }
+
+  private async requestLock(): Promise<void> {
+    const wakeLock = (navigator as unknown as WakeLockNavigator).wakeLock;
+    if (!wakeLock || this.sentinel !== null) return;
     try {
-      const nav = navigator as unknown as WakeLockNavigator;
-      const sentinel = await nav.wakeLock!.request('screen');
+      const sentinel = await wakeLock.request('screen');
+      if (!this.wanted || this.sentinel !== null) {
+        await this.releaseQuietly(sentinel);
+        return;
+      }
       this.sentinel = sentinel;
       this.active.set(true);
       this.releaseListener = () => {
@@ -36,34 +61,24 @@ export class WakeLockService {
         this.releaseListener = null;
       };
       sentinel.addEventListener('release', this.releaseListener);
-      this.installVisibilityHandler();
     } catch {
       this.active.set(false);
     }
   }
 
-  async release(): Promise<void> {
-    if (this.sentinel) {
-      if (this.releaseListener) {
-        this.sentinel.removeEventListener('release', this.releaseListener);
-        this.releaseListener = null;
-      }
-      try {
-        await this.sentinel.release();
-      } catch {
-        /* ignore */
-      }
-      this.sentinel = null;
+  private async releaseQuietly(sentinel: WakeLockSentinelLike): Promise<void> {
+    try {
+      await sentinel.release();
+    } catch {
+      /* ignore */
     }
-    this.active.set(false);
-    this.removeVisibilityHandler();
   }
 
   private installVisibilityHandler(): void {
     if (this.visibilityHandler || typeof document === 'undefined') return;
     this.visibilityHandler = () => {
-      if (document.visibilityState === 'visible' && this.sentinel === null && this.active()) {
-        void this.acquire();
+      if (document.visibilityState === 'visible' && this.wanted) {
+        void this.requestLock();
       }
     };
     document.addEventListener('visibilitychange', this.visibilityHandler);

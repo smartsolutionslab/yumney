@@ -4,20 +4,23 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using RedisRateLimiting;
 using SmartSolutionsLab.Yumney.ServiceDefaults;
-using StackExchange.Redis;
 
 namespace SmartSolutionsLab.Yumney.Shared.Web;
 
 /// <content>
 /// Per-policy rate-limit wiring. Three policies share the same Redis-backed
-/// partitioning shape but differ in algorithm (sliding/fixed window) and
-/// per-user vs per-IP key derivation.
+/// partitioning (with an in-memory fallback, see <see cref="FallbackRateLimitPartition"/>)
+/// but differ in algorithm (sliding/fixed window) and per-user vs per-IP key derivation.
 /// </content>
 public static partial class HostBuilderExtensions
 {
+#pragma warning disable SA1311
+	private static readonly RateLimitRule recipeImportRule = new(RateLimitPolicies.RecipeImport, 10, TimeSpan.FromMinutes(1));
+	private static readonly RateLimitRule generalApiRule = new(RateLimitPolicies.GeneralApi, 60, TimeSpan.FromMinutes(1));
+	private static readonly RateLimitRule anonymousAuthRule = new(RateLimitPolicies.AnonymousAuth, 10, TimeSpan.FromMinutes(1));
+#pragma warning restore SA1311
+
 	private static WebApplicationBuilder AddYumneyRateLimiting(this WebApplicationBuilder builder)
 	{
 		var isE2ETests = builder.Configuration.GetValue<bool>("E2ETests");
@@ -37,12 +40,7 @@ public static partial class HostBuilderExtensions
 			if (isE2ETests) return RateLimitPartition.GetNoLimiter("e2e-tests");
 
 			var userId = context.User?.FindFirstValue(KeycloakClaimTypes.Subject) ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
-			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(userId, _ => new RedisSlidingWindowRateLimiterOptions
-			{
-				PermitLimit = 10,
-				Window = TimeSpan.FromMinutes(1),
-				ConnectionMultiplexerFactory = () => context.RequestServices.GetRequiredService<IConnectionMultiplexer>(),
-			});
+			return FallbackRateLimitPartition.SlidingWindow(context, userId, recipeImportRule);
 		});
 
 	private static void AddGeneralApiPolicy(this RateLimiterOptions options, bool isE2ETests) =>
@@ -51,12 +49,7 @@ public static partial class HostBuilderExtensions
 			if (isE2ETests) return RateLimitPartition.GetNoLimiter("e2e-tests");
 
 			var userId = context.User?.FindFirstValue(KeycloakClaimTypes.Subject) ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
-			return RedisRateLimitPartition.GetFixedWindowRateLimiter(userId, _ => new RedisFixedWindowRateLimiterOptions
-			{
-				PermitLimit = 60,
-				Window = TimeSpan.FromMinutes(1),
-				ConnectionMultiplexerFactory = () => context.RequestServices.GetRequiredService<IConnectionMultiplexer>(),
-			});
+			return FallbackRateLimitPartition.FixedWindow(context, userId, generalApiRule);
 		});
 
 	// Anonymous-only — partitions by client IP (resolved via ForwardedHeaders).
@@ -69,11 +62,6 @@ public static partial class HostBuilderExtensions
 			if (isE2ETests) return RateLimitPartition.GetNoLimiter("e2e-tests");
 
 			var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(clientIp, _ => new RedisSlidingWindowRateLimiterOptions
-			{
-				PermitLimit = 10,
-				Window = TimeSpan.FromMinutes(1),
-				ConnectionMultiplexerFactory = () => context.RequestServices.GetRequiredService<IConnectionMultiplexer>(),
-			});
+			return FallbackRateLimitPartition.SlidingWindow(context, clientIp, anonymousAuthRule);
 		});
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
-import { concat, last, toArray } from 'rxjs';
+import { concat, shareReplay, toArray } from 'rxjs';
 import { MealPlanApiService, type WeekSuggestion, type WeekSuggestionEntry } from '@yumney/shared/api-meal-plan';
 import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
@@ -46,7 +46,7 @@ export class MealSuggestionPanelComponent {
     // Sequential: the WeeklyPlan aggregate is event-sourced with optimistic
     // concurrency, so parallel assigns to the same week throw
     // ConcurrencyConflictException on all but the first write. `concat`
-    // chains the assigns in order; `last` waits for the final response.
+    // chains the assigns in order; `toArray` waits for the final response.
     const assignments = entries.map((entry) =>
       this.api.assignRecipe(this.year(), this.week(), {
         day: entry.day,
@@ -56,7 +56,12 @@ export class MealSuggestionPanelComponent {
       }),
     );
 
-    this.acceptState.execute(concat(...assignments).pipe(toArray(), last()), ERROR_MAPS.mealPlanner.assign, () => {
+    // Subscribed separately from the panel: swiping to another week removes the
+    // panel, and the week would otherwise be left half planned.
+    const saved = concat(...assignments).pipe(toArray(), shareReplay(1));
+    saved.subscribe({ error: () => undefined });
+
+    this.acceptState.execute(saved, ERROR_MAPS.mealPlanner.assign, () => {
       this.suggestion.set(null);
       this.planAccepted.emit();
     });

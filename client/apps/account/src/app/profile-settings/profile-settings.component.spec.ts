@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 import { provideYumneyIcons } from '@yumney/ui';
 import { ProfileSettingsComponent } from './profile-settings.component';
 import { UserProfileApiService, type UserProfile } from '../api';
-import { setupTranslocoTesting } from '@yumney/shared/models';
+import { LanguageService, ThemeService, setupTranslocoTesting } from '@yumney/shared/models';
 
 const en = {
   account: {
@@ -184,5 +184,49 @@ describe('ProfileSettingsComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Retry');
+  });
+
+  it('should persist the language through the language service when the user changes it', () => {
+    const language = TestBed.inject(LanguageService);
+    const switchTo = vi.spyOn(language, 'switchTo');
+
+    fixture.componentInstance['preferredLanguage'].set('de');
+    fixture.detectChanges();
+
+    expect(switchTo).toHaveBeenCalledWith('de');
+    expect(language.activeLangSignal()).toBe('de');
+    expect(localStorage.getItem('yn-language')).toBe('de');
+  });
+
+  it('should not switch the language when the profile fails to load', async () => {
+    apiMock.getProfile.mockReturnValue(throwError(() => new Error('fail')));
+    const failed = TestBed.createComponent(ProfileSettingsComponent);
+    const switchTo = vi.spyOn(TestBed.inject(LanguageService), 'switchTo');
+
+    failed.componentInstance['preferredLanguage'].set('de');
+    failed.detectChanges();
+
+    expect(switchTo).not.toHaveBeenCalled();
+  });
+
+  it('should not overwrite the stored theme when the profile fails to load', () => {
+    apiMock.getProfile.mockReturnValue(throwError(() => new Error('fail')));
+    const failed = TestBed.createComponent(ProfileSettingsComponent);
+    const setTheme = vi.spyOn(TestBed.inject(ThemeService), 'setTheme');
+
+    failed.detectChanges();
+
+    expect(setTheme).not.toHaveBeenCalled();
+  });
+
+  it('should save a change made right before leaving the page', () => {
+    fixture.componentInstance['displayName'].set('Updated');
+    fixture.componentInstance['onChange']();
+    fixture.detectChanges();
+
+    fixture.destroy();
+
+    expect(apiMock.updateProfile).toHaveBeenCalledTimes(1);
+    expect(apiMock.updateProfile.mock.calls[0][0].displayName).toBe('Updated');
   });
 });

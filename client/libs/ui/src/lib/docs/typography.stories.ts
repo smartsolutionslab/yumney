@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'yn-typography-docs',
-  standalone: true,
   template: `
     <div class="type-docs">
       <section>

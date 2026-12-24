@@ -3,7 +3,10 @@ using System.Threading.RateLimiting;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using SmartSolutionsLab.Yumney.Mcp.Server.RateLimit;
+using StackExchange.Redis;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Mcp.Server.Tests.RateLimit;
@@ -76,5 +79,35 @@ public class McpRateLimitTests
 		options.AddMcpPolicy(isE2ETests: true);
 
 		options.OnRejected.Should().NotBeNull("the 429 response shape is meaningful for LLM back-off and must always be wired");
+	}
+
+	[Fact]
+	public void Partition_RedisConnected_CountsInRedisUnderTheUserKey()
+	{
+		var partition = McpRateLimit.Partition(CreateContext(redisConnected: true));
+
+		partition.PartitionKey.Should().Be("user-123");
+	}
+
+	[Fact]
+	public void Partition_RedisDisconnected_CountsInMemoryUnderTheLocalKey()
+	{
+		var partition = McpRateLimit.Partition(CreateContext(redisConnected: false));
+		using var limiter = partition.Factory(partition.PartitionKey);
+
+		partition.PartitionKey.Should().Be("local:user-123");
+		Enumerable.Range(0, McpRateLimit.PermitLimit).Should().OnlyContain(_ => limiter.AttemptAcquire(1).IsAcquired);
+		limiter.AttemptAcquire(1).IsAcquired.Should().BeFalse();
+	}
+
+	private static DefaultHttpContext CreateContext(bool redisConnected)
+	{
+		var redis = Substitute.For<IConnectionMultiplexer>();
+		redis.IsConnected.Returns(redisConnected);
+		return new DefaultHttpContext
+		{
+			User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "user-123")], authenticationType: "test")),
+			RequestServices = new ServiceCollection().AddSingleton(redis).AddLogging().BuildServiceProvider(),
+		};
 	}
 }

@@ -216,4 +216,19 @@ describe('ShoppingDetailComponent', () => {
       expect(warningSpy.mock.calls[0][0]).toBe('shopping.detail.bring.notInstalled');
     }));
   });
+
+  it('should preselect the category of each item', fakeAsync(() => {
+    const items = [
+      { name: 'Milk', amount: 1, unit: 'L', category: 'dairy' },
+      { name: 'Rice', amount: 1, unit: 'kg', category: 'pantry' },
+    ];
+    setupTestBed(vi.fn().mockReturnValue(of({ ...mockDetail, items })));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const pickers = Array.from(fixture.nativeElement.querySelectorAll('.category-picker')) as HTMLSelectElement[];
+
+    expect(pickers.map((picker) => picker.value).sort()).toEqual(['dairy', 'pantry']);
+  }));
 });

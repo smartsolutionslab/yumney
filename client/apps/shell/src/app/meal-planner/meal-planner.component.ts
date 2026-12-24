@@ -1,18 +1,16 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, inject, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, effect, inject, linkedSignal, signal, computed } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { MealPlanApiService, type WeeklyPlan, type MealSlot, type GenerateShoppingListResult } from '@yumney/shared/api-meal-plan';
-import { injectAsyncStates, ERROR_MAPS, UI } from '@yumney/shared/models';
+import { injectAsyncStates, ERROR_MAPS, resourceError, UI } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 import { MealSuggestionPanelComponent } from './meal-suggestion-panel/meal-suggestion-panel.component';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
-import { DAY_NAMES, getCurrentWeek, isToday } from './meal-planner-dates';
-
-const WEEKS_PER_YEAR = 52;
+import { DAY_NAMES, isoWeekOf, isToday, weeksInIsoYear } from './meal-planner-dates';
 
 @Component({
   selector: 'yn-meal-planner',
-  standalone: true,
   imports: [TranslocoModule, IconComponent, AsyncStateComponent, MealSuggestionPanelComponent],
   templateUrl: './meal-planner.component.html',
   styleUrl: './meal-planner.component.scss',
@@ -24,33 +22,37 @@ export class MealPlannerComponent {
   private route = inject(ActivatedRoute);
   private host = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
-  private states = injectAsyncStates('load', 'generate', 'clearSlot', 'copy');
+  private states = injectAsyncStates('generate', 'clearSlot', 'copy');
 
-  protected year = signal(new Date().getFullYear());
-  protected weekNumber = signal(getCurrentWeek());
-  protected plan = signal<WeeklyPlan | null>(null);
-  protected loading = this.states.load.isLoading;
+  private currentWeek = isoWeekOf();
+
+  protected year = signal(this.currentWeek.year);
+  protected weekNumber = signal(this.currentWeek.week);
+
+  // Swiping through weeks cancels the request still in flight, so a slow answer
+  // for an earlier week never overwrites the one on screen.
+  private planResource = rxResource({
+    params: () => ({ year: this.year(), week: this.weekNumber() }),
+    stream: ({ params }) => this.api.getWeeklyPlan(params.year, params.week),
+  });
+  private loadError = resourceError(this.planResource, ERROR_MAPS.mealPlanner.load);
+
+  protected plan = computed<WeeklyPlan | null>(() => (this.planResource.hasValue() ? this.planResource.value() : null));
+  protected loading = this.planResource.isLoading;
   protected error = computed(
-    () =>
-      this.states.load.serverError() ??
-      this.states.generate.serverError() ??
-      this.states.clearSlot.serverError() ??
-      this.states.copy.serverError(),
+    () => this.loadError() ?? this.states.generate.serverError() ?? this.states.clearSlot.serverError() ?? this.states.copy.serverError(),
   );
   protected generatingList = this.states.generate.isLoading;
   protected copyingToCurrent = this.states.copy.isLoading;
-  protected shoppingResult = signal<GenerateShoppingListResult | null>(null);
 
   protected weekLabel = computed(() => `${this.year()}-W${String(this.weekNumber()).padStart(2, '0')}`);
 
-  private currentYear = new Date().getFullYear();
-  private currentWeekNumber = getCurrentWeek();
+  // Belongs to one week, so it disappears when another one is opened.
+  protected shoppingResult = linkedSignal<string, GenerateShoppingListResult | null>({ source: this.weekLabel, computation: () => null });
 
   protected isPastWeek = computed(() => {
-    const year = this.year();
-    if (year < this.currentYear) return true;
-    if (year > this.currentYear) return false;
-    return this.weekNumber() < this.currentWeekNumber;
+    const { year, week } = this.currentWeek;
+    return this.year() < year || (this.year() === year && this.weekNumber() < week);
   });
 
   protected days = DAY_NAMES;
@@ -69,10 +71,12 @@ export class MealPlannerComponent {
     const yearParam = Number(queryParams.get('year'));
     const weekParam = Number(queryParams.get('week'));
     if (Number.isInteger(yearParam) && yearParam > 0) this.year.set(yearParam);
-    if (Number.isInteger(weekParam) && weekParam > 0 && weekParam <= WEEKS_PER_YEAR) {
+    if (Number.isInteger(weekParam) && weekParam > 0 && weekParam <= weeksInIsoYear(this.year())) {
       this.weekNumber.set(weekParam);
     }
-    this.loadPlan();
+    effect(() => {
+      if (this.planResource.status() === 'resolved') queueMicrotask(() => this.scrollTodayIntoView());
+    });
     attachHorizontalSwipe(this.host.nativeElement, this.destroyRef, {
       onSwipeLeft: () => this.onNextWeek(),
       onSwipeRight: () => this.onPreviousWeek(),
@@ -90,21 +94,19 @@ export class MealPlannerComponent {
   protected onPreviousWeek(): void {
     if (this.weekNumber() <= 1) {
       this.year.update((year) => year - 1);
-      this.weekNumber.set(WEEKS_PER_YEAR);
+      this.weekNumber.set(weeksInIsoYear(this.year()));
     } else {
       this.weekNumber.update((week) => week - 1);
     }
-    this.loadPlan();
   }
 
   protected onNextWeek(): void {
-    if (this.weekNumber() >= WEEKS_PER_YEAR) {
+    if (this.weekNumber() >= weeksInIsoYear(this.year())) {
       this.year.update((year) => year + 1);
       this.weekNumber.set(1);
     } else {
       this.weekNumber.update((week) => week + 1);
     }
-    this.loadPlan();
   }
 
   protected hasRecipeSlots = computed(() => this.plan()?.slots.some((slot) => slot.contentType === 'Recipe') ?? false);
@@ -112,16 +114,18 @@ export class MealPlannerComponent {
   protected canSuggest = computed(() => this.plan() !== null && !this.isPastWeek() && !this.hasRecipeSlots());
 
   protected onSuggestionAccepted(): void {
-    this.loadPlan();
+    this.planResource.reload();
   }
 
   protected onGenerateShoppingList(): void {
     this.shoppingResult.set(null);
+    const week = this.weekLabel();
 
     this.states.generate.execute(
       this.api.generateShoppingList(this.year(), this.weekNumber()),
       ERROR_MAPS.mealPlanner.generateShoppingList,
       (result) => {
+        if (this.weekLabel() !== week) return;
         this.shoppingResult.set(result);
         setTimeout(() => this.shoppingResult.set(null), UI.RESULT_DISPLAY_MS);
       },
@@ -132,16 +136,18 @@ export class MealPlannerComponent {
     if (this.isPastWeek()) return;
     void this.router.navigate(['/recipes'], {
       queryParams: {
-        assignTo: `${this.year()}-W${String(this.weekNumber()).padStart(2, '0')}-${day}`,
+        assignTo: `${this.weekLabel()}-${day}`,
       },
     });
   }
 
   protected onClearSlot(day: string): void {
     if (this.isPastWeek()) return;
-    this.states.clearSlot.execute(this.api.clearSlot(this.year(), this.weekNumber(), { day }), ERROR_MAPS.mealPlanner.clearSlot, (plan) =>
-      this.plan.set(plan),
-    );
+    const week = this.weekLabel();
+    this.states.clearSlot.execute(this.api.clearSlot(this.year(), this.weekNumber(), { day }), ERROR_MAPS.mealPlanner.clearSlot, (plan) => {
+      // The user may have swiped on; the answer must not replace the week now on screen.
+      if (this.weekLabel() === week) this.planResource.set(plan);
+    });
   }
 
   protected onCopyToCurrentWeek(): void {
@@ -149,21 +155,15 @@ export class MealPlannerComponent {
     const srcYear = this.year();
     const srcWeek = this.weekNumber();
     this.states.copy.execute(
-      this.api.copyPlanToWeek(srcYear, srcWeek, this.currentYear, this.currentWeekNumber),
+      this.api.copyPlanToWeek(srcYear, srcWeek, this.currentWeek.year, this.currentWeek.week),
       ERROR_MAPS.mealPlanner.copyToWeek,
       () => {
-        this.year.set(this.currentYear);
-        this.weekNumber.set(this.currentWeekNumber);
-        this.loadPlan();
+        this.year.set(this.currentWeek.year);
+        this.weekNumber.set(this.currentWeek.week);
+        // Needed when the user has already swiped to the current week; otherwise the week change loads it.
+        this.planResource.reload();
       },
     );
-  }
-
-  private loadPlan(): void {
-    this.states.load.execute(this.api.getWeeklyPlan(this.year(), this.weekNumber()), ERROR_MAPS.mealPlanner.load, (plan) => {
-      this.plan.set(plan);
-      queueMicrotask(() => this.scrollTodayIntoView());
-    });
   }
 
   private scrollTodayIntoView(): void {
@@ -173,10 +173,11 @@ export class MealPlannerComponent {
   }
 
   protected onRetry(): void {
-    this.loadPlan();
+    this.planResource.reload();
   }
 
   protected isToday(dayName: string): boolean {
-    return isToday(dayName);
+    const { year, week } = this.currentWeek;
+    return this.year() === year && this.weekNumber() === week && isToday(dayName);
   }
 }

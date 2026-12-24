@@ -32,7 +32,8 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 /// round-trip that would race.
 /// </summary>
 /// <param name="context">Shopping database holding the ledger read model.</param>
-public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
+/// <param name="timeProvider">Clock for the read model's timestamps.</param>
+public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context, TimeProvider timeProvider)
 	: IModuleEventHandler<ShoppingItemAddedModuleEvent>,
 	  IModuleEventHandler<ShoppingItemBoughtModuleEvent>,
 	  IModuleEventHandler<ShoppingItemConsumedModuleEvent>,
@@ -48,8 +49,8 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 		var ownerId = moduleEvent.OwnerId;
 		var itemName = inner.ItemName.Value;
 		var category = (IngredientCategoryResolver.Resolve(itemName) ?? IngredientCategory.Other).Value;
-		var sourcesJson = SerializeSources(quantity, inner.Source);
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
+		var sourcesJson = SerializeSources(quantity, inner.Source, now);
 
 		// Optimistic insert via the EF tracker. The natural-key unique index
 		// turns a duplicate into a DbUpdateException that the catch routes to
@@ -110,7 +111,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	public Task HandleAsync(ShoppingItemBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertStateAsync(
 			moduleEvent.OwnerId,
 			inner.ItemName,
@@ -134,7 +135,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	public Task HandleAsync(ShoppingItemUndoBoughtModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertStateAsync(
 			moduleEvent.OwnerId,
 			inner.ItemName,
@@ -156,7 +157,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	public Task HandleAsync(ShoppingItemConsumedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertStateAsync(
 			moduleEvent.OwnerId,
 			inner.ItemName,
@@ -176,7 +177,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 		var itemName = inner.ItemName.Value;
 		var unit = inner.Quantity.Unit?.Value;
 		var quantity = inner.Quantity.Amount.Value;
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 
 		// Decrement first; if the running total drops to <=0 the second pass
 		// deletes the row. No UPSERT — removing nothing is a no-op, not a
@@ -205,7 +206,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	{
 		var inner = moduleEvent.Inner;
 		var newQuantity = inner.NewQuantity.Amount.Value;
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		return UpsertStateAsync(
 			moduleEvent.OwnerId,
 			inner.ItemName,
@@ -258,7 +259,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 			IsBought = false,
 			BoughtAt = null,
 			SourcesJson = "[]",
-			LastUpdated = DateTime.UtcNow,
+			LastUpdated = timeProvider.GetUtcNow().UtcDateTime,
 		};
 		stubFromExisting(stub);
 		context.Set<ShoppingLedgerReadItem>().Add(stub);
@@ -279,9 +280,9 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 	}
 
 #pragma warning disable SA1204
-	private static string SerializeSources(decimal quantity, string source)
+	private static string SerializeSources(decimal quantity, string source, DateTime occurredAt)
 	{
-		var entry = new SourceEntry(quantity, source, DateTime.UtcNow);
+		var entry = new SourceEntry(quantity, source, occurredAt);
 		return JsonSerializer.Serialize<List<SourceEntry>>([entry]);
 	}
 #pragma warning restore SA1204

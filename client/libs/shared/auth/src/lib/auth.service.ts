@@ -1,28 +1,19 @@
-import { Injectable, signal, computed, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { OAuthService } from 'angular-oauth2-oidc';
-import { createAuthConfig } from './auth-config';
-import { AppConfigService } from './app-config.service';
-import { REMEMBER_ME_KEY } from './auth-storage.factory';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ToastService } from '@yumney/shared/models';
+import { getAppConfigGatewayUrl } from './app-config.service';
 import type { AuthUser } from './auth-user';
+import { BrowserLocation } from './browser-location';
+import { readLastUser, rememberLastUser, removeFormerTokens } from './last-user';
+import { fetchWithSession } from './session-request';
 
-async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const SESSION_TIMEOUT_MS = 10_000;
 
+/** The login lives in the gateway; the app only knows who is signed in (ADR 0004). */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   isLoading = signal(true);
-  isAuthenticated = signal(false);
   currentUser = signal<AuthUser | null>(null);
+  isAuthenticated = computed(() => this.currentUser() !== null);
   displayName = computed(() => this.currentUser()?.preferredUsername ?? this.currentUser()?.email ?? null);
   shortName = computed(() => {
     const name = this.displayName();
@@ -36,85 +27,62 @@ export class AuthService {
     return name ? name[0].toUpperCase() : null;
   });
 
-  private destroyRef = inject(DestroyRef);
-  private appConfig = inject(AppConfigService);
-
-  constructor(private oauthService: OAuthService) {}
+  private location = inject(BrowserLocation);
+  private toasts = inject(ToastService);
+  private pendingCheck: Promise<void> | null = null;
 
   async initialize(): Promise<void> {
-    // AppConfigService is loaded via APP_INITIALIZER before this runs, so
-    // reading synchronously is safe.
-    const { keycloakUrl, keycloakRealm, keycloakClientId, gatewayUrl } = this.appConfig.get();
-    const authConfig = createAuthConfig(keycloakUrl, keycloakRealm, keycloakClientId, gatewayUrl);
+    removeFormerTokens();
+    this.currentUser.set(readLastUser());
+    await this.checkSession();
+    this.isLoading.set(false);
+  }
 
-    this.oauthService.configure(authConfig);
-    this.oauthService.setupAutomaticSilentRefresh();
-
-    this.oauthService.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.updateAuthState();
-    });
-
-    try {
-      // createAuthConfig already sets loginUrl / tokenEndpoint / userinfoEndpoint
-      // / logoutUrl / jwksUri deterministically from the Keycloak URL + realm,
-      // so we don't need the OIDC discovery document to run the flow. The
-      // previous loadDiscoveryDocument() call hung indefinitely in CI (HTTP
-      // fetch succeeded with 200, but something downstream — likely JWKS —
-      // never resolved), which stalled APP_INITIALIZER and blocked
-      // bootstrapApplication. tryLogin() also wrapped in a timeout as belt &
-      // suspenders in case the cookie-based session lookup hangs.
-      await withTimeout(this.oauthService.tryLogin(), 10_000, 'tryLogin');
-      this.updateAuthState();
-    } catch (err) {
-      // Keycloak unreachable or tryLogin stalled — app continues
-      // unauthenticated. Logging the cause helps future CI debugging.
-      console.warn('[auth] initialize failed:', err);
-    } finally {
-      this.isLoading.set(false);
-    }
+  /** Asks the gateway who is signed in. Keeps the known user when it cannot be reached, so the app works offline. */
+  checkSession(): Promise<void> {
+    this.pendingCheck ??= this.loadUser().finally(() => (this.pendingCheck = null));
+    return this.pendingCheck;
   }
 
   login(rememberMe = false): void {
-    if (rememberMe) {
-      localStorage.setItem(REMEMBER_ME_KEY, 'true');
-    } else {
-      localStorage.removeItem(REMEMBER_ME_KEY);
-    }
-    this.oauthService.initCodeFlow();
-  }
-
-  logout(): void {
-    this.oauthService.logOut();
-    this.isAuthenticated.set(false);
-    this.currentUser.set(null);
-    localStorage.removeItem(REMEMBER_ME_KEY);
-  }
-
-  getAccessToken(): string | null {
-    return this.oauthService.hasValidAccessToken() ? this.oauthService.getAccessToken() : null;
+    this.openLogin({ remember: String(rememberMe) });
   }
 
   forgotPassword(): void {
-    this.oauthService.initCodeFlow('', { kc_action: 'UPDATE_PASSWORD' });
+    this.openLogin({ changePassword: 'true' });
   }
 
-  private updateAuthState(): void {
-    const hasValidToken = this.oauthService.hasValidAccessToken();
-    this.isAuthenticated.set(hasValidToken);
-
-    if (hasValidToken) {
-      const claims = this.oauthService.getIdentityClaims();
-      if (claims) {
-        const { sub, email, preferred_username, realm_access } = claims;
-        this.currentUser.set({
-          sub,
-          email,
-          preferredUsername: preferred_username,
-          roles: realm_access?.['roles'] ?? [],
-        });
-      }
-    } else {
-      this.currentUser.set(null);
+  async logout(): Promise<void> {
+    try {
+      const response = await fetchWithSession('/session/logout', { method: 'POST' });
+      if (!response.ok) throw new Error(`Logout answered ${response.status}`);
+      const { logoutUrl } = (await response.json()) as { logoutUrl: string };
+      this.setUser(null);
+      this.location.open(logoutUrl);
+    } catch {
+      // The session still exists, so the app must not look signed out.
+      this.toasts.error('common.errors.serviceUnavailable');
     }
+  }
+
+  private async loadUser(): Promise<void> {
+    try {
+      const response = await fetchWithSession('/session', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) });
+      if (!response.ok) return;
+      const { user } = (await response.json()) as { user: AuthUser | null };
+      this.setUser(user);
+    } catch {
+      // Offline or gateway unreachable.
+    }
+  }
+
+  private setUser(user: AuthUser | null): void {
+    this.currentUser.set(user);
+    rememberLastUser(user);
+  }
+
+  private openLogin(parameters: Record<string, string>): void {
+    const query = new URLSearchParams({ returnUrl: '/', ...parameters });
+    this.location.open(`${getAppConfigGatewayUrl()}/session/login?${query}`);
   }
 }

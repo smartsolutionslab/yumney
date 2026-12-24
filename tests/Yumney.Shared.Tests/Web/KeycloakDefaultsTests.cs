@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
-using SmartSolutionsLab.Yumney.Shared.Web;
+using SmartSolutionsLab.Yumney.ServiceDefaults;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Shared.Tests.Web;

@@ -8,49 +8,6 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel
 
 public sealed class MealPlanReadModelRepository(MealPlanReadDbContext context) : IMealPlanReadModelRepository
 {
-	public async Task<WeeklyPlanDto> GetByOwnerAndWeekAsync(OwnerIdentifier owner, WeekIdentifier week, CancellationToken cancellationToken = default)
-	{
-		var ownerId = owner.Value;
-		var weekValue = week.Value;
-
-		var weekItem = await context.MealPlanWeekReadItems
-			.AsNoTracking()
-			.FirstOrDefaultAsync(weekRow => weekRow.OwnerId == ownerId && weekRow.Week == weekValue, cancellationToken);
-
-		if (weekItem is null)
-		{
-			return MealPlanReadModelMappingExtensions.EmptyWeeklyPlanDto(weekValue, SlotServings.DefaultValue);
-		}
-
-		var slotRows = await context.MealPlanSlotReadItems
-			.AsNoTracking()
-			.Where(slot => slot.OwnerId == ownerId && slot.Week == weekValue)
-			.ToListAsync(cancellationToken);
-
-		var visible = weekItem.IsExtendedMode
-			? slotRows
-			: slotRows.Where(slot => slot.MealType == MealType.Dinner.ToString()).ToList();
-
-		return weekItem.ToWeeklyPlanDto(visible);
-	}
-
-	public async Task<WeeklyPlannedRecipesDto> GetPlannedRecipesAsync(OwnerIdentifier owner, WeekIdentifier week, CancellationToken cancellationToken = default)
-	{
-		var ownerId = owner.Value;
-		var weekValue = week.Value;
-		var recipeContent = SlotContentType.Recipe.ToString();
-
-		var slotRows = await context.MealPlanSlotReadItems
-			.AsNoTracking()
-			.Where(slot => slot.OwnerId == ownerId
-				&& slot.Week == weekValue
-				&& slot.ContentType == recipeContent
-				&& slot.RecipeIdentifier != null)
-			.ToListAsync(cancellationToken);
-
-		return slotRows.ToWeeklyPlannedRecipesDto(weekValue);
-	}
-
 	public async Task<PagedResult<MealHistoryEntryDto>> SearchCookedHistoryAsync(
 		OwnerIdentifier owner,
 		SearchTerm? term,

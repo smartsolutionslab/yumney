@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -48,12 +47,17 @@ public static partial class HostBuilderExtensions
 		builder.Services.AddQueryCounting();
 		builder.Services.TryAddSingleton(TimeProvider.System);
 		builder.Services.AddHttpClient();
+
+		// Keycloak stays out of /ready: tokens are validated against cached signing
+		// keys, so a Keycloak restart must not take every replica out of the load
+		// balancer at once. /health still reports it.
 		builder.Services.AddHealthChecks()
-			.AddCheck<HealthChecks.KeycloakHealthCheck>("keycloak", tags: ["ready"])
+			.AddCheck<HealthChecks.KeycloakHealthCheck>("keycloak")
 			.AddCheck<HealthChecks.RedisHealthCheck>("redis", tags: ["ready"]);
 
+		builder.Services.AddKeycloakJwtBearer(builder.Configuration, builder.Environment);
+
 		return builder
-			.AddYumneyAuthentication()
 			.AddYumneyEventBus(outboxConnectionName, outboxSchema, eventHandlerAssemblies)
 			.AddYumneyOpenApi()
 			.AddYumneyResponseCompression()
@@ -107,42 +111,6 @@ public static partial class HostBuilderExtensions
 		}).AllowAnonymous();
 
 		return app;
-	}
-
-	private static WebApplicationBuilder AddYumneyAuthentication(this WebApplicationBuilder builder)
-	{
-		// Outside Development we require HTTPS metadata and validate the
-		// token issuer against the configured Keycloak realm URL. Development
-		// keeps both relaxed because the Aspire Keycloak runs on plain HTTP
-		// and its discovery-doc issuer can differ from the URL we call
-		// (container hostname vs localhost).
-		var isDevelopment = builder.Environment.IsDevelopment();
-		builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-			.AddJwtBearer(options =>
-			{
-				options.Authority = KeycloakDefaults.RealmUrl(builder.Configuration);
-				options.Audience = KeycloakDefaults.Audience;
-				options.RequireHttpsMetadata = !isDevelopment;
-				options.TokenValidationParameters.ValidateIssuer = !isDevelopment;
-				if (!isDevelopment)
-				{
-					options.TokenValidationParameters.ValidIssuer = KeycloakDefaults.RealmUrl(builder.Configuration);
-				}
-
-				// Aspire 13.3.3+ may publish Keycloak as HTTPS in dev with a self-signed
-				// cert. The OIDC discovery / JWKS fetch happens over this same URL, so
-				// skip backchannel TLS validation in Development.
-				if (isDevelopment)
-				{
-					options.BackchannelHttpHandler = new HttpClientHandler
-					{
-						ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
-					};
-				}
-			});
-
-		builder.Services.AddAuthorization();
-		return builder;
 	}
 
 	private static WebApplicationBuilder AddYumneyEventBus(

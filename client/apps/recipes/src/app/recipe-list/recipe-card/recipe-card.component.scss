@@ -1,7 +1,8 @@
 @use 'glass';
 
 .recipe-card {
-  @include glass.glass-card;
+  @include glass.glass-item(1);
+  border-radius: var(--yn-radius-card);
   display: block;
   overflow: hidden;
   position: relative;

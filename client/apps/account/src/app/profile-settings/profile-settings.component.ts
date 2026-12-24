@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { TranslocoModule } from '@jsverse/transloco';
+import { shareReplay, tap } from 'rxjs';
 import {
   createAsyncState,
   debouncedEffect,
   ERROR_MAPS,
+  LanguageService,
   ThemeService,
   UI,
   UserPreferencesService,
@@ -17,7 +19,6 @@ const AUTOSAVE_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'yn-profile-settings',
-  standalone: true,
   imports: [FormsModule, TranslocoModule, AsyncStateComponent, SettingsCardComponent],
   templateUrl: './profile-settings.component.html',
   styleUrl: './profile-settings.component.scss',
@@ -28,7 +29,7 @@ export class ProfileSettingsComponent {
   private theme = inject(ThemeService);
   private voice = inject(VoiceService);
   private preferences = inject(UserPreferencesService);
-  private transloco = inject(TranslocoService);
+  private language = inject(LanguageService);
   private loadState = createAsyncState();
   private saveState = createAsyncState();
   private autosaveTick = signal(0);
@@ -85,17 +86,25 @@ export class ProfileSettingsComponent {
   protected readonly cookingEfforts = ['quick-weekdays', 'balanced', 'elaborate-weekends'];
 
   constructor() {
-    debouncedEffect(this.autosaveTick, AUTOSAVE_DEBOUNCE_MS, () => this.persist());
+    debouncedEffect(this.autosaveTick, AUTOSAVE_DEBOUNCE_MS, () => this.persist(), { flushOnDestroy: true });
 
     effect(() => {
       // Push theme + voice settings into local services so the change is
       // visible immediately, even before the server round-trip resolves.
+      // Before the profile loads the fields hold form defaults, which must
+      // not overwrite the user's stored choice.
+      if (this.profile() === null) return;
       this.theme.setTheme(this.themeChoice());
       this.voice.setMuted(!this.voiceEnabled());
       this.voice.setLanguage(this.preferredLanguage());
+    });
+
+    effect(() => {
+      // Wait for the profile: before it loads, preferredLanguage holds the
+      // form default, and switching to it would overwrite the stored choice.
       const lang = this.preferredLanguage();
-      if (this.transloco.getActiveLang() !== lang) {
-        this.transloco.setActiveLang(lang);
+      if (this.profile() !== null && this.language.activeLang !== lang) {
+        this.language.switchTo(lang);
       }
     });
 
@@ -143,9 +152,15 @@ export class ProfileSettingsComponent {
       cookingEffort: this.cookingEffort() || null,
     };
 
-    this.saveState.execute(this.api.updateProfile(request), ERROR_MAPS.account.save, (updated) => {
+    // Subscribed separately from the page, so leaving it does not cancel the save.
+    const save = this.api.updateProfile(request).pipe(
+      tap((updated) => this.preferences.applyProfile(updated)),
+      shareReplay(1),
+    );
+    save.subscribe({ error: () => undefined });
+
+    this.saveState.execute(save, ERROR_MAPS.account.save, (updated) => {
       this.profile.set(updated);
-      this.preferences.applyProfile(updated);
       this.saved.set(true);
       setTimeout(() => this.saved.set(false), UI.SAVED_INDICATOR_MS);
     });

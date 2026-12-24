@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
+import { getAppConfigGatewayUrl } from '@yumney/shared/auth';
 import { DiscoveredCapabilitiesService } from './discovered-capabilities.service';
 import { DiscoveredCapability } from './discovered-capability';
 
-const MCP_PUBLIC_URL = 'https://yumney-gateway.calmsky-ae1ea5be.canadacentral.azurecontainerapps.io/mcp';
-const CLAUDE_AI_ADD_URL = `https://claude.ai/settings/connectors/add?url=${encodeURIComponent(MCP_PUBLIC_URL)}`;
 const CHATGPT_GPT_URL = 'https://chatgpt.com/g/yumney';
 
 @Component({
@@ -15,9 +14,10 @@ const CHATGPT_GPT_URL = 'https://chatgpt.com/g/yumney';
   styleUrl: './docs-mcp.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DocsMcpComponent implements OnInit {
-  protected readonly mcpUrl = MCP_PUBLIC_URL;
-  protected readonly claudeAiAddUrl = CLAUDE_AI_ADD_URL;
+export class DocsMcpComponent {
+  // The gateway serves both the app and the MCP server; only in local development they differ.
+  protected readonly mcpUrl = `${getAppConfigGatewayUrl() || inject(DOCUMENT).location.origin}/mcp`;
+  protected readonly claudeAiAddUrl = `https://claude.ai/settings/connectors/add?url=${encodeURIComponent(this.mcpUrl)}`;
   protected readonly chatGptGptUrl = CHATGPT_GPT_URL;
 
   protected readonly desktopConfig = JSON.stringify(
@@ -25,7 +25,7 @@ export class DocsMcpComponent implements OnInit {
       mcpServers: {
         yumney: {
           command: 'npx',
-          args: ['-y', 'mcp-remote@latest', MCP_PUBLIC_URL],
+          args: ['-y', 'mcp-remote@latest', this.mcpUrl],
         },
       },
     },
@@ -33,19 +33,12 @@ export class DocsMcpComponent implements OnInit {
     2,
   );
 
-  protected readonly tools = signal<DiscoveredCapability[] | null>(null);
-  protected readonly copied = signal(false);
-  protected readonly toolsLoading = computed(() => this.tools() === null);
-
   private readonly capabilitiesService = inject(DiscoveredCapabilitiesService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly toolsResource = rxResource({ stream: () => this.capabilitiesService.fetchMcpTools() });
 
-  ngOnInit(): void {
-    this.capabilitiesService
-      .fetchMcpTools()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((tools) => this.tools.set(tools));
-  }
+  protected readonly tools = computed<DiscoveredCapability[]>(() => (this.toolsResource.hasValue() ? this.toolsResource.value() : []));
+  protected readonly toolsLoading = this.toolsResource.isLoading;
+  protected readonly copied = signal(false);
 
   copyDesktopConfig(): void {
     navigator.clipboard

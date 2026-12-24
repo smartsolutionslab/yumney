@@ -2,14 +2,14 @@ import {
   ApplicationConfig,
   isDevMode,
   provideBrowserGlobalErrorListeners,
-  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
   APP_INITIALIZER,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
-import { apiBaseInterceptor, authInterceptor, provideAuth } from '@yumney/shared/auth';
+import { apiBaseInterceptor, sessionInterceptor, provideAuth } from '@yumney/shared/auth';
 import { provideYumneyIcons } from '@yumney/ui';
 import { appRoutes } from './app.routes';
 import {
@@ -20,15 +20,18 @@ import {
   SUPPORTED_LANGUAGES,
   DEFAULT_LANGUAGE,
   globalErrorInterceptor,
+  ParamRouteReuseStrategy,
 } from '@yumney/shared/models';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(appRoutes),
+    provideZonelessChangeDetection(),
+    // Opens pages at the top and returns to the old position when going back.
+    provideRouter(appRoutes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
+    { provide: RouteReuseStrategy, useClass: ParamRouteReuseStrategy },
     provideYumneyIcons(),
-    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, authInterceptor, globalErrorInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([apiBaseInterceptor, sessionInterceptor, globalErrorInterceptor])),
     provideAuth(),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

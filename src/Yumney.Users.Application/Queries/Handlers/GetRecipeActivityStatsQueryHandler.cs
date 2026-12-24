@@ -15,6 +15,6 @@ public sealed class GetRecipeActivityStatsQueryHandler(IUserActivityRepository a
 		var owner = currentUser.AsOwner();
 
 		var stats = await activities.GetRecipeStatsAsync(owner, recipe, cancellationToken);
-		return Result.Success(stats.ToDto());
+		return stats.ToDto();
 	}
 }

@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
+import { Subscription } from 'rxjs';
 import { RecipeApiService, type CookableRecipeListItem, type GetCookableRecipesParams } from '../api';
 import { createAsyncState, ERROR_MAPS, ROUTES, UI } from '@yumney/shared/models';
 import {
@@ -33,7 +34,7 @@ export class CookableRecipesComponent implements OnInit {
 
   private recipeApi = inject(RecipeApiService);
   private asyncState = createAsyncState();
-  private loadRequestId = 0;
+  private currentRequest?: Subscription;
 
   recipes = signal<CookableRecipeListItem[]>([]);
   totalCount = signal(0);
@@ -46,42 +47,36 @@ export class CookableRecipesComponent implements OnInit {
   hasMore = computed(() => this.recipes().length < this.totalCount());
 
   ngOnInit(): void {
-    this.load(false);
+    this.load(1);
   }
 
   onToggleFullMatchOnly(): void {
     this.fullMatchOnly.update((value) => !value);
-    this.currentPage.set(1);
     this.recipes.set([]);
     this.totalCount.set(0);
-    this.load(false);
+    this.load(1);
   }
 
   onLoadMore(): void {
-    this.currentPage.update((page) => page + 1);
-    this.load(true);
+    this.load(this.currentPage() + 1);
   }
 
   protected tierKey(item: CookableRecipeListItem): string {
     return item.tier === 'Full' ? 'recipes.cookable.tier.full' : 'recipes.cookable.tier.near';
   }
 
-  private load(append: boolean): void {
-    const requestId = ++this.loadRequestId;
+  private load(page: number): void {
     const params: GetCookableRecipesParams = {
-      page: this.currentPage(),
+      page,
       pageSize: this.pageSize(),
       ...(this.fullMatchOnly() && { fullMatchOnly: true }),
     };
 
-    this.asyncState.execute(this.recipeApi.getCookableRecipes(params), ERROR_MAPS.recipes.cookable, (response) => {
-      if (requestId !== this.loadRequestId) return;
+    this.currentRequest?.unsubscribe();
+    this.currentRequest = this.asyncState.execute(this.recipeApi.getCookableRecipes(params), ERROR_MAPS.recipes.cookable, (response) => {
+      this.currentPage.set(page);
       this.totalCount.set(response.totalCount);
-      if (append) {
-        this.recipes.update((existing) => [...existing, ...response.items]);
-      } else {
-        this.recipes.set(response.items);
-      }
+      this.recipes.update((existing) => (page === 1 ? response.items : [...existing, ...response.items]));
     });
   }
 }

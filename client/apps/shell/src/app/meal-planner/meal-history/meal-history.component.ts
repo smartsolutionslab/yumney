@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MealPlanApiService, type MealHistoryEntry } from '@yumney/shared/api-meal-plan';
-import { createAsyncState, ERROR_MAPS } from '@yumney/shared/models';
+import { ERROR_MAPS, resourceError } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -13,7 +13,6 @@ const RESULTS_PAGE_SIZE = 50;
 
 @Component({
   selector: 'yn-meal-history',
-  standalone: true,
   imports: [TranslocoModule, ReactiveFormsModule, RouterLink, IconComponent, AsyncStateComponent],
   templateUrl: './meal-history.component.html',
   styleUrl: './meal-history.component.scss',
@@ -22,21 +21,20 @@ const RESULTS_PAGE_SIZE = 50;
 export class MealHistoryComponent {
   private api = inject(MealPlanApiService);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private searchState = createAsyncState();
 
   protected term = new FormControl<string>('', { nonNullable: true });
-  protected results = signal<MealHistoryEntry[]>([]);
-  protected loading = this.searchState.isLoading;
-  protected error = this.searchState.serverError;
-  protected hasResults = computed(() => this.results().length > 0);
+  private searchTerm = toSignal(this.term.valueChanges.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged()), {
+    initialValue: '',
+  });
+  private search = rxResource({
+    params: () => ({ term: this.searchTerm().trim() }),
+    stream: ({ params }) => this.api.searchHistory({ term: params.term.length > 0 ? params.term : undefined, pageSize: RESULTS_PAGE_SIZE }),
+  });
 
-  constructor() {
-    this.runSearch('');
-    this.term.valueChanges
-      .pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => this.runSearch(value));
-  }
+  protected results = computed<MealHistoryEntry[]>(() => (this.search.hasValue() ? this.search.value().items : []));
+  protected loading = this.search.isLoading;
+  protected error = resourceError(this.search, ERROR_MAPS.mealPlanner.searchHistory);
+  protected hasResults = computed(() => this.results().length > 0);
 
   protected onSelect(entry: MealHistoryEntry): void {
     const parsed = parseIsoWeek(entry.week);
@@ -51,19 +49,7 @@ export class MealHistoryComponent {
   }
 
   protected onRetry(): void {
-    this.runSearch(this.term.value);
-  }
-
-  private runSearch(value: string): void {
-    const trimmed = value.trim();
-    this.searchState.execute(
-      this.api.searchHistory({
-        term: trimmed.length > 0 ? trimmed : undefined,
-        pageSize: RESULTS_PAGE_SIZE,
-      }),
-      ERROR_MAPS.mealPlanner.searchHistory,
-      (response) => this.results.set(response.items),
-    );
+    this.search.reload();
   }
 }
 

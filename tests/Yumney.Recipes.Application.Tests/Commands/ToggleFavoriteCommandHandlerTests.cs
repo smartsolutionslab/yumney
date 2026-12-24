@@ -54,6 +54,7 @@ public class ToggleFavoriteCommandHandlerTests
 		await favorites.Received(1).AddAsync(
 			Arg.Is<RecipeFavorite>(f => f.Recipe == recipe.Id),
 			Arg.Any<CancellationToken>());
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
@@ -85,6 +86,7 @@ public class ToggleFavoriteCommandHandlerTests
 			Arg.Any<OwnerIdentifier>(),
 			recipe.Id,
 			Arg.Any<CancellationToken>());
+		await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 	}
 
 	[Fact]

@@ -198,8 +198,11 @@ public class KeycloakAdminServiceTests
 
 	private KeycloakAdminService CreateService(HttpMessageHandler handler)
 	{
-		var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://keycloak.test") };
-		return new KeycloakAdminService(httpClient, options, cache, logger);
+		var baseAddress = new Uri("https://keycloak.test");
+		var tokenProvider = new KeycloakTokenProvider(
+			new HttpClient(handler) { BaseAddress = baseAddress }, options, cache, Substitute.For<ILogger<KeycloakTokenProvider>>());
+		var authentication = new KeycloakAuthenticationHandler(tokenProvider) { InnerHandler = handler };
+		return new KeycloakAdminService(new HttpClient(authentication) { BaseAddress = baseAddress }, options, logger);
 	}
 
 	private sealed class FakeHttpHandler : HttpMessageHandler

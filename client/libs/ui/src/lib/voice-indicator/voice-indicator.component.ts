@@ -3,7 +3,6 @@ import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'yn-voice-indicator',
-  standalone: true,
   imports: [LucideAngularModule],
   template: `
     <div class="voice-indicator" [class.listening]="listening()" [attr.aria-live]="'polite'">

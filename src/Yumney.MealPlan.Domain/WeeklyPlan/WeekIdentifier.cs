@@ -47,20 +47,10 @@ public sealed record WeekIdentifier : IValueObject<string>
 
 	public static WeekIdentifier FromDate(DateOnly date)
 	{
-		var cal = CultureInfo.InvariantCulture.Calendar;
-		var week = cal.GetWeekOfYear(date.ToDateTime(TimeOnly.MinValue), CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
-		var year = date.Year;
-		if (week == 1 && date.Month == 12)
-		{
-			year++;
-		}
-
-		if (week >= 52 && date.Month == 1)
-		{
-			year--;
-		}
-
-		return new WeekIdentifier(year, week);
+		// ISOWeek, not Calendar.GetWeekOfYear: the calendar never reports week 1
+		// for the last days of December (2025-12-29 is 2026-W01, not 2025-W53).
+		var dateTime = date.ToDateTime(TimeOnly.MinValue);
+		return new WeekIdentifier(ISOWeek.GetYear(dateTime), ISOWeek.GetWeekOfYear(dateTime));
 	}
 
 	public static WeekIdentifier Current() => FromDate(DateOnly.FromDateTime(DateTime.UtcNow));

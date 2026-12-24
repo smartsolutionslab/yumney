@@ -38,14 +38,11 @@ public class ShoppingListCreateFlowTests(AspireFixture fixture)
 
 		// Retrieve via the read model — projection handler runs asynchronously
 		// on the Wolverine worker, so the GET races the handler.
-		await Eventually.AssertAsync(async () =>
-		{
-			var getResponse = await client.GetAsync($"/api/v1/shopping-lists/{identifier}");
-			getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-			var detail = await getResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-			detail.GetProperty("title").GetString().Should().Be("Integration Test List");
-			detail.GetProperty("items").GetArrayLength().Should().Be(3);
-		});
+		var getResponse = await client.GetAsync($"/api/v1/shopping-lists/{identifier}");
+		getResponse.StatusCode.Should().Be(HttpStatusCode.OK, "the app opens a new list right away");
+		var detail = await getResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		detail.GetProperty("title").GetString().Should().Be("Integration Test List");
+		detail.GetProperty("items").GetArrayLength().Should().Be(3);
 	}
 
 	[Fact]
@@ -94,12 +91,9 @@ public class ShoppingListCreateFlowTests(AspireFixture fixture)
 
 		checkResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-		await Eventually.AssertAsync(async () =>
-		{
-			var getResponse = await client.GetAsync($"/api/v1/shopping-lists/{listId}");
-			var detail = await getResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-			detail.GetProperty("items")[0].GetProperty("isChecked").GetBoolean().Should().BeTrue();
-		});
+		var getResponse = await client.GetAsync($"/api/v1/shopping-lists/{listId}");
+		var detail = await getResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		detail.GetProperty("items")[0].GetProperty("isChecked").GetBoolean().Should().BeTrue();
 	}
 
 	[Fact]

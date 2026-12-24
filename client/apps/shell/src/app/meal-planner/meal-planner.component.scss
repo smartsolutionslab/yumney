@@ -135,7 +135,7 @@
 }
 
 .day-card {
-  @include glass.glass-surface(1);
+  @include glass.glass-item(1);
   border-radius: var(--yn-radius-card);
   padding: var(--yn-space-4);
   min-height: 140px;
@@ -231,7 +231,8 @@
   @media (hover: hover) and (pointer: fine) {
     opacity: 0;
 
-    .day-card:hover & {
+    .day-card:hover &,
+    .day-card:focus-within & {
       opacity: 1;
     }
   }

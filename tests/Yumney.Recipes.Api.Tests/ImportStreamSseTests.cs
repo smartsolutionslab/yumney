@@ -163,7 +163,7 @@ public class ImportStreamSseTests
 	{
 		var scraper = Substitute.For<IWebScraper>();
 		scraper.ScrapeAsync(Arg.Any<RecipeUrl>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Failure(new ApiError("Scrape.Failed", "Page unreachable", 502)));
+			.Returns(new ApiError("Scrape.Failed", "Page unreachable", 502));
 		var extraction = Substitute.For<IRecipeExtractionService>();
 		var body = new MemoryStream();
 
@@ -180,8 +180,7 @@ public class ImportStreamSseTests
 	{
 		var scraper = Substitute.For<IWebScraper>();
 		scraper.ScrapeAsync(Arg.Any<RecipeUrl>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(
-				new ScrapedContent("content", RecipeUrl.From("https://example.com/recipe"))));
+			.Returns(new ScrapedContent("content", RecipeUrl.From("https://example.com/recipe")));
 
 		var extraction = Substitute.For<IRecipeExtractionService>();
 		extraction.StreamExtractAsync(Arg.Any<ScrapedContent>(), Arg.Any<CancellationToken>())
@@ -202,8 +201,7 @@ public class ImportStreamSseTests
 	{
 		var scraper = Substitute.For<IWebScraper>();
 		scraper.ScrapeAsync(Arg.Any<RecipeUrl>(), Arg.Any<CancellationToken>())
-			.Returns(Result<ScrapedContent>.Success(
-				new ScrapedContent("scraped content", RecipeUrl.From("https://example.com/recipe"))));
+			.Returns(new ScrapedContent("scraped content", RecipeUrl.From("https://example.com/recipe")));
 
 		var extraction = Substitute.For<IRecipeExtractionService>();
 		extraction.StreamExtractAsync(Arg.Any<ScrapedContent>(), Arg.Any<CancellationToken>())

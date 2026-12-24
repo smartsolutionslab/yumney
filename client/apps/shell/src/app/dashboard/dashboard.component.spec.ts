@@ -616,7 +616,7 @@ describe('DashboardComponent – Share Intent', () => {
   }
 
   it('should auto-start import when ?url query param is provided', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({ url: 'https://example.com/recipe' });
+    const { fixture } = createComponentWithQueryParams({ url: 'https://example.com/recipe' });
 
     runShareFlow(fixture);
 
@@ -624,7 +624,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should set extractedRecipe after share-import succeeds', fakeAsync(() => {
-    const { fixture, component, importPanel } = createComponentWithQueryParams({
+    const { fixture, importPanel } = createComponentWithQueryParams({
       url: 'https://example.com/recipe',
     });
 
@@ -634,7 +634,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should extract URL from ?text query param', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       text: 'Check this out https://example.com/recipe',
     });
 
@@ -644,7 +644,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should prefer ?url over ?text when both are present', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       url: 'https://example.com/from-url',
       text: 'Check this https://example.com/from-text',
     });
@@ -655,7 +655,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should not auto-import when no query params are present', () => {
-    const { fixture, importPanel } = createComponentWithQueryParams({});
+    const { fixture } = createComponentWithQueryParams({});
 
     fixture.detectChanges();
 
@@ -663,7 +663,7 @@ describe('DashboardComponent – Share Intent', () => {
   });
 
   it('should not auto-import when ?text has no URL', () => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       text: 'Just some text without a link',
     });
 
@@ -673,7 +673,7 @@ describe('DashboardComponent – Share Intent', () => {
   });
 
   it('should extract http URL from ?text', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       text: 'Try this http://example.com/recipe',
     });
 
@@ -683,7 +683,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should extract first URL when ?text contains multiple URLs', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       text: 'See https://first.com/recipe and https://second.com/recipe',
     });
 
@@ -693,7 +693,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should not auto-import when ?text is empty string', () => {
-    const { fixture, importPanel } = createComponentWithQueryParams({ text: '' });
+    const { fixture } = createComponentWithQueryParams({ text: '' });
 
     fixture.detectChanges();
 
@@ -701,7 +701,7 @@ describe('DashboardComponent – Share Intent', () => {
   });
 
   it('should show share toast when URL is shared', fakeAsync(() => {
-    const { fixture, component, importPanel } = createComponentWithQueryParams({
+    const { fixture, component } = createComponentWithQueryParams({
       url: 'https://example.com/recipe',
     });
 
@@ -711,7 +711,7 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should expand import section when URL is shared', fakeAsync(() => {
-    const { fixture, component, importPanel } = createComponentWithQueryParams({
+    const { fixture, importPanel } = createComponentWithQueryParams({
       url: 'https://example.com/recipe',
     });
 
@@ -733,7 +733,7 @@ describe('DashboardComponent – Share Intent', () => {
   });
 
   it('should dismiss share toast when dismissShareToast is called', fakeAsync(() => {
-    const { fixture, component, importPanel } = createComponentWithQueryParams({
+    const { fixture, component } = createComponentWithQueryParams({
       url: 'https://example.com/recipe',
     });
 
@@ -743,5 +743,13 @@ describe('DashboardComponent – Share Intent', () => {
     component.dismissShareToast();
 
     expect(component.shareToast()).toBeNull();
+  }));
+
+  it('should take the shared link out of the URL so going back does not import it again', fakeAsync(() => {
+    const { fixture } = createComponentWithQueryParams({ url: 'https://example.com/recipe' });
+
+    runShareFlow(fixture);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
   }));
 });

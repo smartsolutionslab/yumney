@@ -10,7 +10,8 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel
 /// integration events published by the event store.
 /// </summary>
 /// <param name="context">Meal plan read-model database the projection writes to.</param>
-public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
+/// <param name="timeProvider">Clock for the read model's timestamps.</param>
+public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context, TimeProvider timeProvider)
 	: IModuleEventHandler<WeeklyPlanCreatedModuleEvent>,
 	  IModuleEventHandler<ExtendedModeEnabledModuleEvent>,
 	  IModuleEventHandler<ExtendedModeDisabledModuleEvent>,
@@ -26,196 +27,136 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 {
 	public async Task HandleAsync(WeeklyPlanCreatedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var ownerId = moduleEvent.OwnerId;
-		var week = moduleEvent.Week;
-		var defaultServings = moduleEvent.Inner.DefaultServings.Value;
-
-		var existing = await context.MealPlanWeekReadItems
-			.AsTracking()
-			.FirstOrDefaultAsync(w => w.OwnerId == ownerId && w.Week == week, cancellationToken);
+		var existing = await GetTrackedWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, cancellationToken);
 		if (existing is null)
 		{
 			context.MealPlanWeekReadItems.Add(new MealPlanWeekReadItem
 			{
-				OwnerId = ownerId,
-				Week = week,
+				OwnerId = moduleEvent.OwnerId,
+				Week = moduleEvent.Week,
 				IsExtendedMode = false,
-				LastUpdated = DateTime.UtcNow,
+				LastUpdated = timeProvider.GetUtcNow().UtcDateTime,
 			});
 			await context.SaveChangesAsync(cancellationToken);
 		}
 
-		foreach (var day in WeekDays.MondayToSunday)
-		{
-			await UpsertSlotAsync(new SlotCoordinate(OwnerIdentifier.From(ownerId), WeekIdentifier.From(week), day, MealType.Dinner), defaultServings, cancellationToken);
-		}
+		await SeedSlotsAsync(moduleEvent, [MealType.Dinner], moduleEvent.Inner.DefaultServings.Value, cancellationToken);
 	}
 
 	public async Task HandleAsync(ExtendedModeEnabledModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
-		var ownerId = moduleEvent.OwnerId;
-		var week = moduleEvent.Week;
-		var defaultServings = moduleEvent.Inner.DefaultServings.Value;
-
-		var weekItem = await GetTrackedWeekAsync(ownerId, week, cancellationToken);
-		if (weekItem is not null)
-		{
-			weekItem.IsExtendedMode = true;
-			weekItem.LastUpdated = DateTime.UtcNow;
-			await context.SaveChangesAsync(cancellationToken);
-		}
-
-		foreach (var day in WeekDays.MondayToSunday)
-		{
-			await UpsertSlotAsync(new SlotCoordinate(OwnerIdentifier.From(ownerId), WeekIdentifier.From(week), day, MealType.Breakfast), defaultServings, cancellationToken);
-			await UpsertSlotAsync(new SlotCoordinate(OwnerIdentifier.From(ownerId), WeekIdentifier.From(week), day, MealType.Lunch), defaultServings, cancellationToken);
-		}
+		await SetExtendedModeAsync(moduleEvent, isExtendedMode: true, cancellationToken);
+		MealType[] extendedMeals = [MealType.Breakfast, MealType.Lunch];
+		await SeedSlotsAsync(moduleEvent, extendedMeals, moduleEvent.Inner.DefaultServings.Value, cancellationToken);
 	}
 
-	public async Task HandleAsync(ExtendedModeDisabledModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var weekItem = await GetTrackedWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, cancellationToken);
-		if (weekItem is null) return;
+	public Task HandleAsync(ExtendedModeDisabledModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		SetExtendedModeAsync(moduleEvent, isExtendedMode: false, cancellationToken);
 
-		weekItem.IsExtendedMode = false;
-		weekItem.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	public async Task HandleAsync(RecipeAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
+	public Task HandleAsync(RecipeAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.ContentType = nameof(SlotContentType.Recipe);
-		slot.RecipeIdentifier = inner.Recipe.Identifier.Value;
-		slot.RecipeTitle = inner.Recipe.Title.Value;
-		slot.FreetextLabel = null;
-		slot.LeftoverLabel = null;
-		slot.LeftoverSourceDay = null;
-		slot.LeftoverSourceMealType = null;
-		if (inner.Servings is not null)
-		{
-			slot.Servings = inner.Servings.Value;
-		}
-
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
+		return UpdateSlotAsync(
+			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
+			slot =>
+			{
+				slot.ShowRecipe(inner.Recipe.Identifier.Value, inner.Recipe.Title.Value);
+				slot.Servings = inner.Servings?.Value ?? slot.Servings;
+			},
+			cancellationToken);
 	}
 
-	public async Task HandleAsync(MealSetAsFreetextModuleEvent moduleEvent, CancellationToken cancellationToken = default)
+	public Task HandleAsync(MealSetAsFreetextModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.ContentType = nameof(SlotContentType.Freetext);
-		slot.FreetextLabel = inner.Label.Value;
-		slot.RecipeIdentifier = null;
-		slot.RecipeTitle = null;
-		slot.LeftoverLabel = null;
-		slot.LeftoverSourceDay = null;
-		slot.LeftoverSourceMealType = null;
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
+		return UpdateSlotAsync(
+			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
+			slot => slot.ShowFreetext(inner.Label.Value),
+			cancellationToken);
 	}
 
-	public async Task HandleAsync(LeftoverAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
+	public Task HandleAsync(LeftoverAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.ContentType = nameof(SlotContentType.Leftover);
-		slot.LeftoverLabel = LeftoverLabel.ForRecipe(inner.SourceRecipeTitle).Value;
-		slot.LeftoverSourceDay = inner.SourceDay.ToString();
-		slot.LeftoverSourceMealType = inner.SourceMealType.ToString();
-		slot.RecipeIdentifier = null;
-		slot.RecipeTitle = null;
-		slot.FreetextLabel = null;
-		if (inner.Servings is not null)
-		{
-			slot.Servings = inner.Servings.Value;
-		}
-
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
+		var label = LeftoverLabel.ForRecipe(inner.SourceRecipeTitle).Value;
+		return UpdateSlotAsync(
+			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
+			slot =>
+			{
+				slot.ShowLeftover(label, inner.SourceDay, inner.SourceMealType);
+				slot.Servings = inner.Servings?.Value ?? slot.Servings;
+			},
+			cancellationToken);
 	}
 
-	public async Task HandleAsync(MealSlotClearedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
+	public Task HandleAsync(MealSlotClearedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		UpdateSlotAsync(
+			SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType),
+			slot => slot.ClearContent(),
+			cancellationToken);
 
-		slot.ContentType = nameof(SlotContentType.Empty);
-		slot.RecipeIdentifier = null;
-		slot.RecipeTitle = null;
-		slot.FreetextLabel = null;
-		slot.LeftoverLabel = null;
-		slot.LeftoverSourceDay = null;
-		slot.LeftoverSourceMealType = null;
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
+	public Task HandleAsync(ServingsAdjustedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		UpdateSlotAsync(
+			SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType),
+			slot => slot.Servings = moduleEvent.Inner.Servings.Value,
+			cancellationToken);
 
-	public async Task HandleAsync(ServingsAdjustedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
+	public Task HandleAsync(MealMarkedAsCookedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Cooked, cancellationToken);
 
-		slot.Servings = inner.Servings.Value;
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
+	public Task HandleAsync(MealMarkedAsSkippedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Skipped, cancellationToken);
 
-	public async Task HandleAsync(MealMarkedAsCookedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.State = nameof(MealState.Cooked);
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	public async Task HandleAsync(MealMarkedAsSkippedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.State = nameof(MealState.Skipped);
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	public async Task HandleAsync(MealResetToPlannedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var slot = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(OwnerIdentifier.From(moduleEvent.OwnerId), WeekIdentifier.From(moduleEvent.Week), inner.Day, inner.MealType), cancellationToken);
-
-		slot.State = nameof(MealState.Planned);
-		slot.LastUpdated = DateTime.UtcNow;
-		await context.SaveChangesAsync(cancellationToken);
-	}
+	public Task HandleAsync(MealResetToPlannedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Planned, cancellationToken);
 
 	public async Task HandleAsync(MealSlotsSwappedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
 	{
 		var inner = moduleEvent.Inner;
-		var owner = OwnerIdentifier.From(moduleEvent.OwnerId);
-		var week = WeekIdentifier.From(moduleEvent.Week);
-		var slot1 = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(owner, week, inner.Day1, inner.MealType), cancellationToken);
-		var slot2 = await GetOrCreateTrackedSlotAsync(new SlotCoordinate(owner, week, inner.Day2, inner.MealType), cancellationToken);
+		var first = await GetOrCreateTrackedSlotAsync(SlotCoordinate.For(moduleEvent, inner.Day1, inner.MealType), cancellationToken);
+		var second = await GetOrCreateTrackedSlotAsync(SlotCoordinate.For(moduleEvent, inner.Day2, inner.MealType), cancellationToken);
 
-		(slot1.ContentType, slot2.ContentType) = (slot2.ContentType, slot1.ContentType);
-		(slot1.RecipeIdentifier, slot2.RecipeIdentifier) = (slot2.RecipeIdentifier, slot1.RecipeIdentifier);
-		(slot1.RecipeTitle, slot2.RecipeTitle) = (slot2.RecipeTitle, slot1.RecipeTitle);
-		(slot1.Servings, slot2.Servings) = (slot2.Servings, slot1.Servings);
-		(slot1.FreetextLabel, slot2.FreetextLabel) = (slot2.FreetextLabel, slot1.FreetextLabel);
-		(slot1.LeftoverLabel, slot2.LeftoverLabel) = (slot2.LeftoverLabel, slot1.LeftoverLabel);
-		(slot1.LeftoverSourceDay, slot2.LeftoverSourceDay) = (slot2.LeftoverSourceDay, slot1.LeftoverSourceDay);
-		(slot1.LeftoverSourceMealType, slot2.LeftoverSourceMealType) = (slot2.LeftoverSourceMealType, slot1.LeftoverSourceMealType);
-		(slot1.State, slot2.State) = (slot2.State, slot1.State);
+		first.SwapContentWith(second);
 
-		slot1.LastUpdated = DateTime.UtcNow;
-		slot2.LastUpdated = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
+		first.LastUpdated = now;
+		second.LastUpdated = now;
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	private async Task SetExtendedModeAsync(MealPlanModuleEvent moduleEvent, bool isExtendedMode, CancellationToken cancellationToken)
+	{
+		var weekItem = await GetTrackedWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, cancellationToken);
+		if (weekItem is null) return;
+
+		weekItem.IsExtendedMode = isExtendedMode;
+		weekItem.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	private async Task SeedSlotsAsync(
+		MealPlanModuleEvent moduleEvent,
+		MealType[] mealTypes,
+		int defaultServings,
+		CancellationToken cancellationToken)
+	{
+		foreach (var day in WeekDays.MondayToSunday)
+		{
+			foreach (var mealType in mealTypes)
+			{
+				await UpsertSlotAsync(SlotCoordinate.For(moduleEvent, day, mealType), defaultServings, cancellationToken);
+			}
+		}
+	}
+
+	private Task SetStateAsync(SlotCoordinate coordinate, MealState state, CancellationToken cancellationToken) =>
+		UpdateSlotAsync(coordinate, slot => slot.State = state.ToString(), cancellationToken);
+
+	private async Task UpdateSlotAsync(SlotCoordinate coordinate, Action<MealPlanSlotReadItem> apply, CancellationToken cancellationToken)
+	{
+		var slot = await GetOrCreateTrackedSlotAsync(coordinate, cancellationToken);
+		apply(slot);
+		slot.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
@@ -229,7 +170,7 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context)
 		var newId = Guid.CreateVersion7();
 		var emptyContent = SlotContentType.Empty.ToString();
 		var plannedState = MealState.Planned.ToString();
-		var now = DateTime.UtcNow;
+		var now = timeProvider.GetUtcNow().UtcDateTime;
 		var ownerValue = slot.OwnerValue;
 		var weekValue = slot.WeekValue;
 		var dayName = slot.DayName;

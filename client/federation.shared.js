@@ -12,7 +12,6 @@ const sharedPackages = {
   '@angular/forms': singleton,
   '@angular/platform-browser': singleton,
   '@jsverse/transloco': singleton,
-  'angular-oauth2-oidc': singleton,
   rxjs: singleton,
   // lucide-angular is deliberately NOT shared: a shared package is bundled
   // whole, which shipped all ~1,500 icons (626 KB) to every visitor. Apps

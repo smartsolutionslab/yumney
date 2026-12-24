@@ -41,7 +41,7 @@
     <h2>{{ 'docsMcp.tools.title' | transloco }}</h2>
     @if (toolsLoading()) {
       <p class="tools__loading">{{ 'docsMcp.tools.loading' | transloco }}</p>
-    } @else if (tools()!.length === 0) {
+    } @else if (tools().length === 0) {
       <p class="tools__empty">{{ 'docsMcp.tools.empty' | transloco }}</p>
     } @else {
       <ul class="tools__list">

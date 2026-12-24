@@ -18,6 +18,6 @@ internal sealed class StubRecipeSuggestionService : IRecipeSuggestionService
 				.Select(index => StubRecipes.Sample($"#{index}"))
 				.ToList();
 
-		return Task.FromResult(Result<IReadOnlyList<ExtractedRecipeDto>>.Success(suggestions));
+		return Task.FromResult<Result<IReadOnlyList<ExtractedRecipeDto>>>(suggestions);
 	}
 }

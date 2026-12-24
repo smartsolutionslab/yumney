@@ -75,7 +75,7 @@ public static class Extensions
 		});
 
 		// Readiness probe — runs only the checks that exercise real
-		// dependencies (DbContext, Redis, Keycloak), so a load balancer
+		// dependencies a request needs (DbContext, Redis), so a load balancer
 		// can hold off traffic until the host can actually serve it.
 		// Liveness ("/alive") is intentionally minimal; restarting on a
 		// downed dependency would just cycle the host without recovering.

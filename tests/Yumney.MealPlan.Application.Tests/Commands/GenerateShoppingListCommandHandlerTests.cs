@@ -12,7 +12,7 @@ namespace SmartSolutionsLab.Yumney.MealPlan.Application.Tests.Commands;
 
 public class GenerateShoppingListCommandHandlerTests
 {
-	private readonly FakeMealPlanReadModelRepository readModel = new();
+	private readonly FakeMealPlanEventStore eventStore = new();
 	private readonly IRecipeIngredientLookup recipeIngredients = Substitute.For<IRecipeIngredientLookup>();
 	private readonly IStaplesProvider staplesProvider = Substitute.For<IStaplesProvider>();
 	private readonly IShoppingListWriter shoppingListWriter = Substitute.For<IShoppingListWriter>();
@@ -22,7 +22,7 @@ public class GenerateShoppingListCommandHandlerTests
 	{
 		staplesProvider.GetStapleNamesAsync(Arg.Any<CancellationToken>())
 			.Returns(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "salt", "pepper", "flour" });
-		handler = new GenerateShoppingListCommandHandler(readModel, recipeIngredients, staplesProvider, shoppingListWriter, CreateCurrentUser());
+		handler = new GenerateShoppingListCommandHandler(eventStore, recipeIngredients, staplesProvider, shoppingListWriter, CreateCurrentUser());
 	}
 
 	[Fact]
@@ -36,7 +36,7 @@ public class GenerateShoppingListCommandHandlerTests
 	[Fact]
 	public async Task HandleAsync_NoRecipeSlots_ReturnsFailure()
 	{
-		readModel.Seed(CreatePlan());
+		eventStore.Seed(CreatePlan());
 
 		var result = await handler.HandleAsync(new GenerateShoppingListCommand(TestWeek));
 
@@ -171,7 +171,7 @@ public class GenerateShoppingListCommandHandlerTests
 		var recipeId = Guid.NewGuid();
 		var plan = CreatePlan();
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe(recipeId, title), servings: SlotServings.From(servings));
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 		return recipeId;
 	}
 
@@ -182,7 +182,7 @@ public class GenerateShoppingListCommandHandlerTests
 		var plan = CreatePlan();
 		plan.AssignRecipe(DayOfWeek.Monday, Recipe(recipeA, titleA), servings: SlotServings.From(servingsA));
 		plan.AssignRecipe(DayOfWeek.Tuesday, Recipe(recipeB, titleB), servings: SlotServings.From(servingsB));
-		readModel.Seed(plan);
+		eventStore.Seed(plan);
 		return (recipeA, recipeB);
 	}
 }

@@ -22,6 +22,6 @@ public sealed class GetRecentActivityQueryHandler(IUserActivityRepository activi
 			? ActivityCursor.From(entries[^1].OccurredAt, entries[^1].Id).Encode()
 			: null;
 
-		return Result.Success(new UserActivityPageDto(entries.ToDtos(), nextCursor));
+		return new UserActivityPageDto(entries.ToDtos(), nextCursor);
 	}
 }

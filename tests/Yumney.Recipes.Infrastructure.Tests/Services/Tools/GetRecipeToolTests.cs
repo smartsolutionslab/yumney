@@ -23,7 +23,7 @@ public class GetRecipeToolTests
 		var id = Guid.NewGuid();
 		var detail = BuildDetail(id, "Risotto");
 		handler.HandleAsync(Arg.Any<GetRecipeByIdQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<RecipeDetailDto>.Success(detail));
+			.Returns(detail);
 
 		var tool = new GetRecipeTool(handler, context);
 
@@ -51,7 +51,7 @@ public class GetRecipeToolTests
 	public async Task GetAsync_HandlerFails_ReturnsNullWithoutAppendingContext()
 	{
 		handler.HandleAsync(Arg.Any<GetRecipeByIdQuery>(), Arg.Any<CancellationToken>())
-			.Returns(Result<RecipeDetailDto>.Failure(new ApiError("NOT_FOUND", "missing", 404)));
+			.Returns(new ApiError("NOT_FOUND", "missing", 404));
 
 		var tool = new GetRecipeTool(handler, context);
 

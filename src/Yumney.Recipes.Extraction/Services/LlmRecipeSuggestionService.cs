@@ -26,38 +26,16 @@ public sealed partial class LlmRecipeSuggestionService(IChatClient chatClient, I
 			new(ChatRole.User, SuggestionPrompts.BuildUserMessage(availableIngredients, dietaryType, restrictions, count)),
 		];
 
-		var firstResponse = await InvokeAsync(messages, cancellationToken);
-		if (firstResponse is null) return RecipeSuggestionErrors.SuggestionFailed;
-
-		var parsed = Parse(firstResponse, quiet: true);
-		if (parsed is not ApiError) return parsed;
-
-		LogParseRetry();
-		messages.Add(new ChatMessage(ChatRole.Assistant, firstResponse));
-		messages.Add(new ChatMessage(ChatRole.User, SuggestionPrompts.JsonRepair));
-
-		var secondResponse = await InvokeAsync(messages, cancellationToken);
-		if (secondResponse is null) return RecipeSuggestionErrors.SuggestionFailed;
-
-		return Parse(secondResponse, quiet: false);
-	}
-
-	private async Task<string?> InvokeAsync(List<ChatMessage> messages, CancellationToken cancellationToken)
-	{
-		try
+		var policy = new RepairPolicy<Result<IReadOnlyList<ExtractedRecipeDto>>>(
+			Parse: (reply, firstAttempt) => Parse(reply, quiet: firstAttempt),
+			IsFinal: result => result is not ApiError,
+			CallFailed: RecipeSuggestionErrors.SuggestionFailed,
+			OnCallFailed: ex => LogLlmCallFailed(ex.Message))
 		{
-			var result = await chatClient.GetResponseAsync(messages, LlmJson.OptionsFor<SuggestionEnvelope>(), cancellationToken);
-			return result.Text;
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			LogLlmCallFailed(ex.Message);
-			return null;
-		}
+			OnRepair = LogParseRetry,
+		};
+
+		return await chatClient.GetWithRepairAsync<SuggestionEnvelope, Result<IReadOnlyList<ExtractedRecipeDto>>>(messages, policy, cancellationToken);
 	}
 
 	private Result<IReadOnlyList<ExtractedRecipeDto>> Parse(string response, bool quiet)
@@ -78,7 +56,7 @@ public sealed partial class LlmRecipeSuggestionService(IChatClient chatClient, I
 				return RecipeSuggestionErrors.SuggestionFailed;
 			}
 
-			return Result<IReadOnlyList<ExtractedRecipeDto>>.Success(usable);
+			return usable;
 		}
 		catch (JsonException ex)
 		{

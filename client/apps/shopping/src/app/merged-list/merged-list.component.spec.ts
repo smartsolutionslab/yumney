@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { Subject, defer, of, throwError } from 'rxjs';
 import { MergedListComponent } from './merged-list.component';
 import { ShoppingApiService, type MergedShoppingList } from '../api';
 import { setupTranslocoTesting, ToastService } from '@yumney/shared/models';
@@ -138,6 +138,21 @@ describe('MergedListComponent', () => {
       expect(apiMock.getMergedList).toHaveBeenCalledWith(true);
     });
 
+    it('keeps the items on screen, marked as busy, until the other view arrives', () => {
+      const response = new Subject<typeof mockList>();
+      apiMock.getMergedList.mockReturnValue(response);
+      fixture.componentInstance['onTogglePastPurchases']();
+      fixture.detectChanges();
+
+      const groups: HTMLElement = fixture.nativeElement.querySelector('.groups');
+      expect(groups.getAttribute('aria-busy')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+
+      response.next(mockList);
+      fixture.detectChanges();
+      expect(groups.getAttribute('aria-busy')).toBe('false');
+    });
+
     it('toggling twice returns to the default view', () => {
       fixture.componentInstance['onTogglePastPurchases']();
       apiMock.getMergedList.mockClear();
@@ -193,10 +208,75 @@ describe('MergedListComponent', () => {
     expect(apiMock.addItem).toHaveBeenCalledWith({ name: 'Eggs' });
   });
 
-  it('should call removeItem', () => {
-    fixture.componentInstance['onRemoveItem']('Milk');
+  it('should remove the whole amount in the unit of the item', () => {
+    fixture.componentInstance['onRemoveItem'](mockList.items[1]);
 
-    expect(apiMock.removeItem).toHaveBeenCalledWith({ name: 'Milk' });
+    expect(apiMock.removeItem).toHaveBeenCalledWith({ name: 'Chicken', quantity: 500, unit: 'g' });
+  });
+
+  it('should take a removed item off the list without reading the lagging projection', () => {
+    apiMock.getMergedList.mockClear();
+
+    fixture.componentInstance['onRemoveItem'](mockList.items[1]);
+
+    expect(fixture.componentInstance['list']()?.items.map((item) => item.itemName)).toEqual(['Milk']);
+    expect(apiMock.getMergedList).not.toHaveBeenCalled();
+  });
+
+  it('should bring a removed item back when the server rejects the change', () => {
+    apiMock.removeItem.mockReturnValue(throwError(() => new Error('boom')));
+
+    fixture.componentInstance['onRemoveItem'](mockList.items[1]);
+
+    expect(fixture.componentInstance['list']()?.items).toHaveLength(2);
+    expect(fixture.componentInstance['error']()).not.toBeNull();
+  });
+
+  describe('adding to an item that is already on the list', () => {
+    const listWithMilk = (totalQuantity: number): MergedShoppingList => ({ items: [{ ...mockList.items[0], totalQuantity }] });
+    const milkTotal = () => fixture.componentInstance['list']()?.items[0].totalQuantity;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      apiMock.addItem.mockReturnValue(of({ itemName: 'Milk', quantity: 1, unit: 'L', category: 'dairy' }));
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    function addMilk(): void {
+      fixture.componentInstance['newItemName'].set('Milk');
+      fixture.componentInstance['onAddItem']();
+    }
+
+    it('should not fall back to the old amount while the projection is behind', () => {
+      apiMock.getMergedList.mockReturnValue(defer(() => of(listWithMilk(2))));
+
+      addMilk();
+      vi.advanceTimersByTime(300);
+
+      expect(milkTotal()).toBe(3);
+    });
+
+    it('should take over the server state once the projection has caught up', () => {
+      const answers = [listWithMilk(2), listWithMilk(3.5)];
+      apiMock.getMergedList.mockReturnValue(defer(() => of(answers.shift() as MergedShoppingList)));
+
+      addMilk();
+      vi.advanceTimersByTime(300);
+
+      expect(milkTotal()).toBe(3.5);
+    });
+
+    it('should not undo a tick made while waiting for the projection', () => {
+      const answers = [listWithMilk(2), listWithMilk(3)];
+      apiMock.getMergedList.mockReturnValue(defer(() => of(answers.shift() as MergedShoppingList)));
+
+      addMilk();
+      fixture.componentInstance['onToggleBought']({ ...mockList.items[0], totalQuantity: 3 });
+      vi.advanceTimersByTime(300);
+
+      expect(fixture.componentInstance['list']()?.items[0].isBought).toBe(true);
+    });
   });
 
   it('should show error with retry on failure', () => {
@@ -414,7 +494,7 @@ describe('MergedListComponent', () => {
 
       // Row stays collapsed; only the remove API call should fire.
       expect(row.getAttribute('aria-expanded')).toBe('false');
-      expect(apiMock.removeItem).toHaveBeenCalledWith({ name: 'Milk' });
+      expect(apiMock.removeItem).toHaveBeenCalledWith({ name: 'Milk', quantity: 3, unit: 'L' });
     });
   });
 

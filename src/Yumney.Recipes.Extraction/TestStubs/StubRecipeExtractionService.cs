@@ -9,10 +9,10 @@ namespace SmartSolutionsLab.Yumney.Recipes.Extraction.TestStubs;
 internal sealed class StubRecipeExtractionService : IRecipeExtractionService
 {
 	public Task<Result<ExtractedRecipeDto>> ExtractAsync(ScrapedContent content, CancellationToken cancellationToken = default) =>
-		Task.FromResult(Result<ExtractedRecipeDto>.Success(StubRecipes.Sample()));
+		Task.FromResult<Result<ExtractedRecipeDto>>(StubRecipes.Sample());
 
 	public Task<Result<ExtractedRecipeDto>> ExtractFromPhotosAsync(IReadOnlyList<PhotoData> photos, CancellationToken cancellationToken = default) =>
-		Task.FromResult(Result<ExtractedRecipeDto>.Success(StubRecipes.Sample()));
+		Task.FromResult<Result<ExtractedRecipeDto>>(StubRecipes.Sample());
 
 	public async IAsyncEnumerable<string> StreamExtractAsync(ScrapedContent content, [EnumeratorCancellation] CancellationToken cancellationToken = default)
 	{

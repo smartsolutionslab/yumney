@@ -17,6 +17,7 @@ const VIBRATION_PATTERN = [200, 100, 200, 100, 200];
 export class CookingTimerService {
   private readonly timers = signal<CookingTimer[]>([]);
   private readonly intervals = new Map<string, ReturnType<typeof setInterval>>();
+  private readonly endTimes = new Map<string, number>();
   private voice = inject(VoiceService);
   private preferences = inject(UserPreferencesService);
   private transloco = inject(TranslocoService);
@@ -41,6 +42,7 @@ export class CookingTimerService {
     };
     this.timers.update((list) => [...list, timer]);
 
+    this.endTimes.set(id, Date.now() + totalSeconds * 1000);
     const interval = setInterval(() => this.tick(id), 1000);
     this.intervals.set(id, interval);
     return id;
@@ -62,7 +64,9 @@ export class CookingTimerService {
     const current = this.timers().find((timer) => timer.id === id);
     if (!current || current.status === 'completed') return;
 
-    const next = current.remainingSeconds - 1;
+    // Read the clock instead of counting ticks: browsers throttle or suspend
+    // intervals while the phone is locked or the tab is in the background.
+    const next = Math.ceil(((this.endTimes.get(id) ?? 0) - Date.now()) / 1000);
     if (next <= 0) {
       this.complete(id);
     } else {
@@ -88,6 +92,7 @@ export class CookingTimerService {
     if (handle !== undefined) {
       clearInterval(handle);
       this.intervals.delete(id);
+      this.endTimes.delete(id);
     }
   }
 

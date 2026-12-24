@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { NEVER, of, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
 import { MealPlanApiService, RecipeListItem } from '../../api';
 import { RecipeAssignmentService } from './recipe-assignment.service';
 
@@ -21,10 +21,10 @@ const recipe: RecipeListItem = {
 describe('RecipeAssignmentService', () => {
   let assignRecipe: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
-  let assignToParam: string | null;
+  let queryParamMap: BehaviorSubject<ParamMap>;
 
   const setup = (initialParam: string | null = null, apiResponse: ReturnType<typeof of> | ReturnType<typeof throwError> = of({})) => {
-    assignToParam = initialParam;
+    queryParamMap = new BehaviorSubject(convertToParamMap(initialParam === null ? {} : { assignTo: initialParam }));
     assignRecipe = vi.fn().mockReturnValue(apiResponse);
     navigate = vi.fn();
 
@@ -33,10 +33,7 @@ describe('RecipeAssignmentService', () => {
         RecipeAssignmentService,
         { provide: MealPlanApiService, useValue: { assignRecipe } },
         { provide: Router, useValue: { navigate } },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: { get: () => assignToParam } } },
-        },
+        { provide: ActivatedRoute, useValue: { queryParamMap } },
       ],
     });
 
@@ -97,13 +94,13 @@ describe('RecipeAssignmentService', () => {
     expect(service.assigning()).toBe(true);
   });
 
-  it('should navigate to the meal planner on success', () => {
+  it('should return to the planned week on success', () => {
     const service = setup('2026-W1-tuesday');
     service.initFromRoute();
 
     service.assign(recipe);
 
-    expect(navigate).toHaveBeenCalledWith(['/meal-planner']);
+    expect(navigate).toHaveBeenCalledWith(['/meal-planner'], { queryParams: { year: 2026, week: 1 } });
   });
 
   it('should reset assigning on failure without navigating', () => {
@@ -125,6 +122,25 @@ describe('RecipeAssignmentService', () => {
 
     service.cancel();
 
-    expect(navigate).toHaveBeenCalledWith(['/meal-planner']);
+    expect(navigate).toHaveBeenCalledWith(['/meal-planner'], { queryParams: { year: 2026, week: 1 } });
+  });
+
+  it('should leave assign mode when the query parameter goes away', () => {
+    const service = setup('2026-W1-tuesday');
+    service.initFromRoute();
+
+    queryParamMap.next(convertToParamMap({}));
+
+    expect(service.assignMode()).toBe(false);
+  });
+
+  it('should assign only once when tapped twice', () => {
+    const service = setup('2026-W1-tuesday', NEVER);
+    service.initFromRoute();
+
+    service.assign(recipe);
+    service.assign(recipe);
+
+    expect(assignRecipe).toHaveBeenCalledTimes(1);
   });
 });

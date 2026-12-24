@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
-import type { AppConfig } from './auth-config';
 
-const DEFAULT_CONFIG: AppConfig = {
-  keycloakUrl: 'http://localhost:8080',
-  keycloakRealm: 'yumney',
-  keycloakClientId: 'yumney-web',
-};
+interface AppConfig {
+  /** Set when the app and the gateway have different origins (local dev server). */
+  gatewayUrl?: string;
+}
+
+const DEFAULT_CONFIG: AppConfig = {};
 
 const GLOBAL_KEY = '__yumneyAppConfig';
 

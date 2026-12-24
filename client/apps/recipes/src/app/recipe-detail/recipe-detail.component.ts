@@ -1,5 +1,5 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit, DestroyRef, signal, computed } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, ChangeDetectionStrategy, inject, OnInit, signal, computed } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -48,7 +48,6 @@ export class RecipeDetailComponent implements OnInit {
   private activityApi = inject(ActivityApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
   private loadState = createAsyncState();
   private deleteState = createAsyncState();
   private notesAutosave = inject(RecipeNotesAutosaveService);
@@ -57,7 +56,12 @@ export class RecipeDetailComponent implements OnInit {
   private preferences = inject(UserPreferencesService);
 
   recipe = signal<RecipeDetail | null>(null);
-  recipeStats = signal<RecipeActivityStats | null>(null);
+  // Stats can fail silently: the page is still useful without the badge.
+  private readonly statsResource = rxResource({
+    params: () => this.route.snapshot.paramMap.get('identifier') ?? undefined,
+    stream: ({ params: identifier }) => this.activityApi.getRecipeStats(identifier),
+  });
+  recipeStats = computed<RecipeActivityStats | null>(() => (this.statsResource.hasValue() ? this.statsResource.value() : null));
   isLoading = this.loadState.isLoading;
   isDeleting = this.deleteState.isLoading;
   isCreatingShoppingList = this.createShoppingList.isCreating;
@@ -109,15 +113,6 @@ export class RecipeDetailComponent implements OnInit {
     this.preferences.ensureLoaded();
     this.scaling.attach(this.recipe);
 
-    // Stats can fail silently — the page is still useful without the badge.
-    this.activityApi
-      .getRecipeStats(identifier)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (stats) => this.recipeStats.set(stats),
-        error: () => this.recipeStats.set(null),
-      });
-
     this.loadState.execute(
       this.recipeApi.getRecipeById(identifier),
       ERROR_MAPS.recipes.detail,
@@ -135,12 +130,9 @@ export class RecipeDetailComponent implements OnInit {
     if (!recipe) return;
     // Optimistic update so the star fill stays put while the network call runs.
     this.recipe.set({ ...recipe, rating });
-    this.recipeApi
-      .rateRecipe(recipe.identifier, rating)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.recipe.set(recipe),
-      });
+    this.recipeApi.rateRecipe(recipe.identifier, rating).subscribe({
+      error: () => this.recipe.update((current) => current && { ...current, rating: recipe.rating }),
+    });
   }
 
   onNotesInput(value: string): void {
@@ -184,7 +176,7 @@ export class RecipeDetailComponent implements OnInit {
   }
 
   onToggleFavorite(): void {
-    toggleFavoriteOnItem(this.recipe, this.destroyRef, (id) => this.recipeApi.toggleFavorite(id));
+    toggleFavoriteOnItem(this.recipe, (id) => this.recipeApi.toggleFavorite(id));
   }
 
   onUnitSystemChange(system: UnitSystem): void {

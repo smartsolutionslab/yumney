@@ -101,7 +101,7 @@ def is_test_project(project: str) -> bool:
 def test_group(project: str) -> str:
     """Matrix group for a test project: its module (Yumney.<Module>.*), with cross-cutting suites in Platform."""
     module = Path(project).stem.split(".")[1]
-    return "Platform" if module in ("Architecture", "Mcp") else module
+    return "Platform" if module in ("Architecture", "Gateway", "Mcp") else module
 
 
 def is_global(files: list[str]) -> bool:

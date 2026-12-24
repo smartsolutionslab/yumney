@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
+using SmartSolutionsLab.Yumney.Gateway.Session;
 using SmartSolutionsLab.Yumney.ServiceDefaults;
+using Yarp.ReverseProxy.Transforms;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,23 +35,30 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.SmallestSize);
 
+// Only the local dev server (:4200) talks to the gateway from another origin; the
+// AppHost sets it in run mode. A published gateway serves the app itself, and the
+// MCP server answers its own CORS requests: headers from both would break them.
+var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
 	options.AddDefaultPolicy(policy =>
 	{
-		var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-			?? ["http://localhost:4200"];
-
-		policy.WithOrigins(allowedOrigins)
+		policy.WithOrigins(corsAllowedOrigins)
 			.AllowAnyMethod()
 			.AllowAnyHeader()
 			.AllowCredentials();
 	});
 });
 
+builder.AddRedisDistributedCache("redis");
+builder.Services.AddBrowserSession(builder.Configuration, builder.Environment);
+
 builder.Services.AddReverseProxy()
 	.LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
-	.AddServiceDiscoveryDestinationResolver();
+	.AddServiceDiscoveryDestinationResolver()
+	.AddTransforms(transforms => transforms.AddRequestTransform(
+		context => context.HttpContext.RequestServices.GetRequiredService<SessionTokenTransform>().ApplyAsync(context)));
 
 var app = builder.Build();
 
@@ -59,6 +68,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Browsers must not guess that a response is a script. The Content-Security-Policy
+// comes with the page itself, from the frontend image.
+app.Use((context, next) =>
+{
+	context.Response.Headers.XContentTypeOptions = "nosniff";
+	return next(context);
+});
 app.UseResponseCompression();
 app.UseCors();
 
@@ -73,9 +90,6 @@ app.UseCors();
 //
 // Curl warmup is unaffected — those requests have no `Origin` header, so
 // this middleware is a no-op for them.
-var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-	?? ["http://localhost:4200"];
-
 app.Use(async (context, next) =>
 {
 	var origin = context.Request.Headers.Origin.ToString();
@@ -101,6 +115,11 @@ app.Use(async (context, next) =>
 	await next();
 });
 
+// Completes the login when Keycloak redirects back.
+app.UseAuthentication();
+
+app.MapSessionEndpoints()
+	.MapTestSession(app.Configuration, app.Environment);
 app.MapDefaultEndpoints()
 	.MapReverseProxy();
 

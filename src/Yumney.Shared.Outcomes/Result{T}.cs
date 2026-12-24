@@ -11,21 +11,6 @@ namespace SmartSolutionsLab.Yumney.Shared.Outcomes;
 public union Result<T>(T, ApiError)
 	where T : notnull
 {
-	public static Result<T> Success(T value)
-	{
-		// A successful result with a null payload is almost always a bug — the
-		// caller meant to return a Failure. Reject it at the construction site
-		// rather than handing back a result that matches neither case.
-		ArgumentNullException.ThrowIfNull(value);
-		return value;
-	}
-
-	public static Result<T> Failure(ApiError error)
-	{
-		ArgumentNullException.ThrowIfNull(error);
-		return error;
-	}
-
 	/// <summary>
 	/// The error of a failed result, for passing a failure on as a result of another
 	/// type after the success pattern did not match.

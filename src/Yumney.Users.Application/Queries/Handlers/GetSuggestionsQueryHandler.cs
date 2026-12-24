@@ -6,16 +6,16 @@ using SmartSolutionsLab.Yumney.Users.Domain.UserActivity;
 
 namespace SmartSolutionsLab.Yumney.Users.Application.Queries.Handlers;
 
-public sealed class GetSuggestionsQueryHandler(IUserActivityRepository activities, ICurrentUser currentUser)
+public sealed class GetSuggestionsQueryHandler(IUserActivityRepository activities, ICurrentUser currentUser, TimeProvider timeProvider)
 	: IQueryHandler<GetSuggestionsQuery, Result<SuggestionsResponseDto>>
 {
 	public async Task<Result<SuggestionsResponseDto>> HandleAsync(GetSuggestionsQuery query, CancellationToken cancellationToken = default)
 	{
 		var owner = currentUser.AsOwner();
 		var recentActivities = await activities.GetRecentAsync(owner, ActivityLimit.From(10), cancellationToken);
-		var quickActions = BuildQuickActions(recentActivities);
+		var quickActions = BuildQuickActions(recentActivities, timeProvider.GetUtcNow().UtcDateTime);
 
-		return Result.Success(new SuggestionsResponseDto(Suggestions: [], QuickActions: quickActions));
+		return new SuggestionsResponseDto(Suggestions: [], QuickActions: quickActions);
 	}
 
 	private static class MealHours
@@ -31,9 +31,8 @@ public sealed class GetSuggestionsQueryHandler(IUserActivityRepository activitie
 	private const int maxQuickActions = 4;
 #pragma warning restore SA1303
 
-	private static List<string> BuildQuickActions(IReadOnlyList<UserActivity> recentActivities)
+	private static List<string> BuildQuickActions(IReadOnlyList<UserActivity> recentActivities, DateTime now)
 	{
-		var now = DateTime.UtcNow;
 		var hour = now.Hour;
 		List<string> actions = new(BuildTimeOfDayActions(hour));
 

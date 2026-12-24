@@ -24,35 +24,18 @@ public static class ResultExtensions
 	}
 
 	public static IResult ToOk<T>(this Result<T> result)
-		where T : notnull
-	{
-		return result switch
-		{
-			T value => Results.Ok(value),
-			ApiError error => Results.Problem(error),
-			null => throw Uninitialised(),
-		};
-	}
+		where T : notnull => result.ToResult(value => Results.Ok(value));
 
 	/// <summary>
 	/// Maps to 201 Created with a constant location. When the location depends on
-	/// the created value, use the <see cref="ToCreated{T}(Result{T}, Func{T, string})"/>
-	/// overload — building it from <c>result.Value</c> up front throws on a failed result.
+	/// the created value, use the <see cref="ToCreated{T}(Result{T}, Func{T, string})"/> overload.
 	/// </summary>
 	/// <typeparam name="T">The created value type.</typeparam>
 	/// <param name="result">The result to map.</param>
 	/// <param name="uri">The location of the created resource.</param>
 	/// <returns>201 Created on success, otherwise the problem result.</returns>
 	public static IResult ToCreated<T>(this Result<T> result, string uri)
-		where T : notnull
-	{
-		return result switch
-		{
-			T value => Results.Created(uri, value),
-			ApiError error => Results.Problem(error),
-			null => throw Uninitialised(),
-		};
-	}
+		where T : notnull => result.ToResult(value => Results.Created(uri, value));
 
 	/// <summary>
 	/// Maps to 201 Created, building the location from the created value only on success.
@@ -62,15 +45,7 @@ public static class ResultExtensions
 	/// <param name="location">Builds the location of the created resource from its value.</param>
 	/// <returns>201 Created on success, otherwise the problem result.</returns>
 	public static IResult ToCreated<T>(this Result<T> result, Func<T, string> location)
-		where T : notnull
-	{
-		return result switch
-		{
-			T value => Results.Created(location(value), value),
-			ApiError error => Results.Problem(error),
-			null => throw Uninitialised(),
-		};
-	}
+		where T : notnull => result.ToResult(value => Results.Created(location(value), value));
 
 	public static IResult ToNoContent(this Result result)
 	{
@@ -82,8 +57,9 @@ public static class ResultExtensions
 	}
 
 	/// <summary>
-	/// Maps a successful value through <paramref name="onSuccess"/> for responses other
-	/// than Ok / Created / NoContent (e.g. <c>Results.Text</c>); failures become the problem result.
+	/// Maps a successful value through <paramref name="onSuccess"/>; a failure becomes the
+	/// problem result. <see cref="ToOk{T}"/> and the <c>ToCreated</c> overloads build on it;
+	/// use it directly for other responses (e.g. <c>Results.Text</c>).
 	/// </summary>
 	/// <typeparam name="T">The value type.</typeparam>
 	/// <param name="result">The result to map.</param>

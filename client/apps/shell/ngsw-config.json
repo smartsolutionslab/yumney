@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/session", "!/session/**"],
   "assetGroups": [
     {
       "name": "app",
@@ -12,14 +13,20 @@
           "/manifest.webmanifest",
           "/*.css",
           "/*.js",
+          "/remoteEntry.json",
           "/recipes/remoteEntry.json",
-          "/recipes/*.js",
           "/shopping/remoteEntry.json",
-          "/shopping/*.js",
           "/account/remoteEntry.json",
-          "/account/*.js",
           "/assets/federation.manifest.json"
         ]
+      }
+    },
+    {
+      "name": "remote-libraries",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/recipes/*.js", "/shopping/*.js", "/account/*.js"]
       }
     },
     {
@@ -27,11 +34,21 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
+        "files": ["/assets/**", "!/assets/config/**", "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     }
   ],
   "dataGroups": [
+    {
+      "name": "config",
+      "urls": ["/assets/config/app-config.json"],
+      "cacheConfig": {
+        "maxSize": 1,
+        "maxAge": "30d",
+        "strategy": "freshness",
+        "timeout": "3s"
+      }
+    },
     {
       "name": "recipes-api",
       "urls": ["/api/v1/recipes", "/api/v1/recipes/*"],

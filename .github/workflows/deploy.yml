@@ -85,6 +85,19 @@ jobs:
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
     steps:
+      - name: Refuse a production deploy into staging
+        # A variable the "production" environment does not define falls back to
+        # the repository's value, and that one names the staging resource group.
+        if: needs.version.outputs.environment == 'production'
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          if [ -z "$RG" ] || grep -qi staging <<<"$RG"; then
+            echo "::error::Production has no resource group of its own (AZURE_RESOURCE_GROUP is '$RG'). Set the variables and secrets of the GitHub environment 'production' first."
+            exit 1
+          fi
+          echo "Production deploys to $RG"
+
       - uses: actions/checkout@v6
 
       - name: Setup .NET
@@ -144,7 +157,7 @@ jobs:
           echo "Keycloak: $keycloak"
 
       - name: Write environment-specific frontend config
-        run: ./.github/scripts/write-environment-config.sh "${{ steps.urls.outputs.gateway_url }}" "${{ steps.urls.outputs.keycloak_url }}"
+        run: ./.github/scripts/write-environment-config.sh "${{ steps.urls.outputs.gateway_url }}" "${{ steps.urls.outputs.keycloak_url }}" "${{ needs.version.outputs.environment }}"
 
       - name: Diagnose Postgres health
         # Five consecutive deploys (PRs after 2026-05-20) failed at the
@@ -317,12 +330,13 @@ jobs:
           keycloak="https://$(fqdn keycloak)"
           if [ "$gateway" != "$USED_GATEWAY_URL" ] || [ "$keycloak" != "$USED_KEYCLOAK_URL" ]; then
             echo "::notice::New environment URLs ($gateway, $keycloak); deploying a second time with them"
-            (cd ../.. && ./.github/scripts/write-environment-config.sh "$gateway" "$keycloak")
+            (cd ../.. && ./.github/scripts/write-environment-config.sh "$gateway" "$keycloak" "$ENVIRONMENT")
             aspire deploy
           fi
           echo "gateway_url=$gateway" >> "$GITHUB_OUTPUT"
           echo "keycloak_url=$keycloak" >> "$GITHUB_OUTPUT"
         env:
+          ENVIRONMENT: ${{ needs.version.outputs.environment }}
           USED_GATEWAY_URL: ${{ steps.urls.outputs.gateway_url }}
           USED_KEYCLOAK_URL: ${{ steps.urls.outputs.keycloak_url }}
           ASPNETCORE_ENVIRONMENT: ${{ needs.version.outputs.environment == 'production' && 'Production' || 'Staging' }}
@@ -488,17 +502,49 @@ jobs:
         run: |
           set -e
           admin_pass=$(az containerapp secret show -g "$RG" -n keycloak --secret-name kc-bootstrap-admin-password --query value -o tsv)
-          token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
-            --data-urlencode grant_type=password --data-urlencode client_id=admin-cli \
-            --data-urlencode username=admin --data-urlencode "password=$admin_pass" \
-            | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+          # After an image upgrade the previous Keycloak revision keeps serving
+          # until the new one is ready, and only Keycloak 26.8.2+ knows the
+          # kc-admin-api scope assigned below. Wait until the realm has it,
+          # with a fresh admin token each try (the new revision rejects tokens
+          # the old one issued).
+          admin_scope_id=""
+          for attempt in $(seq 1 30); do
+            token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
+              --data-urlencode grant_type=password --data-urlencode client_id=admin-cli \
+              --data-urlencode username=admin --data-urlencode "password=$admin_pass" \
+              | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null || true)
+            if [ -n "$token" ]; then
+              admin_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$KEYCLOAK_URL/admin/realms/yumney/client-scopes" \
+                | python3 -c "import json,sys; print(next((scope['id'] for scope in json.load(sys.stdin) if scope['name']=='kc-admin-api'),''))" \
+                2>/dev/null || true)
+            fi
+            [ -n "$admin_scope_id" ] && break
+            echo "  waiting for Keycloak with the kc-admin-api scope (attempt $attempt/30)"
+            sleep 10
+          done
           if [ -z "$token" ]; then
             echo "::error::could not obtain Keycloak master admin token"
             exit 1
           fi
-          clients="$KEYCLOAK_URL/admin/realms/yumney/clients"
+          if [ -z "$admin_scope_id" ]; then
+            echo "::error::kc-admin-api client scope missing in realm yumney after 5 minutes"
+            exit 1
+          fi
+          realm="$KEYCLOAK_URL/admin/realms/yumney"
+          clients="$realm/clients"
+
+          # Session lifetimes (ADR 0004), taken from the realm file.
+          python3 -c '
+          import json
+          realm = json.load(open("src/Yumney.AppHost/Realms/yumney-realm.json"))
+          print(json.dumps({key: realm[key] for key in ("ssoSessionIdleTimeout", "offlineSessionIdleTimeout")}))
+          ' > /tmp/yumney-sessions.json
+          curl -sS --fail-with-body -X PUT "$realm" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-sessions.json -w "  session lifetimes PUT: HTTP %{http_code}\n"
 
           # yumney-web: keep the localhost entries, point everything else at this gateway.
+          # Users sign in on Keycloak's page only; trading a password for tokens
+          # directly is for the test suites, which run on the realm file itself.
           web=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-web")
           web_id=$(echo "$web" | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
           echo "$web" | GATEWAY_URL="$GATEWAY_URL" python3 -c '
@@ -506,14 +552,29 @@ jobs:
           client = json.load(sys.stdin)[0]
           target = os.environ["GATEWAY_URL"] + "/*"
           keep = lambda uris: [uri for uri in uris if "localhost" in uri]
+          client["directAccessGrantsEnabled"] = False
           client["redirectUris"] = keep(client.get("redirectUris", [])) + [target]
           attributes = client.setdefault("attributes", {})
-          logout = attributes.get("post.logout.redirect.uris", "").split()
-          attributes["post.logout.redirect.uris"] = " ".join(keep(logout) + [target])
+          # Keycloak separates post-logout redirect URIs with "##"; older realms
+          # stored them space-separated, which Keycloak 26.6 rejects (#829).
+          logout = attributes.get("post.logout.redirect.uris", "").replace("##", " ").split()
+          attributes["post.logout.redirect.uris"] = "##".join(keep(logout) + [target])
           json.dump(client, sys.stdout)
           ' > /tmp/yumney-web.json
-          curl -sS -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
+          curl -sS --fail-with-body -X PUT "$clients/$web_id" -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" --data @/tmp/yumney-web.json -w "  yumney-web PUT: HTTP %{http_code}\n"
+
+          # yumney-web: "remember me" asks for offline_access. Registered users
+          # may use it by default; those imported with the realm get it from
+          # the "user" role.
+          offline_scope_id=$(curl -sS -H "Authorization: Bearer $token" "$realm/client-scopes" \
+            | python3 -c "import json,sys; print(next(scope['id'] for scope in json.load(sys.stdin) if scope['name']=='offline_access'))")
+          curl -sS --fail-with-body -X PUT "$clients/$web_id/optional-client-scopes/$offline_scope_id" -H "Authorization: Bearer $token" \
+            -w "  yumney-web offline_access scope PUT: HTTP %{http_code}\n"
+          curl -sS --fail-with-body -H "Authorization: Bearer $token" "$realm/roles/offline_access" \
+            | python3 -c "import json,sys; print(json.dumps([json.load(sys.stdin)]))" > /tmp/yumney-offline-role.json
+          curl -sS --fail-with-body -X POST "$realm/roles/user/composites" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" --data @/tmp/yumney-offline-role.json -w "  user role offline_access POST: HTTP %{http_code}\n"
 
           # yumney-api: the secret the Users API sends.
           api_id=$(curl -sS -H "Authorization: Bearer $token" "$clients?clientId=yumney-api" \
@@ -521,16 +582,39 @@ jobs:
           python3 -c "import json,os; print(json.dumps({'secret': os.environ['API_CLIENT_SECRET']}))" > /tmp/yumney-api.json
           curl -sS -X PUT "$clients/$api_id" -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" --data @/tmp/yumney-api.json -w "  yumney-api PUT: HTTP %{http_code}\n"
-          rm -f /tmp/yumney-web.json /tmp/yumney-api.json
+          rm -f /tmp/yumney-web.json /tmp/yumney-api.json /tmp/yumney-sessions.json /tmp/yumney-offline-role.json
 
-          status=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
+          # yumney-api: since Keycloak 26.8.2 the Admin REST API rejects tokens
+          # without the kc-admin-api client scope (401). Keycloak creates the
+          # scope on upgrade but only assigns it to its own admin clients.
+          curl -sS -X PUT "$clients/$api_id/default-client-scopes/$admin_scope_id" -H "Authorization: Bearer $token" \
+            -w "  yumney-api kc-admin-api scope PUT: HTTP %{http_code}\n"
+
+          api_token=$(curl -sS -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
             --data-urlencode grant_type=client_credentials --data-urlencode client_id=yumney-api \
-            --data-urlencode "client_secret=$API_CLIENT_SECRET")
-          if [ "$status" != "200" ]; then
-            echo "::error::yumney-api client_credentials grant returned HTTP $status after aligning the secret"
+            --data-urlencode "client_secret=$API_CLIENT_SECRET" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+          if [ -z "$api_token" ]; then
+            echo "::error::yumney-api client_credentials grant failed after aligning the secret"
             exit 1
           fi
-          echo "  ✓ yumney-web redirects point at $GATEWAY_URL, yumney-api secret matches the Users API"
+          status=$(curl -sS -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $api_token" \
+            "$KEYCLOAK_URL/admin/realms/yumney/users/count")
+          if [ "$status" != "200" ]; then
+            echo "::error::yumney-api service account got HTTP $status from the Admin REST API"
+            exit 1
+          fi
+
+          # Keycloak checks the grant type before the credentials, so no real account is needed.
+          grant_error=$(curl -sS -X POST "$KEYCLOAK_URL/realms/yumney/protocol/openid-connect/token" \
+            --data-urlencode grant_type=password --data-urlencode client_id=yumney-web \
+            --data-urlencode username=deploy-check --data-urlencode password=none \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('error',''))")
+          if [ "$grant_error" != "unauthorized_client" ]; then
+            echo "::error::yumney-web still accepts password sign-in without the login page (error: '$grant_error')"
+            exit 1
+          fi
+          echo "  ✓ yumney-web redirects point at $GATEWAY_URL and take no passwords, yumney-api secret matches and reaches the Admin API"
 
       - name: Run EF migrations
         # yumney-migrations is published as a Container Apps Job (manual

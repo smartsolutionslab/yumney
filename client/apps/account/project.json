@@ -8,6 +8,7 @@
   "targets": {
     "build": {
       "executor": "@angular-architects/native-federation:build",
+      "defaultConfiguration": "production",
       "options": {
         "target": "account:esbuild",
         "outputPath": "dist/apps/account"
@@ -20,16 +21,16 @@
           "target": "account:esbuild:development",
           "dev": true
         }
-      },
-      "defaultConfiguration": "production"
+      }
     },
     "esbuild": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/account",
         "browser": "apps/account/src/main.ts",
-        "polyfills": ["zone.js", "es-module-shims"],
+        "polyfills": ["es-module-shims"],
         "tsConfig": "apps/account/tsconfig.app.json",
         "assets": [
           {
@@ -63,18 +64,17 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      },
-      "defaultConfiguration": "production"
+      }
     },
     "serve": {
       "executor": "@angular-architects/native-federation:build",
+      "defaultConfiguration": "development",
       "options": {
         "target": "account:serve-original",
         "rebuildDelay": 0,
         "dev": true,
         "port": 4203
       },
-      "defaultConfiguration": "development",
       "configurations": {
         "production": {
           "target": "account:serve-original:production"
@@ -86,6 +86,7 @@
     },
     "serve-original": {
       "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
       "configurations": {
         "production": {
           "buildTarget": "account:esbuild:production"
@@ -94,16 +95,40 @@
           "buildTarget": "account:esbuild:development"
         }
       },
-      "defaultConfiguration": "development"
+      "readyWhen": {
+        "signal": true
+      }
     },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     },
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": ["{projectRoot}/{options.coverage.reportsDirectory}", "{workspaceRoot}/coverage/apps/account"],
       "options": {
-        "reportsDirectory": "../../coverage/apps/account"
+        "coverage.reportsDirectory": "../../coverage/apps/account"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ],
+      "options": {
+        "cwd": "apps/account",
+        "command": "tsc --noEmit -p tsconfig.app.json"
       }
     }
   }

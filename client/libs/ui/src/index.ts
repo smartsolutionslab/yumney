@@ -7,8 +7,6 @@ export { EmptyStateComponent, type EmptyStateVariant } from './lib/empty-state/e
 export { FormFieldComponent } from './lib/form-field/form-field.component';
 export { MessageBannerComponent, type MessageBannerTone } from './lib/message-banner/message-banner.component';
 export { SubmitButtonComponent } from './lib/submit-button/submit-button.component';
-export { RecipePreviewComponent } from './lib/recipe-preview/recipe-preview.component';
-export { EditableListItemComponent } from './lib/editable-list-item/editable-list-item.component';
 export {
   CategorySectionComponent,
   type CategoryKey,
@@ -19,22 +17,19 @@ export { SettingsCardComponent } from './lib/settings-card/settings-card.compone
 export { ConfirmDialogComponent } from './lib/confirm-dialog/confirm-dialog.component';
 export { HeaderComponent } from './lib/header/header.component';
 export { AppLayoutComponent } from './lib/app-layout/app-layout.component';
-export { UnitSelectComponent } from './lib/unit-select/unit-select.component';
 export { UnitToggleComponent } from './lib/unit-toggle/unit-toggle.component';
 export { LoadingSpinnerComponent } from './lib/loading-spinner/loading-spinner.component';
 export { AsyncStateComponent } from './lib/async-state/async-state.component';
 
 // Animation utilities
-export { springPress, staggerFadeIn, prefersReducedMotion } from './lib/animation/gsap-utils';
+export { springPress, staggerFadeIn, prefersReducedMotion } from './lib/animation/animations';
 
 // Dashboard components
 export { QuickActionsComponent, type QuickAction } from './lib/quick-actions/quick-actions.component';
 export { SuggestionCardComponent } from './lib/suggestion-card/suggestion-card.component';
 export { RecentActivityComponent } from './lib/recent-activity/recent-activity.component';
 
-export { CameraCaptureComponent } from './lib/camera-capture/camera-capture.component';
-export { IngredientScannerComponent } from './lib/ingredient-scanner/ingredient-scanner.component';
-export { ChatPanelComponent } from './lib/chat-panel/chat-panel.component';
+// ChatPanelComponent is not exported: AppLayoutComponent loads it on demand, and an export would pull it into the startup bundle.
 export { CommandFabComponent } from './lib/command-fab/command-fab.component';
 export { ShareToastComponent } from './lib/share-toast/share-toast.component';
 export { IngredientsToastComponent } from './lib/ingredients-toast/ingredients-toast.component';

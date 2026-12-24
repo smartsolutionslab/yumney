@@ -25,27 +25,29 @@ Configs in `tests/Yumney.*/stryker-config.json`. Snapshot:
 | Yumney.Recipes.Domain | 75 | 75 | ✓ |
 | Yumney.Shopping.Domain | 75 | 75 | ✓ |
 | Yumney.Users.Domain | 75 | 75 | ✓ |
-| Yumney.MealPlan.Domain | 65 | 75 | **−10** |
+| Yumney.MealPlan.Domain | 75 | 75 | ✓ |
 | Yumney.Shared | 75 | 75 | ✓ |
 | Yumney.Shared.Events | 75 | 75 | ✓ |
 | Yumney.Shared.Events.Contracts | 75 | 75 | ✓ |
-| Yumney.Shared.Guards | 60 | 75 | **−15** |
-| Yumney.Recipes.Application | 45 | 60 | **−15** |
-| Yumney.MealPlan.Application | 55 | 60 | **−5** |
-| Yumney.Shopping.Application | 40 | 60 | **−20** |
-| Yumney.Users.Application | 45 | 60 | **−15** |
+| Yumney.Shared.Guards | 75 | 75 | ✓ |
+| Yumney.Recipes.Application | 60 | 60 | ✓ |
+| Yumney.MealPlan.Application | 60 | 60 | ✓ |
+| Yumney.Shopping.Application | 60 | 60 | ✓ |
+| Yumney.Users.Application | 60 | 60 | ✓ |
 
-Six projects are below target. The break thresholds were calibrated to the actual scores at registration time so passing builds didn't suddenly start failing. Closing the gap is per-project mutation-test work: read the Stryker HTML report (uploaded as `stryker-report-{project}` artifact on every PR run), find the surviving mutants, add tests that kill them, raise the `break` value.
+Every Domain, Shared and Application project now gates at its layer's low target (#884). To raise one further: read the Stryker HTML report (uploaded as `stryker-report-{project}` artifact on every PR run), find the surviving mutants, add tests that kill them, raise the `break` value.
 
 ## How to enforce
 
-The mutation-testing workflow (`.github/workflows/mutation-testing.yml`) already exits non-zero when a project's mutation score drops below its `break` threshold. To make that a **blocking gate** on PRs targeting `develop`:
+Mutation testing is too expensive for every PR, so the backend matrix runs on a PR only when it carries the `mutation` label (plus weekly and on dispatch). The `Mutation Gate` job runs on every PR and is the one status branch protection requires:
 
-1. GitHub → repo **Settings** → **Branches** → **Branch protection rules** → edit the rule for `develop`.
-2. Under **Status checks**, add every `Backend: <Project>` job name from the mutation-testing matrix as required.
-3. Optionally check **Require branches to be up to date before merging** so rebased branches re-run mutation testing.
+| PR | `Mutation Gate` |
+|---|---|
+| without the `mutation` label | passes; the job summary says the tests were not run |
+| with the label, every project at or above `break` | passes |
+| with the label, a project below `break` (or a job failed) | fails, so the PR cannot merge |
 
-The workflow already publishes per-project results; once they're in the required-checks list, a regression below break blocks the merge.
+To turn it on: GitHub → repo **Settings** → **Branches** → rule for `develop` → **Status checks** → add `Mutation Gate` as required. Label a PR `mutation` when it touches Domain, Shared or Application code whose tests matter.
 
 ## Raising a break threshold
 

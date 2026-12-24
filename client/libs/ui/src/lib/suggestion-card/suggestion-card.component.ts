@@ -5,7 +5,6 @@ import { ROUTES } from '@yumney/shared/models';
 
 @Component({
   selector: 'yn-suggestion-card',
-  standalone: true,
   imports: [RouterLink, TranslocoModule],
   template: `
     <a class="suggestion-card" [routerLink]="ROUTES.recipes.detail(identifier())" *transloco="let t">
