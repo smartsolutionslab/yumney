@@ -82,7 +82,7 @@ internal static class FrontendComposition
 			.WithReference(keycloak)
 			.WithReference(redis)
 			.WithExternalHttpEndpoints()
-			.WithHttpProbe(ProbeType.Liveness, "/alive", initialDelaySeconds: 10, periodSeconds: 30, timeoutSeconds: 3, endpointName: "http");
+			.WithHealthProbes();
 		gateway.PublishAsScaledContainerApp(min: 1, max: 5, concurrentRequests: 100);
 
 		// See run-mode comment in AddRunModeFrontend. In publish mode the

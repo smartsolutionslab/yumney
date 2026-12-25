@@ -12,11 +12,13 @@ namespace SmartSolutionsLab.Yumney.Mcp.Server.Discovery;
 /// </summary>
 /// <param name="httpClientFactory">Creates the clients that fetch each module host's capability manifest.</param>
 /// <param name="registry">Registry the discovered capabilities are stored in.</param>
+/// <param name="timeProvider">Clock for the waits between attempts.</param>
 /// <param name="logger">Logger for this component.</param>
 #pragma warning disable SA1303
 internal sealed partial class CapabilityDiscoveryService(
 	IHttpClientFactory httpClientFactory,
 	AggregatedCapabilityRegistry registry,
+	TimeProvider timeProvider,
 	ILogger<CapabilityDiscoveryService> logger) : BackgroundService
 {
 	private const string wellKnownPath = "/.well-known/yumney-capabilities";
@@ -26,9 +28,11 @@ internal sealed partial class CapabilityDiscoveryService(
 	// warmed up (recipes-api in particular — SK kernel + extraction service
 	// registration). The standard resilience handler around the discovery
 	// HttpClient already caps individual attempts at 30s; this outer loop
-	// retries the still-missing services on a 5s cadence until either every
-	// known host has reported or the discovery service is cancelled.
-	private const int maxRetryRounds = 24;
+	// retries the still-missing services on a 5s cadence, and once a minute after
+	// the first two minutes, until every known host has reported or the discovery
+	// service is cancelled. It never gives up: a replica without any manifest is
+	// not ready (CapabilityDiscoveryHealthCheck) and could not recover otherwise.
+	private const int fastRetryRounds = 24;
 
 	// Module hosts add JsonStringEnumConverter to their response serializer
 	// (HostBuilderExtensions.ConfigureHttpJsonOptions). CapabilitySurface is a
@@ -43,11 +47,12 @@ internal sealed partial class CapabilityDiscoveryService(
 	};
 
 	private static readonly TimeSpan retryInterval = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan slowRetryInterval = TimeSpan.FromMinutes(1);
 #pragma warning restore SA1311
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
-		for (var round = 0; round < maxRetryRounds; round++)
+		for (var round = 0; ; round++)
 		{
 			if (stoppingToken.IsCancellationRequested) return;
 
@@ -62,7 +67,7 @@ internal sealed partial class CapabilityDiscoveryService(
 
 			try
 			{
-				await Task.Delay(retryInterval, stoppingToken);
+				await Task.Delay(round < fastRetryRounds ? retryInterval : slowRetryInterval, timeProvider, stoppingToken);
 			}
 			catch (OperationCanceledException)
 			{

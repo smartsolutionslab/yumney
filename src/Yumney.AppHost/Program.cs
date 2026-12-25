@@ -243,6 +243,7 @@ var mcpServer = builder.AddDotnetProject("mcp-server", "../Yumney.Mcp.Server/Yum
 
 // Same cold-start guard as the APIs, smaller cap (per-user, rarely concurrent).
 mcpServer.PublishAsScaledContainerApp(min: 1, max: 3);
+if (!isRunMode) mcpServer.WithHealthProbes();
 
 if (isRunMode)
 {
