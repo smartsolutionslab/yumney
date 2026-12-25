@@ -142,6 +142,14 @@ if (!isRunMode)
 		.WithEnvironment("KC_PROXY_HEADERS", "xforwarded")
 		.WithEnvironment("KC_HOSTNAME_STRICT", "false")
 		.WithEndpoint("http", endpoint => endpoint.IsExternal = true);
+
+	// None of the three is set up as a cluster. Container Apps would otherwise
+	// scale each to ten replicas: a second Redis or RabbitMQ holds its own data,
+	// so sessions and events get lost, and a second Keycloak does not know the
+	// logins in progress on the first.
+	redis.PublishAsScaledContainerApp(min: 1, max: 1);
+	messaging.PublishAsScaledContainerApp(min: 1, max: 1);
+	keycloak.PublishAsScaledContainerApp(min: 1, max: 1);
 }
 
 var apiEnvironment = builder.Environment.EnvironmentName;
