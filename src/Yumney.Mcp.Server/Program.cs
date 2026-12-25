@@ -54,8 +54,10 @@ foreach (var serviceName in KnownCapabilityHosts.ServiceNames)
 		.AddStandardResilienceHandler();
 }
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AggregatedCapabilityRegistry>();
 builder.Services.AddHostedService<CapabilityDiscoveryService>();
+builder.Services.AddHealthChecks().AddCheck<CapabilityDiscoveryHealthCheck>("capabilities", tags: ["ready"]);
 builder.Services.AddScoped<RestProxyService>();
 
 // Stateless Streamable HTTP (the SDK 2.x default, set explicitly so a future

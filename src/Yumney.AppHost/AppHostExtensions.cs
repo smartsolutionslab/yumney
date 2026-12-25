@@ -30,10 +30,18 @@ internal static class AppHostExtensions
 			.WithReference(messaging)
 			.WithUrls(AddScalarAndOpenApiUrls);
 
-		// Container Apps only route to a replica once /ready (its database and
-		// Redis) answers, and restart it when /alive stops answering. Without
-		// these the platform's default probes only check the port.
-		configured
+		configured.WithHealthProbes();
+
+		if (options.E2ETests) configured.WithEnvironment("E2ETests", "true");
+
+		return configured;
+	}
+
+	// Container Apps only route to a replica once /ready (whatever the host needs
+	// to answer requests) succeeds, and restart it when /alive stops answering.
+	// Without these the platform's default probes only check the port.
+	public static IResourceBuilder<DotnetProjectResource> WithHealthProbes(this IResourceBuilder<DotnetProjectResource> host) =>
+		host
 			.WithHttpProbe(ProbeType.Readiness, "/ready", periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 3, endpointName: "http")
 			.WithHttpProbe(
 				ProbeType.Liveness,
@@ -43,11 +51,6 @@ internal static class AppHostExtensions
 				timeoutSeconds: 3,
 				failureThreshold: 3,
 				endpointName: "http");
-
-		if (options.E2ETests) configured.WithEnvironment("E2ETests", "true");
-
-		return configured;
-	}
 
 	// Call once from Program.cs before any WithLlmProvider usage —
 	// AddParameter / AddOpenAI / AddOllama throw on duplicate names, so the
