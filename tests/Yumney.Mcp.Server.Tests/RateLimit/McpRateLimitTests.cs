@@ -82,11 +82,11 @@ public class McpRateLimitTests
 	}
 
 	[Fact]
-	public void Partition_RedisConnected_CountsInRedisUnderTheUserKey()
+	public void Partition_RedisConnected_CountsInRedisApartFromTheModuleApis()
 	{
 		var partition = McpRateLimit.Partition(CreateContext(redisConnected: true));
 
-		partition.PartitionKey.Should().Be("user-123");
+		partition.PartitionKey.Should().Be("Mcp:user-123");
 	}
 
 	[Fact]
@@ -95,7 +95,7 @@ public class McpRateLimitTests
 		var partition = McpRateLimit.Partition(CreateContext(redisConnected: false));
 		using var limiter = partition.Factory(partition.PartitionKey);
 
-		partition.PartitionKey.Should().Be("local:user-123");
+		partition.PartitionKey.Should().Be("local:Mcp:user-123");
 		Enumerable.Range(0, McpRateLimit.PermitLimit).Should().OnlyContain(_ => limiter.AttemptAcquire(1).IsAcquired);
 		limiter.AttemptAcquire(1).IsAcquired.Should().BeFalse();
 	}

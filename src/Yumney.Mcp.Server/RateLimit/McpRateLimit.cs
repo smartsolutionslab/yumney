@@ -88,11 +88,12 @@ public static partial class McpRateLimit
 	/// <returns>The Redis partition, or the in-memory one while Redis is down.</returns>
 	public static RateLimitPartition<string> Partition(HttpContext context)
 	{
-		var userId = PartitionKey(context);
+		// The policy name keeps the counter apart from those of the module APIs, which use the same Redis.
+		var counterKey = $"{PolicyName}:{PartitionKey(context)}";
 		var redis = context.RequestServices.GetRequiredService<IConnectionMultiplexer>();
 		if (redis.IsConnected)
 		{
-			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(userId, _ => new RedisSlidingWindowRateLimiterOptions
+			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(counterKey, _ => new RedisSlidingWindowRateLimiterOptions
 			{
 				PermitLimit = PermitLimit,
 				Window = Window,
@@ -100,7 +101,7 @@ public static partial class McpRateLimit
 			});
 		}
 
-		return RateLimitPartition.GetSlidingWindowLimiter(LocalKeyPrefix + userId, _ =>
+		return RateLimitPartition.GetSlidingWindowLimiter(LocalKeyPrefix + counterKey, _ =>
 		{
 			var logger = context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger(typeof(McpRateLimit).FullName!);
 			if (logger is not null) LogRedisUnavailable(logger);

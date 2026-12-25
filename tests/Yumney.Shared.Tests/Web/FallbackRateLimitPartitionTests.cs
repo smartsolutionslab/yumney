@@ -14,23 +14,23 @@ public class FallbackRateLimitPartitionTests
 	private static readonly RateLimitRule Rule = new("TestPolicy", 3, TimeSpan.FromMinutes(1));
 
 	[Fact]
-	public void SlidingWindow_RedisConnected_PartitionsInRedisUnderThePlainKey()
+	public void SlidingWindow_RedisConnected_PartitionsInRedisPerPolicy()
 	{
 		var context = CreateContext(redisConnected: true, new RecordingLoggerFactory());
 
 		var partition = FallbackRateLimitPartition.SlidingWindow(context, "user-1", Rule);
 
-		partition.PartitionKey.Should().Be("user-1");
+		partition.PartitionKey.Should().Be("TestPolicy:user-1");
 	}
 
 	[Fact]
-	public void FixedWindow_RedisConnected_PartitionsInRedisUnderThePlainKey()
+	public void FixedWindow_RedisConnected_PartitionsInRedisPerPolicy()
 	{
 		var context = CreateContext(redisConnected: true, new RecordingLoggerFactory());
 
 		var partition = FallbackRateLimitPartition.FixedWindow(context, "user-1", Rule);
 
-		partition.PartitionKey.Should().Be("user-1");
+		partition.PartitionKey.Should().Be("TestPolicy:user-1");
 	}
 
 	[Fact]
@@ -42,7 +42,7 @@ public class FallbackRateLimitPartitionTests
 		var partition = FallbackRateLimitPartition.SlidingWindow(context, "user-1", Rule);
 		using var limiter = partition.Factory(partition.PartitionKey);
 
-		partition.PartitionKey.Should().Be("local:user-1");
+		partition.PartitionKey.Should().Be("local:TestPolicy:user-1");
 		AcquireAll(limiter, 4).Should().Equal(true, true, true, false);
 		loggerFactory.Warnings.Should().ContainSingle().Which.Should().Contain("TestPolicy");
 	}
@@ -56,7 +56,7 @@ public class FallbackRateLimitPartitionTests
 		var partition = FallbackRateLimitPartition.FixedWindow(context, "user-1", Rule);
 		using var limiter = partition.Factory(partition.PartitionKey);
 
-		partition.PartitionKey.Should().Be("local:user-1");
+		partition.PartitionKey.Should().Be("local:TestPolicy:user-1");
 		AcquireAll(limiter, 4).Should().Equal(true, true, true, false);
 		loggerFactory.Warnings.Should().ContainSingle().Which.Should().NotContain("user-1");
 	}
