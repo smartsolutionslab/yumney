@@ -26,7 +26,7 @@ public static partial class FallbackRateLimitPartition
 		var redis = context.RequestServices.GetRequiredService<IConnectionMultiplexer>();
 		if (redis.IsConnected)
 		{
-			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(key, _ => new RedisSlidingWindowRateLimiterOptions
+			return RedisRateLimitPartition.GetSlidingWindowRateLimiter(CounterKey(key, rule), _ => new RedisSlidingWindowRateLimiterOptions
 			{
 				PermitLimit = rule.PermitLimit,
 				Window = rule.Window,
@@ -34,7 +34,7 @@ public static partial class FallbackRateLimitPartition
 			});
 		}
 
-		return RateLimitPartition.GetSlidingWindowLimiter(LocalKeyPrefix + key, _ =>
+		return RateLimitPartition.GetSlidingWindowLimiter(LocalKeyPrefix + CounterKey(key, rule), _ =>
 		{
 			LogFallback(context, rule);
 			return new SlidingWindowRateLimiterOptions
@@ -52,7 +52,7 @@ public static partial class FallbackRateLimitPartition
 		var redis = context.RequestServices.GetRequiredService<IConnectionMultiplexer>();
 		if (redis.IsConnected)
 		{
-			return RedisRateLimitPartition.GetFixedWindowRateLimiter(key, _ => new RedisFixedWindowRateLimiterOptions
+			return RedisRateLimitPartition.GetFixedWindowRateLimiter(CounterKey(key, rule), _ => new RedisFixedWindowRateLimiterOptions
 			{
 				PermitLimit = rule.PermitLimit,
 				Window = rule.Window,
@@ -60,7 +60,7 @@ public static partial class FallbackRateLimitPartition
 			});
 		}
 
-		return RateLimitPartition.GetFixedWindowLimiter(LocalKeyPrefix + key, _ =>
+		return RateLimitPartition.GetFixedWindowLimiter(LocalKeyPrefix + CounterKey(key, rule), _ =>
 		{
 			LogFallback(context, rule);
 			return new FixedWindowRateLimiterOptions
@@ -71,6 +71,10 @@ public static partial class FallbackRateLimitPartition
 			};
 		});
 	}
+
+	// All hosts count in the same Redis. Without the policy in the key, a user's
+	// MCP calls and recipe imports would use up one shared counter.
+	private static string CounterKey(string key, RateLimitRule rule) => $"{rule.Policy}:{key}";
 
 	// Runs once per in-memory partition, so a Redis outage logs once per
 	// caller and policy instead of once per request. The key (a user id or an
