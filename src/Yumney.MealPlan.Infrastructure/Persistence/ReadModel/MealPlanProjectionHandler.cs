@@ -94,18 +94,7 @@ public sealed class MealPlanProjectionHandler(MealPlanDbContext context, IMealPl
 
 		context.SyncRows(storedWeeks, plan is null ? [] : [plan.ToWeekRow()], weekIdentity);
 		context.SyncRows(storedSlots, plan?.ToSlotRows() ?? [], slotIdentity);
-		StampChangedRows();
+		context.StampChangedRows(timeProvider.GetUtcNow().UtcDateTime);
 		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	private void StampChangedRows()
-	{
-		var now = timeProvider.GetUtcNow().UtcDateTime;
-		var changed = context.ChangeTracker.Entries().Where(entry => entry.State is EntityState.Added or EntityState.Modified);
-		foreach (var entry in changed.ToList())
-		{
-			if (entry.Entity is MealPlanWeekReadItem weekRow) weekRow.LastUpdated = now;
-			if (entry.Entity is MealPlanSlotReadItem slotRow) slotRow.LastUpdated = now;
-		}
 	}
 }

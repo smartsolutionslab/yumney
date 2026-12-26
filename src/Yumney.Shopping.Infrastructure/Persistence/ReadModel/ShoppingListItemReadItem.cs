@@ -1,10 +1,12 @@
+using SmartSolutionsLab.Yumney.Shared.Persistence;
+
 namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 
 /// <summary>
 /// Materialized read model for one item within a ShoppingList. Populated by
 /// <see cref="ShoppingListProjection"/> from the list event stream.
 /// </summary>
-public sealed class ShoppingListItemReadItem
+public sealed class ShoppingListItemReadItem : ITimestampedRow
 {
 	public Guid Id { get; set; }
 

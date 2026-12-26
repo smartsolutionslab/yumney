@@ -71,8 +71,7 @@ aggregates use the read model.
 **Writing the read model:** every event type has its own queue, so module
 events overtake each other and may be delivered twice. A projection treats an
 event only as the signal that an aggregate changed: it takes a lock per
-aggregate, replays the stored events and writes the difference. The ledger's
-projections and the meal plan's work this way.
+aggregate, replays the stored events and writes the difference.
 
 ## Consequences
 
