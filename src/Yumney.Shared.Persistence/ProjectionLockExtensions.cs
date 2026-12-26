@@ -23,4 +23,35 @@ public static class ProjectionLockExtensions
 
 		await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({scope}, 0))", cancellationToken);
 	}
+
+	/// <summary>
+	/// Same lock for modules without an inbox, whose handlers run outside a
+	/// transaction: opens one, takes the lock, runs the rebuild and commits.
+	/// </summary>
+	/// <param name="context">Database holding the read model.</param>
+	/// <param name="scope">What is being rebuilt, e.g. projection name and owner.</param>
+	/// <param name="rebuild">Reads the events and saves the rows; may run again after a transient failure.</param>
+	/// <param name="cancellationToken">Cancels the rebuild.</param>
+	/// <returns>A task that completes once the rebuild is committed.</returns>
+	public static async Task RebuildProjectionAsync(
+		this DbContext context,
+		string scope,
+		Func<CancellationToken, Task> rebuild,
+		CancellationToken cancellationToken = default)
+	{
+		if (!context.Database.IsNpgsql())
+		{
+			await rebuild(cancellationToken);
+			return;
+		}
+
+		await context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+		{
+			context.ChangeTracker.Clear();
+			await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+			await context.LockProjectionAsync(scope, cancellationToken);
+			await rebuild(cancellationToken);
+			await transaction.CommitAsync(cancellationToken);
+		});
+	}
 }
