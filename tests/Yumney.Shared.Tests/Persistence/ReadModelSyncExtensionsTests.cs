@@ -68,6 +68,32 @@ public class ReadModelSyncExtensionsTests
 		(await context.Rows.SingleAsync()).Id.Should().Be(1);
 	}
 
+	[Fact]
+	public async Task StampChangedRows_OneRowChanged_LeavesTheOtherTimestampAlone()
+	{
+		await using var context = CreateContext();
+		var milk = await SeedAsync(context, new Row { Id = 1, Name = "milk" });
+		var bread = await SeedAsync(context, new Row { Id = 2, Name = "bread" });
+		var now = new DateTime(2026, 12, 26, 10, 0, 0, DateTimeKind.Utc);
+		milk.Amount = 3;
+
+		context.StampChangedRows(now);
+
+		milk.LastUpdated.Should().Be(now);
+		bread.LastUpdated.Should().Be(default);
+	}
+
+	[Fact]
+	public void ToStoredPrecision_TimeWithTicks_KeepsMicrosecondsAndKind()
+	{
+		var time = new DateTime(2026, 12, 26, 10, 0, 0, DateTimeKind.Utc).AddTicks(1234567);
+
+		var stored = time.ToStoredPrecision();
+
+		stored.Should().Be(new DateTime(2026, 12, 26, 10, 0, 0, DateTimeKind.Utc).AddTicks(1234560));
+		stored.Kind.Should().Be(DateTimeKind.Utc);
+	}
+
 	private static async Task<Row> SeedAsync(TestContext context, Row row)
 	{
 		context.Rows.Add(row);
@@ -78,13 +104,15 @@ public class ReadModelSyncExtensionsTests
 	private static TestContext CreateContext() =>
 		new(new DbContextOptionsBuilder<TestContext>().UseInMemoryDatabase($"sync-{Guid.NewGuid()}").Options);
 
-	private sealed class Row
+	private sealed class Row : ITimestampedRow
 	{
 		public int Id { get; set; }
 
 		public string Name { get; set; } = default!;
 
 		public decimal Amount { get; set; }
+
+		public DateTime LastUpdated { get; set; }
 	}
 
 	private sealed class TestContext(DbContextOptions<TestContext> options) : DbContext(options)

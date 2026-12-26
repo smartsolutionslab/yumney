@@ -1,10 +1,12 @@
+using SmartSolutionsLab.Yumney.Shared.Persistence;
+
 namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel;
 
 /// <summary>
 /// Materialized read model for a single meal plan slot.
 /// One row per (OwnerId, Week, Day, MealType).
 /// </summary>
-public sealed class MealPlanSlotReadItem
+public sealed class MealPlanSlotReadItem : ITimestampedRow
 {
 	public Guid Id { get; set; }
 

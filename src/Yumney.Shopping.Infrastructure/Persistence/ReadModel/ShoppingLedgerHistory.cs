@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.EventStore;
 
 namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
@@ -29,7 +30,5 @@ internal static class ShoppingLedgerHistory
 		];
 	}
 
-	// PostgreSQL keeps microseconds; anything finer would make every row look changed.
-	public static DateTime HappenedAt(this IDomainEvent domainEvent) =>
-		new(domainEvent.OccurredOn.Ticks - (domainEvent.OccurredOn.Ticks % TimeSpan.TicksPerMicrosecond), DateTimeKind.Utc);
+	public static DateTime HappenedAt(this IDomainEvent domainEvent) => domainEvent.OccurredOn.ToStoredPrecision();
 }

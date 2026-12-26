@@ -38,4 +38,19 @@ public static class ReadModelSyncExtensions
 
 		context.AddRange(missing.Values);
 	}
+
+	/// <summary>Sets the timestamp of every row the next save will add or change.</summary>
+	/// <param name="context">Database the rows are tracked by.</param>
+	/// <param name="now">Time of the change.</param>
+	public static void StampChangedRows(this DbContext context, DateTime now)
+	{
+		var changed = context.ChangeTracker.Entries<ITimestampedRow>()
+			.Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+			.ToList();
+
+		foreach (var entry in changed)
+		{
+			entry.Entity.LastUpdated = now;
+		}
+	}
 }
