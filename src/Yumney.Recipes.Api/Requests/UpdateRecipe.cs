@@ -13,7 +13,7 @@ public sealed record UpdateRecipe(
 	int? CookTimeMinutes,
 	string? Difficulty,
 	string? ImageUrl,
-	List<string>? Tags = null)
+	List<string>? Tags = null) : IRecipeContent
 {
 	public void Deconstruct(
 		out RecipeTitle title,

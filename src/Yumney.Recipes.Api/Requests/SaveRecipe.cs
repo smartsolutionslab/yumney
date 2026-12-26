@@ -15,7 +15,7 @@ public sealed record SaveRecipe(
 	string? ImageUrl,
 	string? Language = null,
 	string? SourceUrl = null,
-	List<string>? Tags = null)
+	List<string>? Tags = null) : IRecipeContent
 {
 	public void Deconstruct(
 		out RecipeTitle title,
