@@ -7,14 +7,14 @@ import {
   signal,
   viewChild,
   AfterViewInit,
-  OnDestroy,
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
-import { CameraService, IngredientRecognitionService, type FacingMode } from '@yumney/shared/models';
+import { CameraService, IngredientRecognitionService } from '@yumney/shared/models';
 import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
+import { createCameraStream } from '../camera/camera-stream';
 
 @Component({
   selector: 'yn-ingredient-scanner',
@@ -23,7 +23,7 @@ import type { RecognizedIngredient } from '@yumney/shared/api-recipes';
   styleUrl: './ingredient-scanner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IngredientScannerComponent implements AfterViewInit, OnDestroy {
+export class IngredientScannerComponent implements AfterViewInit {
   ingredientsConfirmed = output<RecognizedIngredient[]>();
   cancelled = output<void>();
 
@@ -33,23 +33,18 @@ export class IngredientScannerComponent implements AfterViewInit, OnDestroy {
   protected recognition = inject(IngredientRecognitionService);
   private destroyRef = inject(DestroyRef);
 
-  protected facingMode = signal<FacingMode>('environment');
-  protected error = signal<string | null>(null);
-  protected isStreaming = signal(false);
+  private stream = createCameraStream({
+    video: this.videoRef,
+    errorKeys: { notSupported: 'scanner.errors.notSupported', permissionDenied: 'scanner.errors.permissionDenied' },
+  });
+  protected error = this.stream.error;
+  protected isStreaming = this.stream.isStreaming;
   protected isScanning = signal(false);
   protected ingredients = signal<RecognizedIngredient[]>([]);
   protected lastScanAt = signal<number>(0);
 
   ngAfterViewInit(): void {
-    if (!this.camera.cameraSupported()) {
-      this.error.set('scanner.errors.notSupported');
-      return;
-    }
-    this.startStream();
-  }
-
-  ngOnDestroy(): void {
-    this.camera.stopCamera();
+    this.stream.start();
   }
 
   protected onScan(): void {
@@ -93,9 +88,7 @@ export class IngredientScannerComponent implements AfterViewInit, OnDestroy {
   }
 
   protected onToggleFacing(): void {
-    const next: FacingMode = this.facingMode() === 'environment' ? 'user' : 'environment';
-    this.facingMode.set(next);
-    this.startStream();
+    this.stream.toggleFacing();
   }
 
   protected onConfirm(): void {
@@ -109,30 +102,5 @@ export class IngredientScannerComponent implements AfterViewInit, OnDestroy {
 
   protected confidenceLevel(confidence: number): 'high' | 'medium' | 'low' {
     return this.recognition.confidenceLevel(confidence);
-  }
-
-  private startStream(): void {
-    this.error.set(null);
-    this.camera
-      .openCamera(this.facingMode())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (stream) => {
-          const video = this.videoRef()?.nativeElement;
-          if (video) {
-            video.srcObject = stream;
-            const playResult = video.play?.();
-            if (playResult?.catch) {
-              playResult.catch(() => {
-                // Autoplay may be blocked
-              });
-            }
-            this.isStreaming.set(true);
-          }
-        },
-        error: () => {
-          this.error.set('scanner.errors.permissionDenied');
-        },
-      });
   }
 }
