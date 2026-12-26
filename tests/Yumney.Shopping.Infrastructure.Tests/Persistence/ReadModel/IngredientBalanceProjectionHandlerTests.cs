@@ -106,6 +106,20 @@ public class IngredientBalanceProjectionHandlerTests
 	}
 
 	[Fact]
+	public async Task Removed_WhileStillToBuy_LeavesTheStockAlone()
+	{
+		await using var context = CreateContext();
+		var ledger = new LedgerProjectionScenario(context);
+		var eggs = Quantity.Of(Amount.From(12), null);
+		await ledger.HappensAsync(new ShoppingItemBought(ItemName.From("Eggs"), eggs));
+		await ledger.HappensAsync(new ShoppingItemAdded(ItemName.From("Eggs"), eggs, ItemSource.Manual));
+
+		await ledger.HappensAsync(new ShoppingItemRemoved(ItemName.From("Eggs"), eggs, null));
+
+		(await context.Set<IngredientBalanceReadItem>().SingleAsync()).AtHome.Should().Be(12);
+	}
+
+	[Fact]
 	public async Task UndoBought_DecrementsBoughtTotal()
 	{
 		await using var context = CreateContext();

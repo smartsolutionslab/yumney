@@ -41,6 +41,18 @@ public class AddManualItemCommandHandlerTests
 	}
 
 	[Fact]
+	public async Task HandleAsync_SameFoodOpenUnderAnotherName_ReturnsTheNameOnTheList()
+	{
+		var grams = Quantity.Of(Amount.From(500), Unit.Gram);
+		var ledger = ShoppingLedger.Create(OwnerIdentifier.From("user-123")).AddItem(ItemName.From("Tomaten"), grams, ItemSource.Manual);
+		eventStore.FindAsync(Arg.Any<OwnerIdentifier>(), Arg.Any<CancellationToken>()).Returns(ledger);
+
+		var result = await handler.HandleAsync(new AddManualItemCommand(ItemName.From("tomatoes"), grams, ItemSource.Manual));
+
+		result.ShouldSucceed().ItemName.Should().Be("Tomaten");
+	}
+
+	[Fact]
 	public async Task HandleAsync_WithoutQuantity_ResolvesDefault()
 	{
 		var existingLedger = ShoppingLedger.Create(OwnerIdentifier.From("user-123"));

@@ -32,9 +32,9 @@ public class ShoppingItemStateTests
 	}
 
 	[Fact]
-	public void Remaining_OnListMinusBought()
+	public void Remaining_OnListMinusBoughtOfList()
 	{
-		var state = CreateState() with { OnList = A(5), Bought = A(2) };
+		var state = CreateState() with { OnList = A(5), BoughtOfList = A(2), Bought = A(9) };
 
 		state.Remaining.Should().Be(3);
 	}
@@ -42,25 +42,22 @@ public class ShoppingItemStateTests
 	[Fact]
 	public void Remaining_CanBeNegative_WhenOverbought()
 	{
-		var state = CreateState() with { OnList = A(2), Bought = A(5) };
+		var state = CreateState() with { OnList = A(2), BoughtOfList = A(5) };
 
 		state.Remaining.Should().Be(-3);
 	}
 
-	[Fact]
-	public void IsBought_True_WhenBoughtPositive()
+	[Theory]
+	[InlineData(3, 3, true)]
+	[InlineData(3, 4, true)]
+	[InlineData(3, 1, false)]
+	[InlineData(3, 0, false)]
+	[InlineData(0, 0, false)]
+	public void IsBought_OnlyWhenTheWholeListEntryIsBought(int onList, int boughtOfList, bool expected)
 	{
-		var state = CreateState() with { Bought = A(1) };
+		var state = CreateState() with { OnList = A(onList), BoughtOfList = A(boughtOfList) };
 
-		state.IsBought.Should().BeTrue();
-	}
-
-	[Fact]
-	public void IsBought_False_WhenBoughtZero()
-	{
-		var state = CreateState();
-
-		state.IsBought.Should().BeFalse();
+		state.IsBought.Should().Be(expected);
 	}
 
 	[Fact]

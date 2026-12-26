@@ -62,6 +62,24 @@ public class CheckOffMergedItemContractTests(AspireFixture fixture) : IAsyncLife
 	}
 
 	[Fact]
+	public async Task Add_AfterCheckOff_PutsTheItemBackOnTheListWithTheNewAmount()
+	{
+		using var client = await fixture.CreateAuthenticatedClientAsync("shopping-api");
+		await AddItemAsync(client, "Sojajoghurt", 4m, "Becher");
+		await client.PutAsJsonAsync(CheckEndpoint, new { name = "Sojajoghurt", unit = "Becher", isChecked = true });
+
+		await AddItemAsync(client, "Sojajoghurt", 1m, "Becher");
+
+		await Eventually.AssertAsync(async () =>
+		{
+			var item = await FindAsync(client, "Sojajoghurt");
+			item.Should().NotBeNull();
+			item!.Value.GetProperty("isBought").GetBoolean().Should().BeFalse();
+			item.Value.GetProperty("totalQuantity").GetDecimal().Should().Be(1m);
+		});
+	}
+
+	[Fact]
 	public async Task CheckOff_EmptyName_Returns422ValidationProblem()
 	{
 		using var client = await fixture.CreateAuthenticatedClientAsync("shopping-api");
@@ -98,12 +116,15 @@ public class CheckOffMergedItemContractTests(AspireFixture fixture) : IAsyncLife
 	}
 
 	// Null while the projection has not picked the item up yet, so a missing item fails the assertion.
-	private static async Task<bool?> IsBoughtAsync(HttpClient client, string name)
+	private static async Task<bool?> IsBoughtAsync(HttpClient client, string name) =>
+		(await FindAsync(client, name))?.GetProperty("isBought").GetBoolean();
+
+	private static async Task<JsonElement?> FindAsync(HttpClient client, string name)
 	{
 		var merged = await client.GetFromJsonAsync<JsonElement>(MergedEndpoint, JsonOptions);
 		foreach (var item in merged.GetProperty("items").EnumerateArray())
 		{
-			if (item.GetProperty("itemName").GetString() == name) return item.GetProperty("isBought").GetBoolean();
+			if (item.GetProperty("itemName").GetString() == name) return item;
 		}
 
 		return null;

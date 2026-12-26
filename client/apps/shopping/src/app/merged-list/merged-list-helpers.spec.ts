@@ -3,6 +3,7 @@ import {
   applyOptimisticAdd,
   expandKey,
   formatSourceQuantity,
+  hasCaughtUp,
   setBought,
   sourceLiteral,
   sourceTranslationKey,
@@ -143,6 +144,15 @@ describe('applyOptimisticAdd', () => {
     expect(result.items[2]).toMatchObject({ totalQuantity: 0.5, displayQuantity: 1 });
   });
 
+  it('should start over with the new amount when the item was already bought', () => {
+    const bought: MergedShoppingList = { items: [{ ...list.items[0], isBought: true, sources: [{ source: 'manual', quantity: 6 }] }] };
+    const added: AddedItem = { itemName: 'Eggs', quantity: 4, unit: null, category: 'dairy' };
+
+    const result = applyOptimisticAdd(bought, added);
+
+    expect(result.items).toEqual([{ ...list.items[0], totalQuantity: 4, displayQuantity: 4 }]);
+  });
+
   it('handles a null initial list', () => {
     const added: AddedItem = { itemName: 'Eggs', quantity: 2, unit: null, category: 'dairy' };
 
@@ -161,6 +171,22 @@ describe('totalOf', () => {
   it('should be 0 when the unit differs or there is no list', () => {
     expect(totalOf(list, { itemName: 'Eggs', unit: 'kg' })).toBe(0);
     expect(totalOf(null, { itemName: 'Eggs', unit: null })).toBe(0);
+  });
+});
+
+describe('hasCaughtUp', () => {
+  const eggs = { itemName: 'eggs', unit: null };
+
+  it('should be true when the open item has at least the expected amount', () => {
+    expect(hasCaughtUp(list, eggs, 6)).toBe(true);
+  });
+
+  it('should be false when the amount is still the old one', () => {
+    expect(hasCaughtUp(list, eggs, 7)).toBe(false);
+  });
+
+  it('should be false when the item still shows as bought', () => {
+    expect(hasCaughtUp({ items: [{ ...list.items[0], isBought: true }] }, eggs, 1)).toBe(false);
   });
 });
 

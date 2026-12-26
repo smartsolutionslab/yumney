@@ -1,6 +1,7 @@
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
 using SmartSolutionsLab.Yumney.Shopping.Application.Foods;
+using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger.Events;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
@@ -15,6 +16,7 @@ internal sealed class PantryRows
 {
 	private readonly string ownerId;
 	private readonly IReadOnlyDictionary<ItemName, ResolvedFood> foods;
+	private readonly LedgerItems items = new();
 	private readonly Dictionary<object, IngredientBalanceReadItem> rows = [];
 
 	private PantryRows(string ownerId, IReadOnlyDictionary<ItemName, ResolvedFood> foods)
@@ -58,9 +60,13 @@ internal sealed class PantryRows
 		_ => null,
 	};
 
+	// Taking something off the list that was still to buy does not touch the stock.
+	private static decimal TakenFromStock(ItemChange? change) => change is null ? 0 : change.After.Removed - change.Before.Removed;
+
 	private void Apply(IDomainEvent domainEvent)
 	{
 		var at = domainEvent.HappenedAt();
+		var change = items.Apply(domainEvent);
 		switch (domainEvent)
 		{
 			case ShoppingItemBought bought:
@@ -72,8 +78,8 @@ internal sealed class PantryRows
 			case ShoppingItemConsumed consumed:
 				GetOrCreate(consumed.ItemName, consumed.Quantity.Unit, at).ConsumedTotal += consumed.Quantity.Amount;
 				break;
-			case ShoppingItemRemoved removed:
-				GetOrCreate(removed.ItemName, removed.Quantity.Unit, at).RemovedTotal += removed.Quantity.Amount;
+			case ShoppingItemRemoved removed when TakenFromStock(change) is > 0 and var amount:
+				GetOrCreate(removed.ItemName, removed.Quantity.Unit, at).RemovedTotal += amount;
 				break;
 			case ShoppingItemUndoBought undone:
 				var row = GetOrCreate(undone.ItemName, undone.Quantity.Unit, at);
