@@ -78,6 +78,8 @@ describe('Returning to the recipe list', () => {
   async function goBack(): Promise<void> {
     TestBed.inject(Location).back();
     await vi.waitFor(() => expect(list()).toBeInstanceOf(RecipeListComponent));
+    // The component exists before ngOnInit has restored the list.
+    harness.detectChanges();
   }
 
   it('should show the loaded pages, sorting and filters again when going back', async () => {
