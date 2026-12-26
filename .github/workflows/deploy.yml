@@ -313,6 +313,9 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Ensure enough database connections
+        run: ./.github/scripts/ensure-postgres-connections.sh "${{ vars.AZURE_RESOURCE_GROUP }}" 100
+
       - name: Deploy to Azure
         id: deploy
         working-directory: src/Yumney.AppHost
