@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 using Wolverine.EntityFrameworkCore;
 
 namespace SmartSolutionsLab.Yumney.Shared.Events.Wolverine;
@@ -24,7 +25,7 @@ public static class YumneyOutboxDbContextRegistration
 		params Type[] interceptorTypes)
 		where TContext : DbContext
 	{
-		var connectionString = configuration.GetConnectionString(connectionName);
+		var connectionString = configuration.GetPooledConnectionString(connectionName, "data");
 
 		services.AddDbContextWithWolverineIntegration<TContext>(
 			(sp, options) =>
