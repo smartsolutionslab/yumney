@@ -109,14 +109,6 @@ public class RecipeDeletedPropagationTests(AspireFixture fixture) : IAsyncLifeti
 		var userId = await fixture.GetTestUserIdAsync();
 		var owner = OwnerIdentifier.From(userId);
 		await fixture.ResetShoppingListEventStoreAsync(owner);
-		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
-		{
-			var summaries = await ctx.Set<ShoppingListSummaryReadItem>().Where(summary => summary.OwnerId == userId).ToListAsync();
-			var items = await ctx.Set<ShoppingListItemReadItem>().Where(item => item.OwnerId == userId).ToListAsync();
-			ctx.RemoveRange(summaries);
-			ctx.RemoveRange(items);
-			await ctx.SaveChangesAsync();
-		}
 
 		await AspireFixture.CleanupAsync(
 			fixture.CreateRecipesDbContextAsync,
