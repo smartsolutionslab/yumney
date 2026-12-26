@@ -75,6 +75,27 @@ describe('DocsMcpComponent', () => {
     expect(emptyMarker).not.toBeNull();
   });
 
+  it('should show the copied hint for its full time when the config is copied again', async () => {
+    fixture.detectChanges();
+    http.expectOne('/discovered-capabilities').flush(emptyResponse());
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    try {
+      const { componentInstance } = fixture;
+      componentInstance.copyDesktopConfig();
+      await vi.advanceTimersByTimeAsync(1500);
+      componentInstance.copyDesktopConfig();
+
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(componentInstance['copied']()).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(componentInstance['copied']()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('serialises the Claude Desktop config snippet with the mcp-remote args', () => {
     fixture.detectChanges();
     http.expectOne('/discovered-capabilities').flush(emptyResponse());
