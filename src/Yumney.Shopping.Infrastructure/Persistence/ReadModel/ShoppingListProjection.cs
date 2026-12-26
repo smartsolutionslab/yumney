@@ -62,7 +62,7 @@ public sealed class ShoppingListProjection(ShoppingDbContext context, IShoppingL
 
 	private async Task RebuildAsync(Guid listId, CancellationToken cancellationToken)
 	{
-		await context.LockProjectionAsync($"shopping-list:{listId}", cancellationToken);
+		await context.LockProjectionAsync(ProjectionScopes.ShoppingList(listId), cancellationToken);
 
 		var list = await lists.FindAsync(ShoppingListIdentifier.From(listId), cancellationToken);
 		var storedSummaries = await context.Set<ShoppingListSummaryReadItem>()
