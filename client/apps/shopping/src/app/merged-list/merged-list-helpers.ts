@@ -32,9 +32,13 @@ export function applyOptimisticAdd(list: MergedShoppingList | null, added: Added
   if (matchIndex >= 0) {
     const matched = current.items[matchIndex];
     // Float addition (0.2 + 0.11 = 0.31000000000000005) would leak into the UI; 12 digits are plenty for amounts.
-    const totalQuantity = Number((matched.totalQuantity + added.quantity).toPrecision(12));
+    // A bought item is done: like on the server, adding it again starts over with the new amount.
+    const previousQuantity = matched.isBought ? 0 : matched.totalQuantity;
+    const totalQuantity = Number((previousQuantity + added.quantity).toPrecision(12));
     const merged: MergedShoppingItem = {
       ...matched,
+      isBought: false,
+      sources: matched.isBought ? [] : matched.sources,
       totalQuantity,
       displayQuantity: roundUpForPurchase(totalQuantity, matched.unit),
     };
@@ -60,6 +64,15 @@ export function applyOptimisticAdd(list: MergedShoppingList | null, added: Added
 
 export function totalOf(list: MergedShoppingList | null, target: Pick<MergedShoppingItem, 'itemName' | 'unit'>): number {
   return list?.items.find((item) => expandKey(item) === expandKey(target))?.totalQuantity ?? 0;
+}
+
+/** Whether the list already shows the added item: open again and with at least the expected amount. */
+export function hasCaughtUp(
+  list: MergedShoppingList,
+  added: Pick<MergedShoppingItem, 'itemName' | 'unit'>,
+  expectedTotal: number,
+): boolean {
+  return list.items.some((item) => expandKey(item) === expandKey(added) && !item.isBought && item.totalQuantity >= expectedTotal);
 }
 
 export function withoutItem(list: MergedShoppingList | null, target: MergedShoppingItem): MergedShoppingList | null {

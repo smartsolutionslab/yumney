@@ -21,7 +21,7 @@ public sealed class CheckOffMergedItemCommandHandler(IShoppingEventStore eventSt
 		}
 		else
 		{
-			ledger.RevertAllPurchases(itemName, unit);
+			ledger.RevertListPurchases(itemName, unit);
 		}
 
 		await eventStore.SaveAsync(ledger, cancellationToken);

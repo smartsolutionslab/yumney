@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SmartSolutionsLab.Yumney.Shared.Abstractions;
 using SmartSolutionsLab.Yumney.Shared.Quantities;
+using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingLedger.Events;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 
@@ -8,14 +9,16 @@ namespace SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel
 
 /// <summary>
 /// Works out the merged shopping list from the ledger's history: one row per
-/// item name and unit that was put on the list and not taken off again.
-/// Buying or cooking something that was never on the list adds no row.
+/// food and unit that is on the list. The amounts come from
+/// <see cref="LedgerItems"/>; this adds when things happened and where the
+/// amounts came from.
 /// </summary>
 internal sealed class MergedListRows
 {
 	private readonly string ownerId;
-	private readonly Dictionary<object, ShoppingLedgerReadItem> rows = [];
-	private readonly Dictionary<object, List<SourceEntry>> sources = [];
+	private readonly LedgerItems items = new();
+	private readonly Dictionary<string, ShoppingLedgerReadItem> rows = [];
+	private readonly Dictionary<string, List<SourceEntry>> sources = [];
 
 	private MergedListRows(string ownerId) => this.ownerId = ownerId;
 
@@ -35,84 +38,56 @@ internal sealed class MergedListRows
 		return [.. list.rows.Values];
 	}
 
-	public static object KeyOf(ShoppingLedgerReadItem row) => KeyOf(row.ItemName, row.Unit);
-
-	private static object KeyOf(string itemName, string? unit) => (itemName.ToLowerInvariant(), unit);
+	public static object KeyOf(ShoppingLedgerReadItem row) =>
+		ShoppingItemState.KeyFor(ItemName.From(row.ItemName), Unit.FromNullable(row.Unit));
 
 	private void Apply(IDomainEvent domainEvent)
 	{
-		var at = domainEvent.HappenedAt();
-		switch (domainEvent)
+		if (items.Apply(domainEvent) is not var (before, after)) return;
+
+		var key = after.GroupKey;
+		var startsOver = before.IsBought && domainEvent is ShoppingItemAdded;
+		if (!after.IsOnList || startsOver)
 		{
-			case ShoppingItemAdded added:
-				Add(added, at);
-				break;
-			case ShoppingItemQuantityAdjusted adjusted:
-				GetOrCreate(adjusted.ItemName, adjusted.NewQuantity.Unit, at).TotalQuantity = adjusted.NewQuantity.Amount;
-				break;
-			case ShoppingItemBought bought:
-				SetBought(bought.ItemName, bought.Quantity.Unit, at, isBought: true);
-				break;
-			case ShoppingItemUndoBought undone:
-				SetBought(undone.ItemName, undone.Quantity.Unit, at, isBought: false);
-				break;
-			case ShoppingItemRemoved removed:
-				Remove(removed, at);
-				break;
+			rows.Remove(key);
+			sources.Remove(key);
 		}
-	}
 
-	private void Add(ShoppingItemAdded added, DateTime at)
-	{
-		var unit = added.Quantity.Unit;
-		GetOrCreate(added.ItemName, unit, at).TotalQuantity += added.Quantity.Amount;
-		sources[KeyOf(added.ItemName, unit?.Value)].Add(new SourceEntry(added.Quantity.Amount, added.Source, added.OccurredOn));
-	}
+		if (!after.IsOnList) return;
 
-	// The row only knows "bought or not", not how much: any taken-back purchase
-	// reopens the item, so the merged list shows it as still to buy.
-	private void SetBought(ItemName itemName, Unit? unit, DateTime at, bool isBought)
-	{
-		if (!rows.TryGetValue(KeyOf(itemName, unit?.Value), out var row)) return;
-
-		row.IsBought = isBought;
-		row.BoughtAt = isBought ? at : null;
-		row.LastUpdated = at;
-	}
-
-	private void Remove(ShoppingItemRemoved removed, DateTime at)
-	{
-		var key = KeyOf(removed.ItemName, removed.Quantity.Unit?.Value);
-		if (!rows.TryGetValue(key, out var row)) return;
-
-		row.TotalQuantity -= removed.Quantity.Amount;
-		row.LastUpdated = at;
-		if (row.TotalQuantity > 0) return;
-
-		rows.Remove(key);
-		sources.Remove(key);
-	}
-
-	private ShoppingLedgerReadItem GetOrCreate(ItemName itemName, Unit? unit, DateTime at)
-	{
-		var key = KeyOf(itemName, unit?.Value);
 		if (!rows.TryGetValue(key, out var row))
 		{
-			row = new ShoppingLedgerReadItem
-			{
-				Id = Guid.CreateVersion7(),
-				OwnerId = ownerId,
-				ItemName = itemName,
-				Unit = unit?.Value,
-				Category = (IngredientCategoryResolver.Resolve(itemName) ?? IngredientCategory.Other).Value,
-			};
+			row = NewRow(after);
 			rows[key] = row;
 			sources[key] = [];
 		}
 
-		row.LastUpdated = at;
-		return row;
+		if (domainEvent is ShoppingItemAdded added)
+		{
+			sources[key].Add(new SourceEntry(added.Quantity.Amount, added.Source, added.OccurredOn));
+		}
+
+		Update(row, after, domainEvent.HappenedAt());
 	}
+
+#pragma warning disable SA1204
+	private static void Update(ShoppingLedgerReadItem row, ShoppingItemState item, DateTime at)
+	{
+		row.TotalQuantity = item.OnList;
+		row.BoughtAt = item.IsBought ? row.BoughtAt ?? at : null;
+		row.IsBought = item.IsBought;
+		row.LastUpdated = at;
+	}
+#pragma warning restore SA1204
+
+	private ShoppingLedgerReadItem NewRow(ShoppingItemState item) => new()
+	{
+		Id = Guid.CreateVersion7(),
+		OwnerId = ownerId,
+		ItemName = item.ItemName,
+		Unit = item.Unit?.Value,
+		Category = (IngredientCategoryResolver.Resolve(item.ItemName) ?? IngredientCategory.Other).Value,
+	};
 
 	private sealed record SourceEntry(decimal Quantity, string Source, DateTime OccurredAt);
 }

@@ -24,6 +24,8 @@ public sealed class AddManualItemCommandHandler(IShoppingEventStore eventStore, 
 
 		await eventStore.SaveAsync(ledger, cancellationToken);
 
-		return ledger.ToAddedItemDto(itemName, quantity, category, source);
+		// "tomatoes" joins an open entry "Tomaten"; the client needs the name on the list.
+		var nameOnList = ledger.Items[ShoppingItemState.KeyFor(itemName, quantity.Unit)].ItemName;
+		return ledger.ToAddedItemDto(nameOnList, quantity, category, source);
 	}
 }

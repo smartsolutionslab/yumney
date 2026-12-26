@@ -114,6 +114,29 @@ public class MergedListRowsTests
 			.Should().ContainSingle().Which.TotalQuantity.Should().Be(5);
 	}
 
+	[Fact]
+	public void From_ItemAddedAgainAfterItWasBought_OpensAFreshRow()
+	{
+		var row = Rows(Added("Milk", 2, "l"), Bought("Milk", 2, "l"), Added("Milk", 1, "l") with { OccurredOn = Tuesday })
+			.Should().ContainSingle().Subject;
+
+		row.Should().BeEquivalentTo(new { TotalQuantity = 1m, IsBought = false, BoughtAt = (DateTime?)null });
+		JsonElement.Parse(row.SourcesJson).GetArrayLength().Should().Be(1);
+	}
+
+	[Fact]
+	public void From_ItemPartlyBought_StaysOpen()
+	{
+		Rows(Added("Milk", 2, "l"), Bought("Milk", 1, "l")).Should().ContainSingle().Which.IsBought.Should().BeFalse();
+	}
+
+	[Fact]
+	public void From_SameFoodInTwoLanguages_SharesARow()
+	{
+		Rows(Added("Tomaten", 500, "g"), Added("tomatoes", 250, "g")).Should().ContainSingle()
+			.Which.Should().BeEquivalentTo(new { ItemName = "Tomaten", TotalQuantity = 750m });
+	}
+
 	private static IReadOnlyList<ShoppingLedgerReadItem> Rows(params IDomainEvent[] history) => MergedListRows.From("user-1", history);
 
 	private static ShoppingItemAdded Added(string name, decimal amount, string unit) =>

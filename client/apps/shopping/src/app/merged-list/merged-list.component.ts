@@ -21,6 +21,7 @@ import {
   applyOptimisticAdd,
   expandKey,
   formatSourceQuantity,
+  hasCaughtUp,
   setBought,
   sourceLiteral,
   sourceTranslationKey,
@@ -244,7 +245,7 @@ export class MergedListComponent {
       .getMergedList(this.showPastPurchases())
       .pipe(
         tap((list) => {
-          if (totalOf(list, added) < expectedTotal) throw PROJECTION_BEHIND;
+          if (!hasCaughtUp(list, added, expectedTotal)) throw PROJECTION_BEHIND;
         }),
         retry({
           count: PROJECTION_RETRIES,
