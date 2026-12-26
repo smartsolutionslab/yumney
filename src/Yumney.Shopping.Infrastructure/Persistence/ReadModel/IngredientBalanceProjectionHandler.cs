@@ -56,7 +56,7 @@ public sealed class IngredientBalanceProjectionHandler(ShoppingDbContext context
 		// other names had their turn with their own events and are only looked up.
 		await foods.ResolveAsync(changedItem, cancellationToken);
 
-		await context.LockProjectionAsync($"pantry:{ownerId}", cancellationToken);
+		await context.LockProjectionAsync(ProjectionScopes.Pantry(ownerId), cancellationToken);
 
 		var history = await context.LoadLedgerHistoryAsync(ownerId, cancellationToken);
 		var known = await foods.ResolveKnownAsync(PantryRows.NamesIn(history), cancellationToken);

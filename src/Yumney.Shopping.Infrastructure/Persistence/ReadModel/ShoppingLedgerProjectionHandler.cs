@@ -54,7 +54,7 @@ public sealed class ShoppingLedgerProjectionHandler(ShoppingDbContext context)
 
 	private async Task RebuildAsync(string ownerId, CancellationToken cancellationToken)
 	{
-		await context.LockProjectionAsync($"merged-list:{ownerId}", cancellationToken);
+		await context.LockProjectionAsync(ProjectionScopes.MergedList(ownerId), cancellationToken);
 
 		var history = await context.LoadLedgerHistoryAsync(ownerId, cancellationToken);
 		var stored = await context.Set<ShoppingLedgerReadItem>()

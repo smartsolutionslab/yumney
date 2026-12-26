@@ -3,13 +3,18 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
 using SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence;
+using SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel;
 using SmartSolutionsLab.Yumney.Recipes.Infrastructure.Persistence;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
 using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence;
+using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 using SmartSolutionsLab.Yumney.TestBuilders.Recipes;
 using Xunit;
 using MealPlanOwner = SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan.OwnerIdentifier;
+using MealPlanScopes = SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel.ProjectionScopes;
 using RecipeOwner = SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.OwnerIdentifier;
+using ShoppingScopes = SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel.ProjectionScopes;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 
@@ -66,6 +71,56 @@ public class UserAccountDeletionIdempotencyTests(AspireFixture fixture)
 		await act.Should().NotThrowAsync();
 	}
 
+	[Fact]
+	public async Task ShoppingUserDataPurger_WhileAProjectionIsWriting_LeavesNoRows()
+	{
+		var owner = OwnerIdentifier.From($"purge-race-shopping-{Guid.NewGuid():N}");
+		await using var projection = await fixture.CreateShoppingDbContextAsync();
+
+		await PurgeDuringProjectionAsync(
+			projection,
+			ShoppingScopes.MergedList(owner.Value),
+			new ShoppingLedgerReadItem { Id = Guid.NewGuid(), OwnerId = owner.Value, ItemName = "Milk", LastUpdated = DateTime.UtcNow },
+			() => PurgeShoppingAsync(owner));
+
+		(await projection.Set<ShoppingLedgerReadItem>().CountAsync(row => row.OwnerId == owner.Value)).Should().Be(0);
+	}
+
+	[Fact]
+	public async Task MealPlanUserDataPurger_WhileAProjectionIsWriting_LeavesNoRows()
+	{
+		var owner = MealPlanOwner.From($"purge-race-mealplan-{Guid.NewGuid():N}");
+		await using var projection = await CreateMealPlanDbContextAsync();
+
+		await PurgeDuringProjectionAsync(
+			projection,
+			MealPlanScopes.MealPlan(owner.Value),
+			new MealPlanWeekReadItem { OwnerId = owner.Value, Week = "2026-W01", LastUpdated = DateTime.UtcNow },
+			() => PurgeMealPlanAsync(owner));
+
+		(await projection.Set<MealPlanWeekReadItem>().CountAsync(row => row.OwnerId == owner.Value)).Should().Be(0);
+	}
+
+	// Plays a projection that holds its lock and saves its row only after the purge has started.
+	private static async Task PurgeDuringProjectionAsync(DbContext projection, string scope, object row, Func<Task> purge)
+	{
+		var purging = Task.CompletedTask;
+		await projection.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+		{
+			await using var transaction = await projection.Database.BeginTransactionAsync();
+			await projection.LockProjectionAsync(scope);
+
+			purging = purge();
+			await Task.Delay(TimeSpan.FromMilliseconds(500));
+			purging.IsCompleted.Should().BeFalse("the purge must wait for the projection");
+
+			projection.Add(row);
+			await projection.SaveChangesAsync();
+			await transaction.CommitAsync();
+		});
+		await purging;
+	}
+
 	private async Task PurgeRecipesAsync(RecipeOwner owner)
 	{
 		await using var ctx = await fixture.CreateRecipesDbContextAsync();
@@ -75,17 +130,17 @@ public class UserAccountDeletionIdempotencyTests(AspireFixture fixture)
 
 	private async Task PurgeShoppingAsync(OwnerIdentifier owner)
 	{
-		await using var writeCtx = await fixture.CreateShoppingDbContextAsync();
-		await using var readCtx = await fixture.CreateShoppingReadDbContextAsync();
-		var purger = new ShoppingUserDataPurger(writeCtx, readCtx);
-		await purger.PurgeAsync(owner);
+		// Through the inbox, as in the running host: it provides the transaction.
+		await using var ctx = await fixture.CreateShoppingDbContextAsync();
+		var purger = new ShoppingUserDataPurger(ctx);
+		var inbox = new InboxStore<ShoppingDbContext>(ctx);
+		await inbox.TryProcessAsync(Guid.NewGuid(), nameof(ShoppingUserDataPurger), ct => purger.PurgeAsync(owner, ct));
 	}
 
 	private async Task PurgeMealPlanAsync(MealPlanOwner owner)
 	{
-		await using var writeCtx = await CreateMealPlanDbContextAsync();
-		await using var readCtx = await CreateMealPlanReadDbContextAsync();
-		var purger = new MealPlanUserDataPurger(writeCtx, readCtx);
+		await using var ctx = await CreateMealPlanDbContextAsync();
+		var purger = new MealPlanUserDataPurger(ctx);
 		await purger.PurgeAsync(owner);
 	}
 
@@ -95,13 +150,5 @@ public class UserAccountDeletionIdempotencyTests(AspireFixture fixture)
 		var optionsBuilder = new DbContextOptionsBuilder<MealPlanDbContext>();
 		optionsBuilder.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure());
 		return new MealPlanDbContext(optionsBuilder.Options);
-	}
-
-	private async Task<MealPlanReadDbContext> CreateMealPlanReadDbContextAsync()
-	{
-		var connectionString = await fixture.App.GetConnectionStringAsync("mealplandb");
-		var optionsBuilder = new DbContextOptionsBuilder<MealPlanReadDbContext>();
-		optionsBuilder.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure());
-		return new MealPlanReadDbContext(optionsBuilder.Options);
 	}
 }

@@ -78,7 +78,7 @@ public sealed class MealPlanProjectionHandler(MealPlanDbContext context, IMealPl
 
 	private Task RebuildAsync(MealPlanModuleEvent moduleEvent, CancellationToken cancellationToken) =>
 		context.RebuildProjectionAsync(
-			$"meal-plan:{moduleEvent.OwnerId}:{moduleEvent.Week}",
+			ProjectionScopes.MealPlan(moduleEvent.OwnerId),
 			ct => SyncWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, ct),
 			cancellationToken);
 
