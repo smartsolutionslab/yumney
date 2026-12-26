@@ -15,7 +15,7 @@ public static class NpgsqlDbContextRegistration
 		params Type[] interceptorTypes)
 		where TContext : DbContext
 	{
-		var connectionString = configuration.GetConnectionString(connectionName);
+		var connectionString = configuration.GetPooledConnectionString(connectionName, "data");
 
 		services.AddDbContext<TContext>((serviceProvider, options) =>
 		{

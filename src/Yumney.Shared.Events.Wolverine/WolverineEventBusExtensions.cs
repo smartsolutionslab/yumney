@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartSolutionsLab.Yumney.Shared.Guards;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Persistence;
@@ -48,7 +49,7 @@ public static class WolverineEventBusExtensions
 		var rabbitConnection = builder.Configuration.GetConnectionString("messaging") ?? string.Empty;
 		Ensure.That(rabbitConnection).IsNotNullOrWhiteSpace();
 
-		var outboxConnection = builder.Configuration.GetConnectionString(outboxConnectionName) ?? string.Empty;
+		var outboxConnection = builder.Configuration.GetPooledConnectionString(outboxConnectionName, "messaging") ?? string.Empty;
 		Ensure.That(outboxConnection).IsNotNullOrWhiteSpace();
 
 		Ensure.That(outboxSchema).IsNotNullOrWhiteSpace();
