@@ -104,15 +104,10 @@ public sealed partial class AspireFixture
 
 	public async Task ResetShoppingReadModelAsync(string ownerId)
 	{
+		// ExecuteDelete, because a late projection may remove the same rows meanwhile.
 		await using var context = await CreateShoppingDbContextAsync();
-		var items = await context.Set<ShoppingLedgerReadItem>()
-			.Where(row => row.OwnerId == ownerId)
-			.ToListAsync();
-
-		if (items.Count == 0) return;
-
-		context.RemoveRange(items);
-		await context.SaveChangesAsync();
+		await context.Set<ShoppingLedgerReadItem>().Where(row => row.OwnerId == ownerId).ExecuteDeleteAsync();
+		await context.Set<IngredientBalanceReadItem>().Where(row => row.OwnerId == ownerId).ExecuteDeleteAsync();
 	}
 
 	public async Task<UsersDbContext> CreateUsersDbContextAsync()

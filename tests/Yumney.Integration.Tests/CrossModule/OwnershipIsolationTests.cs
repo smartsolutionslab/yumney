@@ -214,15 +214,6 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 		await fixture.ResetShoppingListEventStoreAsync(owner);
 		await fixture.ResetShoppingEventStoreAsync(owner);
 		await fixture.ResetShoppingReadModelAsync(userId);
-
-		await using var ctx = await fixture.CreateShoppingDbContextAsync();
-		var summaries = await ctx.Set<ShoppingListSummaryReadItem>()
-			.Where(summary => summary.OwnerId == userId).ToListAsync();
-		var items = await ctx.Set<ShoppingListItemReadItem>()
-			.Where(item => item.OwnerId == userId).ToListAsync();
-		ctx.RemoveRange(summaries);
-		ctx.RemoveRange(items);
-		await ctx.SaveChangesAsync();
 	}
 
 	private Task CleanupRecipesForOwnerAsync(string userId) =>

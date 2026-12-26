@@ -150,17 +150,6 @@ public class InboxPipelineInvocationTests(AspireFixture fixture) : IAsyncLifetim
 		await fixture.ResetShoppingEventStoreAsync(owner);
 		await fixture.ResetShoppingReadModelAsync(userId);
 
-		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
-		{
-			var summaries = await ctx.Set<ShoppingListSummaryReadItem>()
-				.Where(summary => summary.OwnerId == userId).ToListAsync();
-			var items = await ctx.Set<ShoppingListItemReadItem>()
-				.Where(item => item.OwnerId == userId).ToListAsync();
-			ctx.RemoveRange(summaries);
-			ctx.RemoveRange(items);
-			await ctx.SaveChangesAsync();
-		}
-
 		await AspireFixture.CleanupAsync(
 			fixture.CreateRecipesDbContextAsync,
 			ctx => ctx.Recipes.Where(recipe =>

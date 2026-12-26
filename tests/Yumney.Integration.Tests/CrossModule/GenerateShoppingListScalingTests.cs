@@ -164,25 +164,6 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 		await fixture.ResetShoppingEventStoreAsync(owner);
 		await fixture.ResetShoppingReadModelAsync(userId);
 
-		await using (var ctx = await fixture.CreateShoppingDbContextAsync())
-		{
-			var summaries = await ctx.Set<ShoppingListSummaryReadItem>()
-				.Where(summary => summary.OwnerId == userId).ToListAsync();
-			var items = await ctx.Set<ShoppingListItemReadItem>()
-				.Where(item => item.OwnerId == userId).ToListAsync();
-			ctx.RemoveRange(summaries);
-			ctx.RemoveRange(items);
-			await ctx.SaveChangesAsync();
-		}
-
-		await using (var readCtx = await fixture.CreateShoppingReadDbContextAsync())
-		{
-			var balanceRows = await readCtx.IngredientBalanceReadItems
-				.Where(row => row.OwnerId == userId).ToListAsync();
-			readCtx.RemoveRange(balanceRows);
-			await readCtx.SaveChangesAsync();
-		}
-
 		await AspireFixture.CleanupAsync(
 			fixture.CreateRecipesDbContextAsync,
 			ctx => ctx.Recipes.Where(recipe =>
