@@ -15,4 +15,15 @@ public interface IFoodResolver
 	Task<IReadOnlyDictionary<ItemName, ResolvedFood>> ResolveManyAsync(
 		IReadOnlyCollection<ItemName> names,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Like <see cref="ResolveManyAsync"/>, but never asks the model: a name
+	/// nobody has identified yet resolves to a key derived from itself.
+	/// </summary>
+	/// <param name="names">The names to look up.</param>
+	/// <param name="cancellationToken">Cancels the lookup.</param>
+	/// <returns>The food behind each name.</returns>
+	Task<IReadOnlyDictionary<ItemName, ResolvedFood>> ResolveKnownAsync(
+		IReadOnlyCollection<ItemName> names,
+		CancellationToken cancellationToken = default);
 }

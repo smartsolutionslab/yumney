@@ -68,6 +68,12 @@ list, the plan of a week) therefore load it from the event store, so users
 always see what they just saved. Overviews, search and analytics across
 aggregates use the read model.
 
+**Writing the read model:** every event type has its own queue, so module
+events overtake each other and may be delivered twice. A projection treats an
+event only as the signal that an aggregate changed: it takes a lock per
+aggregate, replays the stored events and writes the difference. The ledger's
+projections work this way.
+
 ## Consequences
 
 **Positive**
@@ -111,3 +117,5 @@ aggregates use the read model.
   trigger without indicating a need to re-decide.
 - **2026-12-23** — Added how event-sourced aggregates are read, after a
   newly created shopping list opened as "not found".
+- **2026-12-26** — Added how the read model is written, after check-offs and
+  their undo could be applied in the wrong order.
