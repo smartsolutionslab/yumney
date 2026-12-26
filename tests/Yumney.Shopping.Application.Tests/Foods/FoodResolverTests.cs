@@ -132,6 +132,19 @@ public class FoodResolverTests
 			Arg.Any<CancellationToken>());
 	}
 
+	[Fact]
+	public async Task ResolveKnownAsync_MixedNames_UsesCatalogAndMemoryWithoutAskingTheModel()
+	{
+		Remembered(new() { [VineTomatoes] = VineTomato });
+
+		var foods = await resolver.ResolveKnownAsync([Tomaten, VineTomatoes, Mystery]);
+
+		foods[Tomaten].Key.Value.Should().Be("tomato");
+		foods[VineTomatoes].Should().Be(VineTomato);
+		foods[Mystery].Should().Be(ResolvedFood.Unknown(Mystery));
+		await interpreter.DidNotReceiveWithAnyArgs().InterpretAsync(default!, default);
+	}
+
 	private void Remembered(Dictionary<ItemName, ResolvedFood> foods) =>
 		aliases.FindManyAsync(Arg.Any<IReadOnlyCollection<ItemName>>(), Arg.Any<CancellationToken>()).Returns(foods);
 
