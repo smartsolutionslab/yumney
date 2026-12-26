@@ -391,6 +391,23 @@ describe('MealPlannerComponent', () => {
     expect(fixture.componentInstance['shoppingResult']()).toBeNull();
   });
 
+  it('should show the shopping result for its full time when a second list is generated', () => {
+    vi.useFakeTimers();
+    try {
+      const { componentInstance } = fixture;
+      componentInstance['onGenerateShoppingList']();
+      vi.advanceTimersByTime(3000);
+      componentInstance['onGenerateShoppingList']();
+
+      vi.advanceTimersByTime(4999);
+      expect(componentInstance['shoppingResult']()?.itemsAdded).toBe(3);
+      vi.advanceTimersByTime(1);
+      expect(componentInstance['shoppingResult']()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should load the current week after copying when the user is already there', async () => {
     const { year, weekNumber } = fixture.componentInstance as unknown as Record<'year' | 'weekNumber', WritableSignal<number>>;
     const current = { year: year(), week: weekNumber() };

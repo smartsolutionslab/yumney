@@ -4,6 +4,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { shareReplay, tap } from 'rxjs';
 import {
   createAsyncState,
+  createRestartableTimeout,
   debouncedEffect,
   ERROR_MAPS,
   LanguageService,
@@ -39,6 +40,7 @@ export class ProfileSettingsComponent {
   protected saving = this.saveState.isLoading;
   protected error = computed(() => this.loadState.serverError() ?? this.saveState.serverError());
   protected saved = signal(false);
+  private hideSaved = createRestartableTimeout(UI.SAVED_INDICATOR_MS, () => this.saved.set(false));
 
   // Identity
   protected displayName = signal('');
@@ -162,7 +164,7 @@ export class ProfileSettingsComponent {
     this.saveState.execute(save, ERROR_MAPS.account.save, (updated) => {
       this.profile.set(updated);
       this.saved.set(true);
-      setTimeout(() => this.saved.set(false), UI.SAVED_INDICATOR_MS);
+      this.hideSaved.start();
     });
   }
 

@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { MealPlanApiService, type WeeklyPlan, type MealSlot, type GenerateShoppingListResult } from '@yumney/shared/api-meal-plan';
-import { injectAsyncStates, ERROR_MAPS, resourceError, UI } from '@yumney/shared/models';
+import { createRestartableTimeout, injectAsyncStates, ERROR_MAPS, resourceError, UI } from '@yumney/shared/models';
 import { AsyncStateComponent, IconComponent } from '@yumney/ui';
 import { MealSuggestionPanelComponent } from './meal-suggestion-panel/meal-suggestion-panel.component';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
@@ -49,6 +49,7 @@ export class MealPlannerComponent {
 
   // Belongs to one week, so it disappears when another one is opened.
   protected shoppingResult = linkedSignal<string, GenerateShoppingListResult | null>({ source: this.weekLabel, computation: () => null });
+  private hideShoppingResult = createRestartableTimeout(UI.RESULT_DISPLAY_MS, () => this.shoppingResult.set(null));
 
   protected isPastWeek = computed(() => {
     const { year, week } = this.currentWeek;
@@ -127,7 +128,7 @@ export class MealPlannerComponent {
       (result) => {
         if (this.weekLabel() !== week) return;
         this.shoppingResult.set(result);
-        setTimeout(() => this.shoppingResult.set(null), UI.RESULT_DISPLAY_MS);
+        this.hideShoppingResult.start();
       },
     );
   }

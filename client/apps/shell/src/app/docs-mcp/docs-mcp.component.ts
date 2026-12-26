@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal 
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@jsverse/transloco';
 import { getAppConfigGatewayUrl } from '@yumney/shared/auth';
+import { createRestartableTimeout } from '@yumney/shared/models';
 import { DiscoveredCapabilitiesService } from './discovered-capabilities.service';
 import { DiscoveredCapability } from './discovered-capability';
 
@@ -39,13 +40,14 @@ export class DocsMcpComponent {
   protected readonly tools = computed<DiscoveredCapability[]>(() => (this.toolsResource.hasValue() ? this.toolsResource.value() : []));
   protected readonly toolsLoading = this.toolsResource.isLoading;
   protected readonly copied = signal(false);
+  private readonly hideCopied = createRestartableTimeout(2000, () => this.copied.set(false));
 
   copyDesktopConfig(): void {
     navigator.clipboard
       .writeText(this.desktopConfig)
       .then(() => {
         this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 2000);
+        this.hideCopied.start();
       })
       .catch(() => {
         // Clipboard write can fail on insecure contexts or older browsers — the

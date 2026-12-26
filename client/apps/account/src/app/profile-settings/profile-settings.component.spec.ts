@@ -178,6 +178,23 @@ describe('ProfileSettingsComponent', () => {
     expect(request.displayName).toBe('Updated');
   });
 
+  it('should show the saved indicator for its full time when a second save follows', () => {
+    vi.useFakeTimers();
+    try {
+      const { componentInstance } = fixture;
+      componentInstance['persist']();
+      vi.advanceTimersByTime(2000);
+      componentInstance['persist']();
+
+      vi.advanceTimersByTime(2999);
+      expect(componentInstance['saved']()).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(componentInstance['saved']()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should show the error banner when load fails', () => {
     apiMock.getProfile.mockReturnValue(throwError(() => new Error('fail')));
     fixture.componentInstance['onRetry']();
