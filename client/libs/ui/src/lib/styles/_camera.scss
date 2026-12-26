@@ -1,0 +1,59 @@
+// Full-screen camera view, shared by the photo capture and the ingredient scanner.
+%camera-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--yn-z-modal);
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+// ── Viewfinder ──
+.viewfinder {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// ── Controls ──
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--yn-space-7) var(--yn-space-8);
+  background: rgb(0 0 0 / 80%);
+  backdrop-filter: blur(var(--yn-glass-blur));
+  -webkit-backdrop-filter: blur(var(--yn-glass-blur));
+}
+
+.control-btn {
+  background: none;
+  border: 1px solid rgb(255 255 255 / 30%);
+  color: rgb(255 255 255 / 90%);
+  padding: var(--yn-space-3) var(--yn-space-5);
+  border-radius: var(--yn-radius-badge);
+  font-size: var(--yn-text-base);
+  cursor: pointer;
+  transition: background var(--yn-duration-fast) var(--yn-ease-glass);
+
+  &:hover {
+    background: rgb(255 255 255 / 10%);
+  }
+}
+
+.flip-btn {
+  font-size: var(--yn-text-2xl);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--yn-radius-circle);
+}

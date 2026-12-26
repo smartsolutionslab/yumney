@@ -1,20 +1,9 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  ElementRef,
-  inject,
-  output,
-  signal,
-  viewChild,
-  AfterViewInit,
-  OnDestroy,
-  DestroyRef,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, ChangeDetectionStrategy, ElementRef, inject, output, signal, viewChild, AfterViewInit, OnDestroy } from '@angular/core';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
-import { CameraService, type FacingMode } from '@yumney/shared/models';
+import { CameraService } from '@yumney/shared/models';
 import { springPress, prefersReducedMotion } from '../animation/animations';
+import { createCameraStream } from '../camera/camera-stream';
 
 interface CapturedPhoto {
   id: string;
@@ -38,25 +27,22 @@ export class CameraCaptureComponent implements AfterViewInit, OnDestroy {
   captureBtn = viewChild<ElementRef<HTMLButtonElement>>('captureBtn');
 
   protected camera = inject(CameraService);
-  private destroyRef = inject(DestroyRef);
 
-  protected facingMode = signal<FacingMode>('environment');
-  protected error = signal<string | null>(null);
-  protected isStreaming = signal(false);
+  private stream = createCameraStream({
+    video: this.videoRef,
+    errorKeys: { notSupported: 'camera.errors.notSupported', permissionDenied: 'camera.errors.permissionDenied' },
+    onUnavailable: () => this.fallbackRequested.emit(),
+  });
+  protected error = this.stream.error;
+  protected isStreaming = this.stream.isStreaming;
   protected captures = signal<CapturedPhoto[]>([]);
 
   ngAfterViewInit(): void {
-    if (!this.camera.cameraSupported()) {
-      this.error.set('camera.errors.notSupported');
-      this.fallbackRequested.emit();
-      return;
-    }
-    this.startStream();
+    this.stream.start();
   }
 
   ngOnDestroy(): void {
     this.releaseAllPhotos();
-    this.camera.stopCamera();
   }
 
   protected onCapture(): void {
@@ -79,9 +65,7 @@ export class CameraCaptureComponent implements AfterViewInit, OnDestroy {
   }
 
   protected onToggleFacing(): void {
-    const next: FacingMode = this.facingMode() === 'environment' ? 'user' : 'environment';
-    this.facingMode.set(next);
-    this.startStream();
+    this.stream.toggleFacing();
   }
 
   protected onDeleteCapture(id: string): void {
@@ -106,32 +90,6 @@ export class CameraCaptureComponent implements AfterViewInit, OnDestroy {
 
   protected onUseGallery(): void {
     this.fallbackRequested.emit();
-  }
-
-  private startStream(): void {
-    this.error.set(null);
-    this.camera
-      .openCamera(this.facingMode())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (stream) => {
-          const video = this.videoRef()?.nativeElement;
-          if (video) {
-            video.srcObject = stream;
-            const playResult = video.play?.();
-            if (playResult?.catch) {
-              playResult.catch(() => {
-                // Autoplay may be blocked, that's fine
-              });
-            }
-            this.isStreaming.set(true);
-          }
-        },
-        error: () => {
-          this.error.set('camera.errors.permissionDenied');
-          this.fallbackRequested.emit();
-        },
-      });
   }
 
   private releaseAllPhotos(): void {
