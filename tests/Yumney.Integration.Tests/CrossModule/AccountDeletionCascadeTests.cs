@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Aspire.Hosting.Testing;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -24,8 +23,6 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 [Collection(AspireCollection.Name)]
 public class AccountDeletionCascadeTests(AspireFixture fixture)
 {
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
 	[Fact]
 	public async Task DeleteAccount_WithSeededData_PurgesEveryModule()
 	{
@@ -39,8 +36,8 @@ public class AccountDeletionCascadeTests(AspireFixture fixture)
 
 		// JIT-provision the profile, then seed one row per module.
 		(await users.GetAsync("/api/v1/users/me/profile")).EnsureSuccessStatusCode();
-		var recipeId = await CreateRecipeAsync(recipes);
-		await CreateShoppingListAsync(shopping, recipeId);
+		var recipeId = await recipes.SaveRecipeAsync($"Cascade-Recipe-{Guid.NewGuid():N}");
+		await shopping.CreateShoppingListAsync(recipeId);
 		await AssignMealSlotAsync(mealplan, recipeId);
 
 		await Eventually.UntilAsync(
@@ -103,30 +100,6 @@ public class AccountDeletionCascadeTests(AspireFixture fixture)
 		var copy = new HttpClient { BaseAddress = source.BaseAddress };
 		copy.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 		return copy;
-	}
-
-	private static async Task<Guid> CreateRecipeAsync(HttpClient client)
-	{
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", new
-		{
-			title = $"Cascade-Recipe-{Guid.NewGuid():N}",
-			ingredients = new object[] { new { name = "Water", amount = 1m, unit = "l" } },
-			steps = new object[] { new { number = 1, description = "Boil." } },
-		});
-		response.EnsureSuccessStatusCode();
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private static async Task CreateShoppingListAsync(HttpClient client, Guid recipeId)
-	{
-		var response = await client.PostAsJsonAsync("/api/v1/shopping-lists/", new
-		{
-			title = $"Cascade-List-{Guid.NewGuid():N}",
-			items = new[] { new { name = "Water", amount = 1m, unit = "l" } },
-			recipeIdentifier = recipeId,
-		});
-		response.EnsureSuccessStatusCode();
 	}
 
 	private static async Task AssignMealSlotAsync(HttpClient client, Guid recipeId)

@@ -125,6 +125,27 @@ public static class Eventually
 			pollInterval);
 	}
 
+	/// <summary>
+	/// Checks that something stays as it is: repeats the assertion for the whole duration and
+	/// fails at the first violation. First wait for a sign that the unwanted change had its
+	/// chance to happen; the duration alone proves little on a slow machine.
+	/// </summary>
+	/// <param name="assertion">Must pass every time.</param>
+	/// <param name="duration">How long to keep checking.</param>
+	/// <returns>A task that completes when the assertion has held for the whole duration.</returns>
+	public static async Task RemainsAsync(Func<Task> assertion, TimeSpan duration)
+	{
+		var deadline = DateTime.UtcNow + duration;
+		do
+		{
+			await assertion();
+			await Task.Delay(DefaultPollInterval);
+		}
+		while (DateTime.UtcNow < deadline);
+
+		await assertion();
+	}
+
 	private static bool IsRunningOnCi()
 	{
 		// Both GitHub Actions and most other runners set CI=true. Treat any

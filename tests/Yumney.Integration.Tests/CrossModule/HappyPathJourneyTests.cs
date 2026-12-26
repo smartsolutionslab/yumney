@@ -4,8 +4,6 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
-using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
@@ -28,17 +26,10 @@ public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 {
 	private const int JourneyWeek = 47;
 	private const DayOfWeek JourneyDay = DayOfWeek.Saturday;
-	private const int JourneyMealType = 0; // Dinner
 
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+	public Task InitializeAsync() => fixture.ResetTestUserAsync();
 
-	private static int Year => DateTime.UtcNow.Year;
-
-	private static string WeekPath => $"/api/v1/meal-plans/{Year}/w/{JourneyWeek}";
-
-	public Task InitializeAsync() => CleanupAsync();
-
-	public Task DisposeAsync() => CleanupAsync();
+	public Task DisposeAsync() => fixture.ResetTestUserAsync();
 
 	[Fact]
 	public async Task UserJourney_FromRecipeImportToCookedHistory_PassesThroughEntireBackend()
@@ -46,22 +37,28 @@ public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 		using var recipesClient = await fixture.CreateAuthenticatedClientAsync("recipes-api");
 		using var mealplanClient = await fixture.CreateAuthenticatedClientAsync("mealplan-api");
 		using var shoppingClient = await fixture.CreateAuthenticatedClientAsync("shopping-api");
+		var mealPlan = new MealPlanDriver(mealplanClient, JourneyWeek);
 
 		var recipeTitle = $"Journey-{Guid.NewGuid():N}";
 
 		// 1. Save recipe (recipes-api → recipesdb).
-		var recipeIdentifier = await SaveRecipeAsync(recipesClient, recipeTitle);
+		var recipeIdentifier = await recipesClient.SaveRecipeAsync(
+			recipeTitle,
+			servings: 4,
+			("Pasta", 400m, "g"),
+			("Tomato Sauce", 250m, "ml"),
+			("Parmesan", 50m, "g"));
 		await AssertRecipeIsPersistedAsync(recipeIdentifier, recipeTitle);
 
 		// 2. Assign recipe to a meal slot (mealplan-api → mealplandb event store).
-		await AssignRecipeToSlotAsync(mealplanClient, recipeIdentifier, recipeTitle);
+		await mealPlan.AssignDinnerAsync(JourneyDay, recipeIdentifier, recipeTitle, servings: 4);
 
 		// 3. Wait for the planned-recipes projection driven via Wolverine/RabbitMQ.
-		await WaitForPlannedRecipeAsync(mealplanClient, recipeTitle);
+		await mealPlan.WaitForPlannedRecipesAsync(recipeTitle);
 
 		// 4. Generate shopping list — exercises mealplan → recipes/users/shopping
 		// over HTTP with JWT forwarding, plus a write to the shopping event store.
-		var generated = await GenerateShoppingListAsync(mealplanClient);
+		var generated = await mealPlan.GenerateShoppingListAsync();
 		generated.GetProperty("itemsAdded").GetInt32().Should().BeGreaterThan(0);
 
 		// 5. Wait for the merged shopping list projection (RabbitMQ → shoppingdb read model).
@@ -69,69 +66,10 @@ public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 
 		// 6. Mark the meal as cooked — emits MealMarkedAsCookedModuleEvent and
 		// re-fetches ingredients from recipes-api (still JWT-forwarded).
-		await ConfirmMealAsCookedAsync(mealplanClient);
+		await mealPlan.ConfirmDinnerCookedAsync(JourneyDay);
 
 		// 7. The cooked meal is now searchable in history (mealplan read model).
-		await AssertHistoryContainsRecipeAsync(mealplanClient, recipeTitle);
-	}
-
-	private static async Task<Guid> SaveRecipeAsync(HttpClient client, string title)
-	{
-		var request = new
-		{
-			title,
-			ingredients = new object[]
-			{
-				new { name = "Pasta", amount = 400m, unit = "g" },
-				new { name = "Tomato Sauce", amount = 250m, unit = "ml" },
-				new { name = "Parmesan", amount = 50m, unit = "g" },
-			},
-			steps = new object[] { new { number = 1, description = "Cook pasta, add sauce, top with parmesan." } },
-			servings = 4,
-		};
-
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", request);
-		response.StatusCode.Should().Be(HttpStatusCode.Created);
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private static async Task AssignRecipeToSlotAsync(HttpClient client, Guid recipeIdentifier, string title)
-	{
-		var request = new
-		{
-			day = JourneyDay,
-			recipeIdentifier,
-			recipeTitle = title,
-			mealType = JourneyMealType,
-			servings = 4,
-		};
-
-		var response = await client.PostAsJsonAsync($"{WeekPath}/slots", request);
-		response.StatusCode.Should().Be(HttpStatusCode.OK);
-	}
-
-	private static async Task WaitForPlannedRecipeAsync(HttpClient mealplanClient, string title)
-	{
-		await Eventually.AssertAsync(
-			async () =>
-			{
-				var response = await mealplanClient.GetAsync($"{WeekPath}/planned-recipes");
-				response.StatusCode.Should().Be(HttpStatusCode.OK);
-				var planned = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-				var recipes = planned.GetProperty("recipes").EnumerateArray()
-					.Select(entry => entry.GetProperty("recipeTitle").GetString())
-					.ToList();
-				recipes.Should().Contain(title);
-			},
-			timeout: TimeSpan.FromSeconds(15));
-	}
-
-	private static async Task<JsonElement> GenerateShoppingListAsync(HttpClient mealplanClient)
-	{
-		var response = await mealplanClient.PostAsync($"{WeekPath}/generate-shopping-list", null);
-		response.StatusCode.Should().Be(HttpStatusCode.OK);
-		return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		await mealPlan.WaitForHistoryAsync(recipeTitle);
 	}
 
 	private static async Task AssertMergedListContainsIngredientsAsync(HttpClient shoppingClient)
@@ -141,7 +79,7 @@ public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 			{
 				var response = await shoppingClient.GetAsync("/api/v1/shopping-lists/merged");
 				response.StatusCode.Should().Be(HttpStatusCode.OK);
-				var merged = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+				var merged = await response.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 				var names = merged.GetProperty("items").EnumerateArray()
 					.Select(entry => entry.GetProperty("itemName").GetString())
 					.ToList();
@@ -152,56 +90,11 @@ public class HappyPathJourneyTests(AspireFixture fixture) : IAsyncLifetime
 			timeout: TimeSpan.FromSeconds(15));
 	}
 
-	private static async Task ConfirmMealAsCookedAsync(HttpClient mealplanClient)
-	{
-		var request = new
-		{
-			day = JourneyDay,
-			mealType = JourneyMealType,
-			state = 1, // MealState.Cooked
-		};
-
-		var response = await mealplanClient.PutAsJsonAsync($"{WeekPath}/slots/confirm", request);
-		response.StatusCode.Should().Be(HttpStatusCode.OK);
-	}
-
-	private static async Task AssertHistoryContainsRecipeAsync(HttpClient mealplanClient, string recipeTitle)
-	{
-		await Eventually.AssertAsync(
-			async () =>
-			{
-				var response = await mealplanClient.GetAsync(
-					$"/api/v1/meal-plans/history/search?term={Uri.EscapeDataString(recipeTitle)}");
-				response.StatusCode.Should().Be(HttpStatusCode.OK);
-				var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-				var titles = body.GetProperty("items").EnumerateArray()
-					.Select(entry => entry.GetProperty("recipeTitle").GetString())
-					.ToList();
-				titles.Should().Contain(recipeTitle);
-			},
-			timeout: TimeSpan.FromSeconds(15));
-	}
-
 	private async Task AssertRecipeIsPersistedAsync(Guid recipeIdentifier, string expectedTitle)
 	{
 		await using var ctx = await fixture.CreateRecipesDbContextAsync();
 		var recipeId = global::SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.RecipeIdentifier.From(recipeIdentifier);
 		var recipe = await ctx.Recipes.SingleAsync(r => r.Id == recipeId);
 		recipe.Title.Value.Should().Be(expectedTitle);
-	}
-
-	private async Task CleanupAsync()
-	{
-		var userId = await fixture.GetTestUserIdAsync();
-		var owner = OwnerIdentifier.From(userId);
-
-		await fixture.ResetShoppingListEventStoreAsync(owner);
-		await fixture.ResetShoppingEventStoreAsync(owner);
-		await fixture.ResetShoppingReadModelAsync(userId);
-
-		await AspireFixture.CleanupAsync(
-			fixture.CreateRecipesDbContextAsync,
-			ctx => ctx.Recipes.Where(recipe =>
-				recipe.Owner == global::SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.OwnerIdentifier.From(userId)));
 	}
 }

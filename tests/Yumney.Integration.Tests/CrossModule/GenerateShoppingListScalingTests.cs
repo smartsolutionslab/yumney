@@ -2,10 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
-using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
@@ -25,15 +22,9 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 {
 	private const int TestWeek = 43;
 
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+	public Task InitializeAsync() => fixture.ResetTestUserAsync();
 
-	private static int Year => DateTime.UtcNow.Year;
-
-	private static string WeekPath => $"/api/v1/meal-plans/{Year}/w/{TestWeek}";
-
-	public Task InitializeAsync() => CleanupAsync();
-
-	public Task DisposeAsync() => CleanupAsync();
+	public Task DisposeAsync() => fixture.ResetTestUserAsync();
 
 	[Fact]
 	public async Task GenerateShoppingList_TwoRecipesShareIngredient_MergesScaledQuantities()
@@ -41,14 +32,11 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 		using var recipesClient = await fixture.CreateAuthenticatedClientAsync("recipes-api");
 		using var mealplanClient = await fixture.CreateAuthenticatedClientAsync("mealplan-api");
 		using var shoppingClient = await fixture.CreateAuthenticatedClientAsync("shopping-api");
+		var mealPlan = new MealPlanDriver(mealplanClient, TestWeek);
 
 		// Recipe A: Pasta 200g, default 4 servings — planned for 6 servings → scale 1.5 → 300g.
 		var recipeATitle = $"ScaleA-{Guid.NewGuid():N}";
-		var recipeAId = await SaveRecipeAsync(
-			recipesClient,
-			recipeATitle,
-			recipeServings: 4,
-			ingredients: [("Pasta", 200m, "g")]);
+		var recipeAId = await recipesClient.SaveRecipeAsync(recipeATitle, servings: 4, ("Pasta", 200m, "g"));
 
 		// Recipe B: Pasta 100g + Tomato Sauce 200ml, default 2 servings —
 		// planned for 3 servings → scale 1.5 → 150g pasta + 300ml sauce.
@@ -57,37 +45,20 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 		// stripped out of the generated shopping list and would mask the
 		// merge assertion below.
 		var recipeBTitle = $"ScaleB-{Guid.NewGuid():N}";
-		var recipeBId = await SaveRecipeAsync(
-			recipesClient,
-			recipeBTitle,
-			recipeServings: 2,
-			ingredients: [("Pasta", 100m, "g"), ("Tomato Sauce", 200m, "ml")]);
+		var recipeBId = await recipesClient.SaveRecipeAsync(recipeBTitle, servings: 2, ("Pasta", 100m, "g"), ("Tomato Sauce", 200m, "ml"));
 
 		// Assign both to the same week with the chosen serving counts.
-		await AssignRecipeAsync(mealplanClient, recipeAId, recipeATitle, DayOfWeek.Monday, plannedServings: 6);
-		await AssignRecipeAsync(mealplanClient, recipeBId, recipeBTitle, DayOfWeek.Tuesday, plannedServings: 3);
+		await mealPlan.AssignDinnerAsync(DayOfWeek.Monday, recipeAId, recipeATitle, servings: 6);
+		await mealPlan.AssignDinnerAsync(DayOfWeek.Tuesday, recipeBId, recipeBTitle, servings: 3);
 
 		// Wait for both planned recipes to land in the read model.
-		await Eventually.AssertAsync(
-			async () =>
-			{
-				var response = await mealplanClient.GetAsync($"{WeekPath}/planned-recipes");
-				var planned = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-				var titles = planned.GetProperty("recipes").EnumerateArray()
-					.Select(entry => entry.GetProperty("recipeTitle").GetString())
-					.ToList();
-				titles.Should().Contain(recipeATitle);
-				titles.Should().Contain(recipeBTitle);
-			},
-			timeout: TimeSpan.FromSeconds(15));
+		await mealPlan.WaitForPlannedRecipesAsync(recipeATitle, recipeBTitle);
 
 		// Generate. The handler scales each recipe's ingredients to the planned
 		// servings, then merges by case-insensitive name + unit key.
-		var generateResponse = await mealplanClient.PostAsync($"{WeekPath}/generate-shopping-list", null);
-		generateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-		var generated = await generateResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		var generated = await mealPlan.GenerateShoppingListAsync();
 
-		// Two distinct items hit the shopping list: merged Pasta and Garlic.
+		// Two distinct items hit the shopping list: merged Pasta and Tomato Sauce.
 		// (If the merge key broke, this would be 3.)
 		generated.GetProperty("itemsAdded").GetInt32().Should().Be(2);
 
@@ -98,7 +69,7 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 			{
 				var response = await shoppingClient.GetAsync("/api/v1/shopping-lists/merged");
 				response.StatusCode.Should().Be(HttpStatusCode.OK);
-				var merged = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+				var merged = await response.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 				var items = merged.GetProperty("items").EnumerateArray().ToList();
 
 				var pasta = items.SingleOrDefault(entry =>
@@ -113,60 +84,5 @@ public class GenerateShoppingListScalingTests(AspireFixture fixture) : IAsyncLif
 				sauce.GetProperty("totalQuantity").GetDecimal().Should().Be(300m, "200ml × 1.5 = 300ml");
 			},
 			timeout: TimeSpan.FromSeconds(15));
-	}
-
-	private static async Task<Guid> SaveRecipeAsync(
-		HttpClient client,
-		string title,
-		int recipeServings,
-		(string Name, decimal Amount, string Unit)[] ingredients)
-	{
-		var request = new
-		{
-			title,
-			ingredients = ingredients.Select(ingredient => new { name = ingredient.Name, amount = ingredient.Amount, unit = ingredient.Unit }).ToArray(),
-			steps = new object[] { new { number = 1, description = "Cook." } },
-			servings = recipeServings,
-		};
-
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", request);
-		response.StatusCode.Should().Be(HttpStatusCode.Created);
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private static async Task AssignRecipeAsync(
-		HttpClient client,
-		Guid recipeId,
-		string title,
-		DayOfWeek day,
-		int plannedServings)
-	{
-		var request = new
-		{
-			day,
-			recipeIdentifier = recipeId,
-			recipeTitle = title,
-			mealType = 0,
-			servings = plannedServings,
-		};
-
-		var response = await client.PostAsJsonAsync($"{WeekPath}/slots", request);
-		response.StatusCode.Should().Be(HttpStatusCode.OK);
-	}
-
-	private async Task CleanupAsync()
-	{
-		var userId = await fixture.GetTestUserIdAsync();
-		var owner = OwnerIdentifier.From(userId);
-
-		await fixture.ResetShoppingListEventStoreAsync(owner);
-		await fixture.ResetShoppingEventStoreAsync(owner);
-		await fixture.ResetShoppingReadModelAsync(userId);
-
-		await AspireFixture.CleanupAsync(
-			fixture.CreateRecipesDbContextAsync,
-			ctx => ctx.Recipes.Where(recipe =>
-				recipe.Owner == global::SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.OwnerIdentifier.From(userId)));
 	}
 }
