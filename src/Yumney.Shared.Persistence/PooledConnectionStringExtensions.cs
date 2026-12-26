@@ -10,7 +10,7 @@ public static class PooledConnectionStringExtensions
 
 	/// <summary>
 	/// Connection string with pool limits. All modules and Keycloak share one
-	/// PostgreSQL server that accepts 40 connections on staging, while Npgsql
+	/// PostgreSQL server that accepts 90 connections on staging, while Npgsql
 	/// would open up to 100 per pool. A module under load should wait for a free
 	/// connection instead of taking the last ones from everybody else. Values
 	/// already present in the configured string win.
