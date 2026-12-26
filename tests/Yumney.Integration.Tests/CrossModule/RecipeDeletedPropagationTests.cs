@@ -1,11 +1,8 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
-using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
+using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList.Events;
+using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.EventStore;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
@@ -19,11 +16,9 @@ namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
 [Collection(AspireCollection.Name)]
 public class RecipeDeletedPropagationTests(AspireFixture fixture) : IAsyncLifetime
 {
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+	public Task InitializeAsync() => fixture.ResetTestUserAsync();
 
-	public Task InitializeAsync() => CleanupAsync();
-
-	public Task DisposeAsync() => CleanupAsync();
+	public Task DisposeAsync() => fixture.ResetTestUserAsync();
 
 	[Fact]
 	public async Task DeleteRecipe_WithLinkedShoppingList_NullsRecipeReference()
@@ -31,31 +26,18 @@ public class RecipeDeletedPropagationTests(AspireFixture fixture) : IAsyncLifeti
 		using var recipesClient = await fixture.CreateAuthenticatedClientAsync("recipes-api");
 		using var shoppingClient = await fixture.CreateAuthenticatedClientAsync("shopping-api");
 
-		var recipeId = await CreateRecipeAsync(recipesClient);
-		var listId = await CreateShoppingListAsync(shoppingClient, recipeId);
+		var recipeId = await recipesClient.SaveRecipeAsync("Deleted recipe");
+		var listId = await shoppingClient.CreateShoppingListAsync(recipeId);
 
 		// Wait for the shopping projection to index the recipe reference before
 		// deleting. RecipeDeletedHandler queries the projection to find lists,
 		// so the projection MUST have the row indexed before the delete event
 		// arrives or the handler will return zero matches and bail out.
-		await Eventually.UntilAsync(async () =>
-		{
-			await using var ctx = await fixture.CreateShoppingReadDbContextAsync();
-			var summary = await ctx.ShoppingListSummaryReadItems
-				.SingleOrDefaultAsync(s => s.Id == listId);
-			return summary is not null && summary.RecipeIdentifier == recipeId;
-		});
+		await fixture.WaitForRecipeReferenceAsync(listId, recipeId);
 
-		var delete = await recipesClient.DeleteAsync($"/api/v1/recipes/{recipeId}");
-		delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+		await recipesClient.DeleteRecipeAsync(recipeId);
 
-		await Eventually.UntilAsync(async () =>
-		{
-			await using var ctx = await fixture.CreateShoppingReadDbContextAsync();
-			var summary = await ctx.ShoppingListSummaryReadItems
-				.SingleOrDefaultAsync(s => s.Id == listId);
-			return summary is not null && summary.RecipeIdentifier is null;
-		});
+		await fixture.WaitForRecipeReferenceAsync(listId, recipeIdentifier: null);
 	}
 
 	[Fact]
@@ -64,54 +46,27 @@ public class RecipeDeletedPropagationTests(AspireFixture fixture) : IAsyncLifeti
 		using var recipesClient = await fixture.CreateAuthenticatedClientAsync("recipes-api");
 		using var shoppingClient = await fixture.CreateAuthenticatedClientAsync("shopping-api");
 
-		var recipeA = await CreateRecipeAsync(recipesClient);
-		var recipeB = await CreateRecipeAsync(recipesClient);
-		var linkedToB = await CreateShoppingListAsync(shoppingClient, recipeB);
+		var deletedRecipe = await recipesClient.SaveRecipeAsync("Deleted recipe");
+		var otherRecipe = await recipesClient.SaveRecipeAsync("Other recipe");
+		var linkedToDeleted = await shoppingClient.CreateShoppingListAsync(deletedRecipe);
+		var linkedToOther = await shoppingClient.CreateShoppingListAsync(otherRecipe);
+		await fixture.WaitForRecipeReferenceAsync(linkedToDeleted, deletedRecipe);
+		await fixture.WaitForRecipeReferenceAsync(linkedToOther, otherRecipe);
 
-		var delete = await recipesClient.DeleteAsync($"/api/v1/recipes/{recipeA}");
-		delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+		await recipesClient.DeleteRecipeAsync(deletedRecipe);
 
-		await Task.Delay(2000);
-
-		await using var ctx = await fixture.CreateShoppingReadDbContextAsync();
-		var summary = await ctx.ShoppingListSummaryReadItems.SingleAsync(s => s.Id == linkedToB);
-		summary.RecipeIdentifier.Should().NotBeNull();
+		// The handler saves all its lists in one transaction. Once the first list has its
+		// event, the handler is done, and an event for the other list would be there too.
+		await Eventually.UntilAsync(
+			() => IsReferenceClearedAsync(linkedToDeleted),
+			because: "Shopping should clear the reference to the deleted recipe");
+		(await IsReferenceClearedAsync(linkedToOther)).Should().BeFalse();
 	}
 
-	private static async Task<Guid> CreateRecipeAsync(HttpClient client)
+	private async Task<bool> IsReferenceClearedAsync(Guid listId)
 	{
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", new
-		{
-			title = $"Recipe-{Guid.NewGuid():N}",
-			ingredients = new object[] { new { name = "Water", amount = 1m, unit = "l" } },
-			steps = new object[] { new { number = 1, description = "Boil." } },
-		});
-		response.EnsureSuccessStatusCode();
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private static async Task<Guid> CreateShoppingListAsync(HttpClient client, Guid recipeId)
-	{
-		var response = await client.PostAsJsonAsync("/api/v1/shopping-lists/", new
-		{
-			title = $"List-{Guid.NewGuid():N}",
-			items = new[] { new { name = "Water", amount = 1m, unit = "l" } },
-			recipeIdentifier = recipeId,
-		});
-		response.EnsureSuccessStatusCode();
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private async Task CleanupAsync()
-	{
-		var userId = await fixture.GetTestUserIdAsync();
-		var owner = OwnerIdentifier.From(userId);
-		await fixture.ResetShoppingListEventStoreAsync(owner);
-
-		await AspireFixture.CleanupAsync(
-			fixture.CreateRecipesDbContextAsync,
-			ctx => ctx.Recipes.Where(recipe => recipe.Owner == global::SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.OwnerIdentifier.From(userId)));
+		await using var context = await fixture.CreateShoppingDbContextAsync();
+		return await context.Set<ShoppingListStoredEvent>()
+			.AnyAsync(stored => stored.AggregateId == listId && stored.EventType == nameof(RecipeReferenceCleared));
 	}
 }

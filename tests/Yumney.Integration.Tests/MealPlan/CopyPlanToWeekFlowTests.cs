@@ -23,8 +23,6 @@ public class CopyPlanToWeekFlowTests(AspireFixture fixture)
 	private const int SourceWeek = 39;
 	private const int TargetWeek = 38;
 
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
 	private static int Year => DateTime.UtcNow.Year;
 
 	[Fact]
@@ -34,7 +32,7 @@ public class CopyPlanToWeekFlowTests(AspireFixture fixture)
 		using var mealplanClient = await fixture.CreateAuthenticatedClientAsync("mealplan-api");
 
 		var recipeTitle = $"CopyTest-{Guid.NewGuid():N}";
-		var recipeId = await SaveRecipeAsync(recipesClient, recipeTitle);
+		var recipeId = await recipesClient.SaveRecipeAsync(recipeTitle, servings: 4);
 
 		// Assign on Monday Dinner of the source week.
 		var assignRequest = new
@@ -68,7 +66,7 @@ public class CopyPlanToWeekFlowTests(AspireFixture fixture)
 
 		// The synchronous response already carries the target week's slots —
 		// verify there before polling the read model.
-		var copyBody = await copy.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		var copyBody = await copy.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 		var copiedMondayDinner = FindMondayDinner(copyBody);
 		copiedMondayDinner.GetProperty("recipeTitle").GetString().Should().Be(recipeTitle);
 		copiedMondayDinner.GetProperty("servings").GetInt32().Should().Be(4);
@@ -122,27 +120,11 @@ public class CopyPlanToWeekFlowTests(AspireFixture fixture)
 		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
-	private static async Task<Guid> SaveRecipeAsync(HttpClient client, string title)
-	{
-		var request = new
-		{
-			title,
-			ingredients = new object[] { new { name = "Salt", amount = 1m, unit = "g" } },
-			steps = new object[] { new { number = 1, description = "Season." } },
-			servings = 4,
-		};
-
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", request);
-		response.StatusCode.Should().Be(HttpStatusCode.Created);
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
 	private static async Task<JsonElement> GetWeekPlanAsync(HttpClient mealplanClient, int week)
 	{
 		var response = await mealplanClient.GetAsync($"/api/v1/meal-plans/{Year}/w/{week}");
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
-		return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		return await response.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 	}
 
 	private static JsonElement FindMondayDinner(JsonElement plan)

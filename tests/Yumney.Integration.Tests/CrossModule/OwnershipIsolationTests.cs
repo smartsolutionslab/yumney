@@ -2,10 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.Integration.Tests.Fixtures;
-using SmartSolutionsLab.Yumney.Shopping.Domain.ShoppingList;
-using SmartSolutionsLab.Yumney.Shopping.Infrastructure.Persistence.ReadModel;
 using Xunit;
 
 namespace SmartSolutionsLab.Yumney.Integration.Tests.CrossModule;
@@ -34,8 +31,6 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 
 	private const int IsolationWeek = 46;
 
-	private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
 	private static int Year => DateTime.UtcNow.Year;
 
 	public Task InitializeAsync() => CleanupAsync();
@@ -48,7 +43,7 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 		using var userA = await fixture.CreateAuthenticatedClientAsync("recipes-api", UserAName, UserAPassword);
 		using var userB = await fixture.CreateAuthenticatedClientAsync("recipes-api", UserBName, UserBPassword);
 
-		var recipeId = await CreateRecipeAsync(userA, "User A Private Recipe");
+		var recipeId = await userA.SaveRecipeAsync("User A Private Recipe");
 
 		// User B cannot read user A's recipe — leaked details would be a tenant breach.
 		var getResponse = await userB.GetAsync($"/api/v1/recipes/{recipeId}");
@@ -76,7 +71,7 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 		// User A still owns and sees the original, untouched.
 		var ownerView = await userA.GetAsync($"/api/v1/recipes/{recipeId}");
 		ownerView.StatusCode.Should().Be(HttpStatusCode.OK);
-		var ownerBody = await ownerView.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		var ownerBody = await ownerView.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 		ownerBody.GetProperty("title").GetString().Should().Be("User A Private Recipe");
 	}
 
@@ -87,8 +82,8 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 		using var userAShopping = await fixture.CreateAuthenticatedClientAsync("shopping-api", UserAName, UserAPassword);
 		using var userBShopping = await fixture.CreateAuthenticatedClientAsync("shopping-api", UserBName, UserBPassword);
 
-		var recipeId = await CreateRecipeAsync(userARecipes, "User A Shopping Recipe");
-		var listId = await CreateShoppingListAsync(userAShopping, recipeId);
+		var recipeId = await userARecipes.SaveRecipeAsync("User A Shopping Recipe");
+		var listId = await userAShopping.CreateShoppingListAsync(recipeId);
 
 		// User B cannot read user A's list by id.
 		var getById = await userBShopping.GetAsync($"/api/v1/shopping-lists/{listId}");
@@ -110,7 +105,7 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 			{
 				var listResponse = await userBShopping.GetAsync("/api/v1/shopping-lists/");
 				listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-				var page = await listResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+				var page = await listResponse.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 				var ids = page.GetProperty("items").EnumerateArray()
 					.Select(entry => entry.GetProperty("identifier").GetGuid())
 					.ToList();
@@ -155,7 +150,7 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 			{
 				var ownerResponse = await userAMealPlan.GetAsync(weekPath);
 				ownerResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-				var ownerPlan = await ownerResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+				var ownerPlan = await ownerResponse.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 				var ownerHasFridayDinner = ownerPlan.GetProperty("slots").EnumerateArray().Any(slot =>
 					slot.GetProperty("day").GetString() == "Friday" &&
 					slot.GetProperty("mealType").GetString() == "Dinner" &&
@@ -166,59 +161,14 @@ public class OwnershipIsolationTests(AspireFixture fixture) : IAsyncLifetime
 
 		var otherResponse = await userBMealPlan.GetAsync(weekPath);
 		otherResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-		var otherPlan = await otherResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+		var otherPlan = await otherResponse.Content.ReadFromJsonAsync<JsonElement>(AspireFixture.JsonOptions);
 		var otherSlots = otherPlan.GetProperty("slots").EnumerateArray().ToList();
 		otherSlots.Should().OnlyContain(s => s.GetProperty("isEmpty").GetBoolean());
 	}
 
-	private static async Task<Guid> CreateRecipeAsync(HttpClient client, string title)
-	{
-		var response = await client.PostAsJsonAsync("/api/v1/recipes", new
-		{
-			title,
-			ingredients = new object[] { new { name = "Water", amount = 1m, unit = "l" } },
-			steps = new object[] { new { number = 1, description = "Boil." } },
-		});
-		response.StatusCode.Should().Be(HttpStatusCode.Created);
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
-	private static async Task<Guid> CreateShoppingListAsync(HttpClient client, Guid recipeId)
-	{
-		var response = await client.PostAsJsonAsync("/api/v1/shopping-lists/", new
-		{
-			title = $"Isolation-List-{Guid.NewGuid():N}",
-			items = new[] { new { name = "Water", amount = 1m, unit = "l" } },
-			recipeIdentifier = recipeId,
-		});
-		response.EnsureSuccessStatusCode();
-		var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-		return body.GetProperty("identifier").GetGuid();
-	}
-
 	private async Task CleanupAsync()
 	{
-		var userAId = await fixture.GetUserIdAsync(UserAName, UserAPassword);
-		var userBId = await fixture.GetUserIdAsync(UserBName, UserBPassword);
-
-		await CleanupShoppingForOwnerAsync(userAId);
-		await CleanupShoppingForOwnerAsync(userBId);
-		await CleanupRecipesForOwnerAsync(userAId);
-		await CleanupRecipesForOwnerAsync(userBId);
+		await fixture.ResetUserAsync(await fixture.GetUserIdAsync(UserAName, UserAPassword));
+		await fixture.ResetUserAsync(await fixture.GetUserIdAsync(UserBName, UserBPassword));
 	}
-
-	private async Task CleanupShoppingForOwnerAsync(string userId)
-	{
-		var owner = OwnerIdentifier.From(userId);
-		await fixture.ResetShoppingListEventStoreAsync(owner);
-		await fixture.ResetShoppingEventStoreAsync(owner);
-		await fixture.ResetShoppingReadModelAsync(userId);
-	}
-
-	private Task CleanupRecipesForOwnerAsync(string userId) =>
-		AspireFixture.CleanupAsync(
-			fixture.CreateRecipesDbContextAsync,
-			ctx => ctx.Recipes.Where(recipe =>
-				recipe.Owner == global::SmartSolutionsLab.Yumney.Recipes.Domain.Recipe.OwnerIdentifier.From(userId)));
 }

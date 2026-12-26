@@ -110,6 +110,35 @@ public sealed partial class AspireFixture
 		await context.Set<IngredientBalanceReadItem>().Where(row => row.OwnerId == ownerId).ExecuteDeleteAsync();
 	}
 
+	/// <summary>Removes the recipes, shopping lists and ledger of the shared test user.</summary>
+	/// <returns>A task that completes when the data is gone.</returns>
+	public async Task ResetTestUserAsync() => await ResetUserAsync(await GetTestUserIdAsync());
+
+	public async Task ResetUserAsync(string userId)
+	{
+		var owner = ShoppingDomain.ShoppingList.OwnerIdentifier.From(userId);
+		await ResetShoppingListEventStoreAsync(owner);
+		await ResetShoppingEventStoreAsync(owner);
+		await ResetShoppingReadModelAsync(userId);
+
+		var recipeOwner = OwnerIdentifier.From(userId);
+		await CleanupAsync(CreateRecipesDbContextAsync, context => context.Recipes.Where(recipe => recipe.Owner == recipeOwner));
+	}
+
+	/// <summary>Waits until the shopping list overview shows the given recipe for a list, or none for <c>null</c>.</summary>
+	/// <param name="listIdentifier">The shopping list to look at.</param>
+	/// <param name="recipeIdentifier">The expected recipe, or <c>null</c> when the reference must be gone.</param>
+	/// <returns>A task that completes when the overview has caught up.</returns>
+	public Task WaitForRecipeReferenceAsync(Guid listIdentifier, Guid? recipeIdentifier) =>
+		Eventually.UntilAsync(
+			async () =>
+			{
+				await using var context = await CreateShoppingReadDbContextAsync();
+				var summary = await context.ShoppingListSummaryReadItems.SingleOrDefaultAsync(row => row.Id == listIdentifier);
+				return summary is not null && summary.RecipeIdentifier == recipeIdentifier;
+			},
+			because: $"shopping list {listIdentifier} should reference recipe {recipeIdentifier?.ToString() ?? "(none)"}");
+
 	public async Task<UsersDbContext> CreateUsersDbContextAsync()
 	{
 		var connectionString = await App.GetConnectionStringAsync("usersdb");
