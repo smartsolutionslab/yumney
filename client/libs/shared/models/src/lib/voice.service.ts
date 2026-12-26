@@ -25,6 +25,20 @@ const SPEECH_RATE_BY_SPEED: Record<'slow' | 'normal' | 'fast', number> = {
   fast: 1.3,
 };
 
+// Browsers end a "continuous" session after some silence, on Android even after
+// every sentence. A session that keeps ending right away is broken, not silent.
+const RESTART_DELAY_MS = 250;
+const SHORT_SESSION_MS = 1000;
+const MAX_SHORT_SESSIONS = 5;
+
+interface ListeningSession {
+  /** Hands-free: goes on until stopListening instead of ending with the browser's silence timeout. */
+  keepListening: boolean;
+  onTranscript: (transcript: string) => void;
+  onError?: (event: { error: string }) => void;
+  onEnd?: () => void;
+}
+
 @Injectable({ providedIn: 'root' })
 export class VoiceService {
   private preferences = inject(UserPreferencesService);
@@ -80,16 +94,6 @@ export class VoiceService {
     }
   }
 
-  startListening(onCommand: (command: VoiceCommand) => void): void {
-    this.beginSession({
-      continuous: true,
-      onTranscript: (transcript) => {
-        const command = parseVoiceCommand(transcript);
-        if (command) onCommand(command);
-      },
-    });
-  }
-
   stopListening(): void {
     if (this.recognition && this.isListening()) {
       this.recognition.stop();
@@ -112,7 +116,7 @@ export class VoiceService {
    */
   startListeningWithFallback(onCommand: (command: VoiceCommand) => void, onTranscript: (transcript: string) => void): void {
     this.beginSession({
-      continuous: true,
+      keepListening: true,
       onTranscript: (transcript) => {
         if (transcript === '') return;
         const command = parseVoiceCommand(transcript);
@@ -130,12 +134,12 @@ export class VoiceService {
 
   /**
    * Push-to-talk capture for the command bar (US-360). Unlike the cook-mode
-   * `startListening` path — which keeps the mic open for back-to-back commands
+   * `startListeningWithFallback` path — which keeps the mic open for back-to-back commands
    * and only emits when the utterance matches a known pattern — this returns
    * the raw transcript of a single utterance and auto-stops on silence.
    *
    * The browser auto-ends the recognition session once the user finishes
-   * speaking (continuous=false), so the caller doesn't need to call
+   * speaking (keepListening=false), so the caller doesn't need to call
    * `stopListening` unless cancelling mid-utterance.
    *
    * <paramref name="onNoSpeech" /> fires when the recognition session ends
@@ -147,7 +151,7 @@ export class VoiceService {
   startListeningForTranscript(onTranscript: (transcript: string) => void, onNoSpeech?: () => void): void {
     let gotTranscript = false;
     this.beginSession({
-      continuous: false,
+      keepListening: false,
       onTranscript: (transcript) => {
         if (transcript !== '') {
           gotTranscript = true;
@@ -171,37 +175,56 @@ export class VoiceService {
     });
   }
 
-  private beginSession(config: {
-    continuous: boolean;
-    onTranscript: (transcript: string) => void;
-    onError?: (event: { error: string }) => void;
-    onEnd?: () => void;
-  }): void {
+  private beginSession(session: ListeningSession): void {
     if (!this.sttSupported() || this.isListening()) return;
 
     const recognition = this.createRecognition();
     if (!recognition) return;
 
     recognition.lang = this.currentLang;
-    recognition.continuous = config.continuous;
+    recognition.continuous = session.keepListening;
     recognition.interimResults = false;
     recognition.onresult = (event) => {
       const last = event.results[event.results.length - 1];
-      const transcript = last[0]?.transcript?.trim() ?? '';
-      config.onTranscript(transcript);
+      session.onTranscript(last[0]?.transcript?.trim() ?? '');
     };
     recognition.onerror = (event) => {
+      if (this.recognition !== recognition) return;
+      // Silence is normal while cooking; onend follows and starts the next session.
+      if (session.keepListening && event.error === 'no-speech') return;
       this.isListening.set(false);
-      config.onError?.(event);
+      session.onError?.(event);
     };
-    recognition.onend = () => {
-      this.isListening.set(false);
-      config.onEnd?.();
-    };
+    recognition.onend = this.createEndHandler(recognition, session);
 
     this.recognition = recognition;
     recognition.start();
     this.isListening.set(true);
+  }
+
+  private createEndHandler(recognition: SpeechRecognitionLike, session: ListeningSession): () => void {
+    let startedAt = Date.now();
+    let shortSessions = 0;
+
+    const restart = (): void => {
+      if (this.recognition !== recognition || !this.isListening()) return;
+      startedAt = Date.now();
+      recognition.start();
+    };
+
+    return () => {
+      // A session the user has already replaced must not touch the new one.
+      if (this.recognition !== recognition) return;
+
+      shortSessions = Date.now() - startedAt < SHORT_SESSION_MS ? shortSessions + 1 : 0;
+      if (session.keepListening && this.isListening() && shortSessions < MAX_SHORT_SESSIONS) {
+        setTimeout(restart, RESTART_DELAY_MS);
+        return;
+      }
+
+      this.isListening.set(false);
+      session.onEnd?.();
+    };
   }
 
   private createRecognition(): SpeechRecognitionLike | null {

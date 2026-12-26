@@ -451,15 +451,88 @@ describe('VoiceService.startListeningWithFallback (US-362)', () => {
     expect(onTranscript).not.toHaveBeenCalled();
   });
 
-  it('clears isListening on end', () => {
-    service.startListeningWithFallback(
-      () => undefined,
-      () => undefined,
-    );
+  describe('when the browser ends the session', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
-    getRecognition().onend?.();
+    function listen(): MockRecognition {
+      service.startListeningWithFallback(
+        () => undefined,
+        () => undefined,
+      );
+      return getRecognition();
+    }
 
-    expect(service.isListening()).toBe(false);
+    function endAfter(recognition: MockRecognition, milliseconds: number): void {
+      vi.advanceTimersByTime(milliseconds);
+      recognition.onend?.();
+    }
+
+    it('should start listening again after silence', () => {
+      const recognition = listen();
+
+      vi.advanceTimersByTime(8000);
+      recognition.onerror?.({ error: 'no-speech' });
+      recognition.onend?.();
+      vi.advanceTimersByTime(250);
+
+      expect(service.isListening()).toBe(true);
+      expect(recognition.start).toHaveBeenCalledTimes(2);
+    });
+
+    it('should stay off when the user has stopped it', () => {
+      const recognition = listen();
+
+      service.stopListening();
+      endAfter(recognition, 5000);
+      vi.advanceTimersByTime(250);
+
+      expect(service.isListening()).toBe(false);
+      expect(recognition.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stay off when the user stops it before the restart', () => {
+      const recognition = listen();
+
+      endAfter(recognition, 5000);
+      service.stopListening();
+      vi.advanceTimersByTime(250);
+
+      expect(recognition.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stay off when the microphone is not allowed', () => {
+      const recognition = listen();
+
+      recognition.onerror?.({ error: 'not-allowed' });
+      endAfter(recognition, 0);
+      vi.advanceTimersByTime(250);
+
+      expect(service.isListening()).toBe(false);
+      expect(recognition.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('should give up when sessions keep ending right away', () => {
+      const recognition = listen();
+
+      for (let session = 0; session < 5; session++) {
+        endAfter(recognition, 0);
+        vi.advanceTimersByTime(250);
+      }
+
+      expect(service.isListening()).toBe(false);
+      expect(recognition.start).toHaveBeenCalledTimes(5);
+    });
+
+    it('should not let a stopped session end the next one', () => {
+      const first = listen();
+      service.stopListening();
+      listen();
+
+      first.onend?.();
+
+      expect(service.isListening()).toBe(true);
+    });
   });
 
   it('does not send its own voice to the chat but still obeys commands', () => {
