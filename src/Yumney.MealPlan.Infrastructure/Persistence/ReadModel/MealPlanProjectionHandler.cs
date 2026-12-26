@@ -2,16 +2,23 @@ using Microsoft.EntityFrameworkCore;
 using SmartSolutionsLab.Yumney.MealPlan.Domain.WeeklyPlan;
 using SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.EventStore.Events;
 using SmartSolutionsLab.Yumney.Shared.Events;
+using SmartSolutionsLab.Yumney.Shared.Persistence;
 
 namespace SmartSolutionsLab.Yumney.MealPlan.Infrastructure.Persistence.ReadModel;
 
 /// <summary>
-/// Async projection handler — rebuilds the meal plan read model from
-/// integration events published by the event store.
+/// Async projection handler that maintains the rows behind meal history and
+/// analytics.
+///
+/// Every event type has its own queue, so events overtake each other. An event
+/// therefore only says that the plan of a week changed; its rows are copied from
+/// the plan as the event store knows it. Order, redelivery and parallel
+/// instances do not matter, and a wrong row heals with the week's next event.
 /// </summary>
-/// <param name="context">Meal plan read-model database the projection writes to.</param>
+/// <param name="context">Meal plan database; the same one <paramref name="plans"/> reads from, so both share the transaction.</param>
+/// <param name="plans">Loads the plan with every stored event applied.</param>
 /// <param name="timeProvider">Clock for the read model's timestamps.</param>
-public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context, TimeProvider timeProvider)
+public sealed class MealPlanProjectionHandler(MealPlanDbContext context, IMealPlanEventStore plans, TimeProvider timeProvider)
 	: IModuleEventHandler<WeeklyPlanCreatedModuleEvent>,
 	  IModuleEventHandler<ExtendedModeEnabledModuleEvent>,
 	  IModuleEventHandler<ExtendedModeDisabledModuleEvent>,
@@ -25,203 +32,80 @@ public sealed class MealPlanProjectionHandler(MealPlanReadDbContext context, Tim
 	  IModuleEventHandler<MealResetToPlannedModuleEvent>,
 	  IModuleEventHandler<MealSlotsSwappedModuleEvent>
 {
-	public async Task HandleAsync(WeeklyPlanCreatedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var existing = await GetTrackedWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, cancellationToken);
-		if (existing is null)
-		{
-			context.MealPlanWeekReadItems.Add(new MealPlanWeekReadItem
-			{
-				OwnerId = moduleEvent.OwnerId,
-				Week = moduleEvent.Week,
-				IsExtendedMode = false,
-				LastUpdated = timeProvider.GetUtcNow().UtcDateTime,
-			});
-			await context.SaveChangesAsync(cancellationToken);
-		}
+#pragma warning disable SA1311
+	private static readonly RowIdentity<MealPlanWeekReadItem> weekIdentity =
+		new(row => (row.OwnerId, row.Week), (stored, computed) => computed.LastUpdated = stored.LastUpdated);
 
-		await SeedSlotsAsync(moduleEvent, [MealType.Dinner], moduleEvent.Inner.DefaultServings.Value, cancellationToken);
-	}
+	private static readonly RowIdentity<MealPlanSlotReadItem> slotIdentity =
+		new(row => (row.Day, row.MealType), (stored, computed) => (computed.Id, computed.LastUpdated) = (stored.Id, stored.LastUpdated));
+#pragma warning restore SA1311
 
-	public async Task HandleAsync(ExtendedModeEnabledModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		await SetExtendedModeAsync(moduleEvent, isExtendedMode: true, cancellationToken);
-		MealType[] extendedMeals = [MealType.Breakfast, MealType.Lunch];
-		await SeedSlotsAsync(moduleEvent, extendedMeals, moduleEvent.Inner.DefaultServings.Value, cancellationToken);
-	}
+	public Task HandleAsync(WeeklyPlanCreatedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
+
+	public Task HandleAsync(ExtendedModeEnabledModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(ExtendedModeDisabledModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		SetExtendedModeAsync(moduleEvent, isExtendedMode: false, cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
-	public Task HandleAsync(RecipeAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		return UpdateSlotAsync(
-			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
-			slot =>
-			{
-				slot.ShowRecipe(inner.Recipe.Identifier.Value, inner.Recipe.Title.Value);
-				slot.Servings = inner.Servings?.Value ?? slot.Servings;
-			},
-			cancellationToken);
-	}
+	public Task HandleAsync(RecipeAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
 
-	public Task HandleAsync(MealSetAsFreetextModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		return UpdateSlotAsync(
-			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
-			slot => slot.ShowFreetext(inner.Label.Value),
-			cancellationToken);
-	}
+	public Task HandleAsync(MealSetAsFreetextModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
 
-	public Task HandleAsync(LeftoverAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var label = LeftoverLabel.ForRecipe(inner.SourceRecipeTitle).Value;
-		return UpdateSlotAsync(
-			SlotCoordinate.For(moduleEvent, inner.Day, inner.MealType),
-			slot =>
-			{
-				slot.ShowLeftover(label, inner.SourceDay, inner.SourceMealType);
-				slot.Servings = inner.Servings?.Value ?? slot.Servings;
-			},
-			cancellationToken);
-	}
+	public Task HandleAsync(LeftoverAssignedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(MealSlotClearedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		UpdateSlotAsync(
-			SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType),
-			slot => slot.ClearContent(),
-			cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(ServingsAdjustedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		UpdateSlotAsync(
-			SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType),
-			slot => slot.Servings = moduleEvent.Inner.Servings.Value,
-			cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(MealMarkedAsCookedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Cooked, cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(MealMarkedAsSkippedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Skipped, cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
 	public Task HandleAsync(MealResetToPlannedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
-		SetStateAsync(SlotCoordinate.For(moduleEvent, moduleEvent.Inner.Day, moduleEvent.Inner.MealType), MealState.Planned, cancellationToken);
+		RebuildAsync(moduleEvent, cancellationToken);
 
-	public async Task HandleAsync(MealSlotsSwappedModuleEvent moduleEvent, CancellationToken cancellationToken = default)
-	{
-		var inner = moduleEvent.Inner;
-		var first = await GetOrCreateTrackedSlotAsync(SlotCoordinate.For(moduleEvent, inner.Day1, inner.MealType), cancellationToken);
-		var second = await GetOrCreateTrackedSlotAsync(SlotCoordinate.For(moduleEvent, inner.Day2, inner.MealType), cancellationToken);
+	public Task HandleAsync(MealSlotsSwappedModuleEvent moduleEvent, CancellationToken cancellationToken = default) =>
+		RebuildAsync(moduleEvent, cancellationToken);
 
-		first.SwapContentWith(second);
-
-		var now = timeProvider.GetUtcNow().UtcDateTime;
-		first.LastUpdated = now;
-		second.LastUpdated = now;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	private async Task SetExtendedModeAsync(MealPlanModuleEvent moduleEvent, bool isExtendedMode, CancellationToken cancellationToken)
-	{
-		var weekItem = await GetTrackedWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, cancellationToken);
-		if (weekItem is null) return;
-
-		weekItem.IsExtendedMode = isExtendedMode;
-		weekItem.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	private async Task SeedSlotsAsync(
-		MealPlanModuleEvent moduleEvent,
-		MealType[] mealTypes,
-		int defaultServings,
-		CancellationToken cancellationToken)
-	{
-		foreach (var day in WeekDays.MondayToSunday)
-		{
-			foreach (var mealType in mealTypes)
-			{
-				await UpsertSlotAsync(SlotCoordinate.For(moduleEvent, day, mealType), defaultServings, cancellationToken);
-			}
-		}
-	}
-
-	private Task SetStateAsync(SlotCoordinate coordinate, MealState state, CancellationToken cancellationToken) =>
-		UpdateSlotAsync(coordinate, slot => slot.State = state.ToString(), cancellationToken);
-
-	private async Task UpdateSlotAsync(SlotCoordinate coordinate, Action<MealPlanSlotReadItem> apply, CancellationToken cancellationToken)
-	{
-		var slot = await GetOrCreateTrackedSlotAsync(coordinate, cancellationToken);
-		apply(slot);
-		slot.LastUpdated = timeProvider.GetUtcNow().UtcDateTime;
-		await context.SaveChangesAsync(cancellationToken);
-	}
-
-	// PostgreSQL atomic upsert. Idempotent and concurrency-safe — multiple
-	// projection handlers seeding overlapping slot rows produce one row each
-	// without throwing. Used both by the week-seeding handlers
-	// (WeeklyPlanCreated, ExtendedModeEnabled) and by the on-demand
-	// materialisation in GetOrCreateTrackedSlotAsync.
-	private Task<int> UpsertSlotAsync(SlotCoordinate slot, int defaultServings, CancellationToken cancellationToken)
-	{
-		var newId = Guid.CreateVersion7();
-		var emptyContent = SlotContentType.Empty.ToString();
-		var plannedState = MealState.Planned.ToString();
-		var now = timeProvider.GetUtcNow().UtcDateTime;
-		var ownerValue = slot.OwnerValue;
-		var weekValue = slot.WeekValue;
-		var dayName = slot.DayName;
-		var mealTypeName = slot.MealTypeName;
-
-		return context.Database.ExecuteSqlAsync(
-			$@"INSERT INTO ""MealPlanSlotReadItems""
-				(""Id"", ""OwnerId"", ""Week"", ""Day"", ""MealType"", ""ContentType"", ""Servings"", ""State"", ""LastUpdated"")
-			   VALUES ({newId}, {ownerValue}, {weekValue}, {dayName}, {mealTypeName}, {emptyContent}, {defaultServings}, {plannedState}, {now})
-			   ON CONFLICT (""OwnerId"", ""Week"", ""Day"", ""MealType"") DO NOTHING",
+	private Task RebuildAsync(MealPlanModuleEvent moduleEvent, CancellationToken cancellationToken) =>
+		context.RebuildProjectionAsync(
+			$"meal-plan:{moduleEvent.OwnerId}:{moduleEvent.Week}",
+			ct => SyncWeekAsync(moduleEvent.OwnerId, moduleEvent.Week, ct),
 			cancellationToken);
+
+	private async Task SyncWeekAsync(string ownerId, string week, CancellationToken cancellationToken)
+	{
+		var plan = await plans.FindAsync(OwnerIdentifier.From(ownerId), WeekIdentifier.From(week), cancellationToken);
+		var storedWeeks = await context.Set<MealPlanWeekReadItem>()
+			.Where(row => row.OwnerId == ownerId && row.Week == week)
+			.ToListAsync(cancellationToken);
+		var storedSlots = await context.Set<MealPlanSlotReadItem>()
+			.Where(row => row.OwnerId == ownerId && row.Week == week)
+			.ToListAsync(cancellationToken);
+
+		context.SyncRows(storedWeeks, plan is null ? [] : [plan.ToWeekRow()], weekIdentity);
+		context.SyncRows(storedSlots, plan?.ToSlotRows() ?? [], slotIdentity);
+		StampChangedRows();
+		await context.SaveChangesAsync(cancellationToken);
 	}
 
-	private Task<MealPlanWeekReadItem?> GetTrackedWeekAsync(string ownerId, string week, CancellationToken cancellationToken) =>
-		context.MealPlanWeekReadItems
-			.AsTracking()
-			.FirstOrDefaultAsync(row => row.OwnerId == ownerId && row.Week == week, cancellationToken);
-
-	private Task<MealPlanSlotReadItem?> GetTrackedSlotAsync(SlotCoordinate slot, CancellationToken cancellationToken)
+	private void StampChangedRows()
 	{
-		var ownerValue = slot.OwnerValue;
-		var weekValue = slot.WeekValue;
-		var dayName = slot.DayName;
-		var mealTypeName = slot.MealTypeName;
-		return context.MealPlanSlotReadItems
-			.AsTracking()
-			.FirstOrDefaultAsync(
-				row => row.OwnerId == ownerValue && row.Week == weekValue && row.Day == dayName && row.MealType == mealTypeName,
-				cancellationToken);
-	}
-
-	// Slot-mutation events (RecipeAssigned, MealSetAsFreetext, MarkedAsCooked,
-	// etc.) can race ahead of the WeeklyPlanCreated event that seeds the
-	// week's slot rows — Wolverine's local in-process bus dispatches the two
-	// concurrently, and the slot writer can run before the seeder commits.
-	// Falling back to a silent no-op (the previous behaviour) silently dropped
-	// the user's update from the read model.
-	//
-	// We materialise the row through a PostgreSQL upsert: atomic INSERT … ON
-	// CONFLICT DO NOTHING gives us a guaranteed-present row without throwing
-	// duplicate-key exceptions, which would otherwise abort the WeeklyPlanCreated
-	// handler's batched 7-slot insert and dead-letter that message.
-	private async Task<MealPlanSlotReadItem> GetOrCreateTrackedSlotAsync(SlotCoordinate slot, CancellationToken cancellationToken)
-	{
-		var existing = await GetTrackedSlotAsync(slot, cancellationToken);
-		if (existing is not null) return existing;
-
-		await UpsertSlotAsync(slot, SlotServings.DefaultValue, cancellationToken);
-
-		var materialised = await GetTrackedSlotAsync(slot, cancellationToken);
-		return materialised ?? throw new InvalidOperationException(
-			$"Slot upsert succeeded but no row is visible for {slot.OwnerValue}/{slot.WeekValue}/{slot.Day}/{slot.MealType}.");
+		var now = timeProvider.GetUtcNow().UtcDateTime;
+		var changed = context.ChangeTracker.Entries().Where(entry => entry.State is EntityState.Added or EntityState.Modified);
+		foreach (var entry in changed.ToList())
+		{
+			if (entry.Entity is MealPlanWeekReadItem weekRow) weekRow.LastUpdated = now;
+			if (entry.Entity is MealPlanSlotReadItem slotRow) slotRow.LastUpdated = now;
+		}
 	}
 }
