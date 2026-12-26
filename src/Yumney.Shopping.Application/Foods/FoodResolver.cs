@@ -23,6 +23,35 @@ public sealed class FoodResolver(IFoodAliasRepository aliases, IFoodInterpreter 
 		IReadOnlyCollection<ItemName> names,
 		CancellationToken cancellationToken = default)
 	{
+		var (foods, unknown) = SplitByCatalog(names);
+		if (unknown.Count == 0) return foods;
+
+		foreach (var (name, food) in await ResolveBeyondCatalogAsync(unknown, cancellationToken))
+		{
+			foods[name] = food;
+		}
+
+		return foods;
+	}
+
+	public async Task<IReadOnlyDictionary<ItemName, ResolvedFood>> ResolveKnownAsync(
+		IReadOnlyCollection<ItemName> names,
+		CancellationToken cancellationToken = default)
+	{
+		var (foods, unknown) = SplitByCatalog(names);
+		if (unknown.Count == 0) return foods;
+
+		var remembered = await aliases.FindManyAsync(unknown, cancellationToken);
+		foreach (var name in unknown)
+		{
+			foods[name] = remembered.GetValueOrDefault(name) ?? ResolvedFood.Unknown(name);
+		}
+
+		return foods;
+	}
+
+	private static (Dictionary<ItemName, ResolvedFood> Foods, List<ItemName> Unknown) SplitByCatalog(IReadOnlyCollection<ItemName> names)
+	{
 		Dictionary<ItemName, ResolvedFood> foods = [];
 		List<ItemName> unknown = [];
 		foreach (var name in names.Distinct())
@@ -38,14 +67,7 @@ public sealed class FoodResolver(IFoodAliasRepository aliases, IFoodInterpreter 
 			}
 		}
 
-		if (unknown.Count == 0) return foods;
-
-		foreach (var (name, food) in await ResolveBeyondCatalogAsync(unknown, cancellationToken))
-		{
-			foods[name] = food;
-		}
-
-		return foods;
+		return (foods, unknown);
 	}
 
 	// The model may name a food the catalogue already has ("Rispentomaten" →
