@@ -51,6 +51,8 @@ export function createCameraStream({ video, errorKeys, onUnavailable }: CameraSt
 
   function open(): void {
     error.set(null);
+    // Opening a camera stops the one before, so there is no picture until the new one answers.
+    isStreaming.set(false);
     camera
       .openCamera(facingMode)
       .pipe(takeUntilDestroyed(destroyRef))
