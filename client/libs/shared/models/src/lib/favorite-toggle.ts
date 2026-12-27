@@ -21,21 +21,15 @@ export function toggleFavoriteOnItem<T extends Favoritable>(
   if (!item) return;
 
   const original = item.isFavorite;
-  state.set({ ...item, isFavorite: !original });
+  const setFavorite = (isFavorite: boolean): void =>
+    // The user may have moved on to another item by the time the server answers.
+    state.update((current) => (current?.identifier === item.identifier ? { ...current, isFavorite } : current));
+
+  setFavorite(!original);
 
   apiCall(item.identifier).subscribe({
-    next: (result) => {
-      const current = state();
-      if (current?.identifier === item.identifier) {
-        state.set({ ...current, isFavorite: result.isFavorite });
-      }
-    },
-    error: () => {
-      const current = state();
-      if (current?.identifier === item.identifier) {
-        state.set({ ...current, isFavorite: original });
-      }
-    },
+    next: (result) => setFavorite(result.isFavorite),
+    error: () => setFavorite(original),
   });
 }
 
@@ -51,37 +45,17 @@ export function toggleFavoriteInList<T extends Favoritable>(
   identifier: string,
   apiCall: (identifier: string) => Observable<{ isFavorite: boolean }>,
 ): void {
-  const list = state();
-  const initialIndex = list.findIndex((item) => item.identifier === identifier);
-  if (initialIndex === -1) return;
+  const item = state().find((entry) => entry.identifier === identifier);
+  if (!item) return;
 
-  const originalFavorite = list[initialIndex].isFavorite;
-  state.update((items) => {
-    const index = items.findIndex((item) => item.identifier === identifier);
-    if (index === -1) return items;
-    const next = [...items];
-    next[index] = { ...next[index], isFavorite: !originalFavorite };
-    return next;
-  });
+  const original = item.isFavorite;
+  const setFavorite = (isFavorite: boolean): void =>
+    state.update((items) => items.map((entry) => (entry.identifier === identifier ? { ...entry, isFavorite } : entry)));
+
+  setFavorite(!original);
 
   apiCall(identifier).subscribe({
-    next: (result) => {
-      state.update((items) => {
-        const index = items.findIndex((item) => item.identifier === identifier);
-        if (index === -1) return items;
-        const next = [...items];
-        next[index] = { ...next[index], isFavorite: result.isFavorite };
-        return next;
-      });
-    },
-    error: () => {
-      state.update((items) => {
-        const index = items.findIndex((item) => item.identifier === identifier);
-        if (index === -1) return items;
-        const next = [...items];
-        next[index] = { ...next[index], isFavorite: originalFavorite };
-        return next;
-      });
-    },
+    next: (result) => setFavorite(result.isFavorite),
+    error: () => setFavorite(original),
   });
 }

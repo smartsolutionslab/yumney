@@ -1,12 +1,4 @@
-export interface UpdateRecipeRequest {
-  title: string;
-  description: string | null;
-  ingredients: { name: string; amount: number | null; unit: string | null }[];
-  steps: { number: number; description: string }[];
-  servings: number | null;
-  prepTimeMinutes: number | null;
-  cookTimeMinutes: number | null;
-  difficulty: string | null;
-  imageUrl: string | null;
-  tags?: string[];
-}
+import type { SaveRecipeRequest } from './save-recipe-request';
+
+/** The source of a recipe is fixed once it is saved. */
+export type UpdateRecipeRequest = Omit<SaveRecipeRequest, 'sourceUrl'>;

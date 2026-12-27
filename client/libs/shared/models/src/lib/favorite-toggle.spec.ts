@@ -21,11 +21,11 @@ describe('toggleFavoriteOnItem', () => {
 
   it('overwrites with the server value on success', () => {
     const state = signal<Item | null>({ identifier: 'a', isFavorite: false });
-    const api = vi.fn(() => of({ isFavorite: true }));
+    const api = vi.fn(() => of({ isFavorite: false }));
 
     toggleFavoriteOnItem(state, api);
 
-    expect(state()?.isFavorite).toBe(true);
+    expect(state()?.isFavorite).toBe(false);
   });
 
   it('rolls back the optimistic flip on error', () => {
@@ -81,6 +81,14 @@ describe('toggleFavoriteInList', () => {
     toggleFavoriteInList(state, 'missing', api);
 
     expect(api).not.toHaveBeenCalled();
+    expect(state()[0].isFavorite).toBe(false);
+  });
+
+  it('overwrites with the server value on success', () => {
+    const state = signal<Item[]>([{ identifier: 'a', isFavorite: false }]);
+
+    toggleFavoriteInList(state, 'a', () => of({ isFavorite: false }));
+
     expect(state()[0].isFavorite).toBe(false);
   });
 
