@@ -2,30 +2,17 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UserPreferencesService } from '@yumney/shared/models';
 import { RecipeDetail } from '../api';
+import { recipeDetail } from '../testing/recipe-fixtures';
 import { RecipeScalingService } from './recipe-scaling.service';
 
 function buildRecipe(overrides: Partial<RecipeDetail> = {}): RecipeDetail {
-  return {
-    identifier: 'r1',
-    title: 'Test',
-    description: null,
+  return recipeDetail({
     ingredients: [
       { name: 'flour', amount: 200, unit: 'g' },
       { name: 'eggs', amount: 2, unit: null },
     ],
-    steps: [],
-    servings: 4,
-    prepTimeMinutes: null,
-    cookTimeMinutes: null,
-    difficulty: null,
-    imageUrl: null,
-    rating: null,
-    isFavorite: false,
-    notes: null,
-    sourceUrl: null,
-    tags: [],
     ...overrides,
-  } as RecipeDetail;
+  });
 }
 
 describe('RecipeScalingService', () => {

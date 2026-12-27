@@ -1,22 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
-import { MealPlanApiService, RecipeListItem } from '../../api';
+import { MealPlanApiService } from '../../api';
+import { recipeListItem } from '../../testing/recipe-fixtures';
 import { RecipeAssignmentService } from './recipe-assignment.service';
 
-const recipe: RecipeListItem = {
+const recipe = recipeListItem({
   identifier: 'abc-123',
   title: 'Pasta Carbonara',
-  description: null,
-  servings: 4,
   prepTimeMinutes: 10,
   cookTimeMinutes: 20,
-  difficulty: null,
-  imageUrl: null,
-  createdAt: '2026-03-10T00:00:00Z',
-  tags: [],
-  isFavorite: false,
-};
+});
 
 describe('RecipeAssignmentService', () => {
   let assignRecipe: ReturnType<typeof vi.fn>;

@@ -7,6 +7,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import { EMPTY_FILTER, provideYumneyIcons } from '@yumney/ui';
 import { ChatApiService, GetRecipesParams, RecipeApiService, RecipeListItem, RecipeListResponse, ShoppingApiService } from '../api';
+import { recipeListItem } from '../testing/recipe-fixtures';
 import { RecipeListComponent } from './recipe-list.component';
 
 @Component({ template: 'detail' })
@@ -19,21 +20,7 @@ class IdleIntersectionObserver {
 }
 
 function recipe(number: number, isFavorite = false): RecipeListItem {
-  return {
-    identifier: `r${number}`,
-    title: `Recipe ${number}`,
-    description: null,
-    servings: 4,
-    prepTimeMinutes: null,
-    cookTimeMinutes: null,
-    difficulty: null,
-    imageUrl: null,
-    createdAt: '2026-04-10T00:00:00Z',
-    tags: [],
-    isFavorite,
-    rating: null,
-    hasNotes: false,
-  };
+  return recipeListItem({ identifier: `r${number}`, title: `Recipe ${number}`, isFavorite });
 }
 
 const stored = Array.from({ length: 150 }, (_, index) => recipe(index + 1));

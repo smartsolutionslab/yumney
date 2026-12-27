@@ -1,27 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
-import { ShoppingApiService, type RecipeDetail } from '../../api';
+import { ShoppingApiService } from '../../api';
+import { recipeDetail } from '../../testing/recipe-fixtures';
 import { RecipeCreateShoppingListService } from './recipe-create-shopping-list.service';
 
-const mockRecipe: RecipeDetail = {
+const mockRecipe = recipeDetail({
   identifier: 'recipe-abc',
   title: 'Pasta Carbonara',
-  description: null,
-  servings: 4,
   prepTimeMinutes: 10,
   cookTimeMinutes: 20,
   difficulty: 'medium',
-  imageUrl: null,
-  sourceUrl: null,
-  createdAt: '2026-03-10T00:00:00Z',
-  ingredients: [],
-  steps: [],
-  tags: [],
-  isFavorite: false,
-  rating: null,
-  notes: null,
-};
+});
 
 describe('RecipeCreateShoppingListService', () => {
   let service: RecipeCreateShoppingListService;

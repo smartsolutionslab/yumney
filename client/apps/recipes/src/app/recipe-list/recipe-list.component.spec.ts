@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { RecipeListComponent } from './recipe-list.component';
 import { ChatApiService, RecipeApiService, RecipeListResponse, ShoppingApiService, ShoppingListDetail } from '../api';
+import { recipeDetail, recipeListItem } from '../testing/recipe-fixtures';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import { Router } from '@angular/router';
 
@@ -46,32 +47,22 @@ class MockIntersectionObserver implements IntersectionObserver {
 
 const mockResponse: RecipeListResponse = {
   items: [
-    {
+    recipeListItem({
       identifier: 'abc-123',
       title: 'Pasta Carbonara',
       description: 'A classic Italian dish',
-      servings: 4,
       prepTimeMinutes: 10,
       cookTimeMinutes: 20,
       difficulty: 'medium',
       imageUrl: 'https://example.com/image.jpg',
-      createdAt: '2026-03-10T00:00:00Z',
-      tags: [],
-      isFavorite: false,
-    },
-    {
+    }),
+    recipeListItem({
       identifier: 'def-456',
       title: 'Caesar Salad',
-      description: null,
       servings: 2,
       prepTimeMinutes: 15,
-      cookTimeMinutes: null,
       difficulty: 'easy',
-      imageUrl: null,
-      createdAt: '2026-03-09T00:00:00Z',
-      tags: [],
-      isFavorite: false,
-    },
+    }),
   ],
   totalCount: 5,
   page: 1,
@@ -324,19 +315,14 @@ describe('RecipeListComponent', () => {
 
     const moreResponse: RecipeListResponse = {
       items: [
-        {
+        recipeListItem({
           identifier: 'ghi-789',
           title: 'Tomato Soup',
-          description: null,
           servings: 6,
           prepTimeMinutes: 5,
           cookTimeMinutes: 30,
           difficulty: 'easy',
-          imageUrl: null,
-          createdAt: '2026-03-08T00:00:00Z',
-          tags: [],
-          isFavorite: false,
-        },
+        }),
       ],
       totalCount: 5,
       page: 2,
@@ -818,12 +804,12 @@ describe('RecipeListComponent', () => {
     tick();
 
     recipeApiMock.getRecipeById.mockReturnValue(
-      of({
-        identifier: 'abc-123',
-        title: 'Pasta',
-        servings: 4,
-        ingredients: [],
-      }),
+      of(
+        recipeDetail({
+          identifier: 'abc-123',
+          title: 'Pasta',
+        }),
+      ),
     );
 
     component.multiSelect.toggleMode();
@@ -856,12 +842,12 @@ describe('RecipeListComponent', () => {
     tick();
 
     recipeApiMock.getRecipeById.mockReturnValue(
-      of({
-        identifier: 'abc-123',
-        title: 'Pasta',
-        servings: 4,
-        ingredients: [],
-      }),
+      of(
+        recipeDetail({
+          identifier: 'abc-123',
+          title: 'Pasta',
+        }),
+      ),
     );
     shoppingApiMock.createShoppingListFromRecipes.mockReturnValue(throwError(() => ({ status: 500 })));
 
@@ -959,25 +945,16 @@ describe('RecipeListComponent', () => {
       }),
     );
     recipeApiMock.getRecipeById.mockReturnValue(
-      of({
-        identifier: 'abc-123',
-        title: 'Pasta Carbonara',
-        description: 'A classic',
-        servings: 4,
-        prepTimeMinutes: 10,
-        cookTimeMinutes: 20,
-        difficulty: 'medium',
-        imageUrl: null,
-        createdAt: '2026-03-10T00:00:00Z',
-        tags: [],
-        isFavorite: false,
-        rating: null,
-        notes: null,
-        ingredients: [],
-        steps: [],
-        sourceUrl: null,
-        language: 'en',
-      }),
+      of(
+        recipeDetail({
+          identifier: 'abc-123',
+          title: 'Pasta Carbonara',
+          description: 'A classic',
+          prepTimeMinutes: 10,
+          cookTimeMinutes: 20,
+          difficulty: 'medium',
+        }),
+      ),
     );
 
     component.onSearchInput({
