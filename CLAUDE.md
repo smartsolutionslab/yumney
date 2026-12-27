@@ -41,7 +41,7 @@ Shopping is event-sourced, the rest are state-based — see
 [ADR 0001](docs/adr/0001-persistence-paradigm-per-aggregate.md).
 
 - **Backend:** ASP.NET Core 11, Minimal APIs, Clean Architecture, .NET Aspire
-- **Frontend:** Angular 19+ Micro-Frontends (Native Federation), Nx monorepo
+- **Frontend:** Angular 22 Micro-Frontends (Native Federation), Nx monorepo
 - **Database:** PostgreSQL 16 (EF Core, code-first)
 - **LLM:** Microsoft.Extensions.AI `IChatClient` via Aspire client integrations (OpenAI, Ollama); JSON-schema
   structured output; in-app chat tools as `AIFunction`s (see [ADR 0003](docs/adr/0003-llm-access-via-microsoft-extensions-ai.md))
@@ -176,7 +176,7 @@ without `Version`. Frontend: Yarn only (see `client/CLAUDE.md`).
 ## Testing
 
 - Backend: xUnit + FluentAssertions + NSubstitute, Testcontainers, Bogus — details in `tests/CLAUDE.md`.
-- Frontend: Jest (Nx) + Angular Testing Library, MSW, Playwright — details in `client/CLAUDE.md`.
+- Frontend: Vitest (Nx) + Angular `TestBed`, Playwright — details in `client/CLAUDE.md`.
 
 | Coverage gate | Minimum | CI |
 |------|---------|-----|

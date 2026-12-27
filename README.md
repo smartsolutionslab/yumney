@@ -9,7 +9,7 @@ Yumney is a Progressive Web App that extracts recipes from any URL using LLM, ge
 | Area | Technology |
 |------|-----------|
 | Backend | ASP.NET Core 11, Minimal APIs, Clean Architecture |
-| Frontend | Angular 19+, Micro-Frontends (Native Federation), Nx Monorepo |
+| Frontend | Angular 22, Micro-Frontends (Native Federation), Nx Monorepo |
 | Database | PostgreSQL 16 (EF Core, Code-First) |
 | LLM | Microsoft.Extensions.AI `IChatClient` (OpenAI or any OpenAI-compatible API, Ollama) |
 | Auth | Keycloak (OIDC, JWT Bearer) via .NET Aspire |
@@ -198,7 +198,7 @@ Example: `feat(recipes): add URL validation (US-010)`
 ### Testing
 
 - **Backend:** xUnit + FluentAssertions + NSubstitute, AAA pattern
-- **Frontend:** Vitest + Angular Testing Library, Playwright for E2E
+- **Frontend:** Vitest + Angular `TestBed`, Playwright for E2E
 - Domain/Application layers require 80-90% coverage (CI enforced)
 
 ## Contributing

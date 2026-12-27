@@ -1,7 +1,7 @@
 # Testing `@yumney/ui`
 
 Two layers of tests guard the UI library: plain Angular unit specs
-(Vitest + Angular Testing Library) and Storybook interaction tests
+(Vitest + Angular `TestBed`) and Storybook interaction tests
 driven by the `play` function. Pick the layer that matches what the
 component needs to prove.
 
