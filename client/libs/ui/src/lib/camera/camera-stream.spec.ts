@@ -87,6 +87,28 @@ describe('createCameraStream', () => {
     expect(cameraMock.openCamera).toHaveBeenLastCalledWith('environment');
   });
 
+  it('should not be streaming while the other camera opens', () => {
+    host.stream.start();
+    const otherCamera = new Subject<MediaStream>();
+    cameraMock.openCamera.mockReturnValue(otherCamera);
+
+    host.stream.toggleFacing();
+    expect(host.stream.isStreaming()).toBe(false);
+
+    otherCamera.next(liveStream);
+    expect(host.stream.isStreaming()).toBe(true);
+  });
+
+  it('should not be streaming when switching the camera fails', () => {
+    host.stream.start();
+    cameraMock.openCamera.mockReturnValue(throwError(() => new Error('denied')));
+
+    host.stream.toggleFacing();
+
+    expect(host.stream.isStreaming()).toBe(false);
+    expect(host.stream.error()).toBe('denied');
+  });
+
   it('should switch the camera off and ignore a late answer when destroyed', () => {
     const late = new Subject<MediaStream>();
     cameraMock.openCamera.mockReturnValue(late);
