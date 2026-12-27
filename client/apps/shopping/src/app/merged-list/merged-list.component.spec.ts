@@ -166,8 +166,7 @@ describe('MergedListComponent', () => {
 
     it('empty history shows the history-specific empty message', () => {
       apiMock.getMergedList.mockReturnValue(of({ items: [] }));
-      fixture.componentInstance['showPastPurchases'].set(true);
-      fixture.componentInstance['loadList']();
+      fixture.componentInstance['onTogglePastPurchases']();
       fixture.detectChanges();
 
       const empty = fixture.nativeElement.querySelector('.empty-state');
@@ -176,7 +175,7 @@ describe('MergedListComponent', () => {
 
     it('empty active list shows the default empty message', () => {
       apiMock.getMergedList.mockReturnValue(of({ items: [] }));
-      fixture.componentInstance['loadList']();
+      fixture.componentInstance['onRetry']();
       fixture.detectChanges();
 
       const empty = fixture.nativeElement.querySelector('.empty-state');
@@ -281,7 +280,7 @@ describe('MergedListComponent', () => {
 
   it('should show error with retry on failure', () => {
     apiMock.getMergedList.mockReturnValue(throwError(() => new Error('fail')));
-    fixture.componentInstance['loadList']();
+    fixture.componentInstance['onRetry']();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.error')).toBeTruthy();
@@ -290,7 +289,7 @@ describe('MergedListComponent', () => {
 
   it('should show empty state when no items', () => {
     apiMock.getMergedList.mockReturnValue(of({ items: [] }));
-    fixture.componentInstance['loadList']();
+    fixture.componentInstance['onRetry']();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.empty-state')).toBeTruthy();
@@ -421,7 +420,7 @@ describe('MergedListComponent', () => {
 
     beforeEach(async () => {
       apiMock.getMergedList.mockReturnValue(of(listWithSources));
-      fixture.componentInstance['loadList']();
+      fixture.componentInstance['onRetry']();
       fixture.detectChanges();
     });
 

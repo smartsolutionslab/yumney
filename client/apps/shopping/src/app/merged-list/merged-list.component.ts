@@ -1,13 +1,11 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, inject, signal, computed } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoModule } from '@jsverse/transloco';
 import { RouterLink } from '@angular/router';
-import { Subscription, retry, tap, throwError, timer } from 'rxjs';
-import { ShoppingApiService, type AddedItem, type MergedShoppingItem, type MergedShoppingList } from '../api';
+import type { MergedShoppingItem } from '../api';
 import { ShoppingModeBarComponent } from '../shopping-mode-bar';
-import { createAsyncState, ERROR_MAPS, groupByCategory, type CategoryGroup, ROUTES, ToastService } from '@yumney/shared/models';
+import { groupByCategory, type CategoryGroup, ROUTES } from '@yumney/shared/models';
 import {
   AsyncStateComponent,
   CATEGORY_KEYS,
@@ -17,23 +15,9 @@ import {
   normalizeCategory,
   IconComponent,
 } from '@yumney/ui';
-import {
-  applyOptimisticAdd,
-  expandKey,
-  formatSourceQuantity,
-  hasCaughtUp,
-  setBought,
-  sourceLiteral,
-  sourceTranslationKey,
-  totalOf,
-  withoutItem,
-} from './merged-list-helpers';
-
-// The merged list is an asynchronous projection. After an add we ask again after
-// 200, 400, ... ms, about 5.6 s in total, until it contains the new amount.
-const PROJECTION_RETRIES = 7;
-const PROJECTION_RETRY_MS = 200;
-const PROJECTION_BEHIND = new Error('The projection does not contain the added item yet');
+import { expandKey, formatSourceQuantity, sourceLiteral, sourceTranslationKey } from './merged-list-helpers';
+import { MergedListExportService } from './merged-list-export.service';
+import { MergedListService } from './merged-list.service';
 
 @Component({
   selector: 'yn-merged-list',
@@ -50,23 +34,19 @@ const PROJECTION_BEHIND = new Error('The projection does not contain the added i
   ],
   templateUrl: './merged-list.component.html',
   styleUrl: './merged-list.component.scss',
+  providers: [MergedListService, MergedListExportService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MergedListComponent {
-  private api = inject(ShoppingApiService);
-  private destroyRef = inject(DestroyRef);
-  private toasts = inject(ToastService);
-  private mutationState = createAsyncState();
+  private mergedList = inject(MergedListService);
+  private listExport = inject(MergedListExportService);
 
-  protected list = signal<MergedShoppingList | null>(null);
-  protected loading = signal(false);
-  protected error = signal<string | null>(null);
+  protected list = this.mergedList.list.asReadonly();
+  protected loading = this.mergedList.loading.asReadonly();
+  protected error = this.mergedList.error.asReadonly();
+  protected showPastPurchases = this.mergedList.showPastPurchases.asReadonly();
   protected newItemName = signal('');
-  protected showPastPurchases = signal(false);
   protected expandedItems = signal<ReadonlySet<string>>(new Set());
-
-  private loadRequest?: Subscription;
-  private catchUpRequest?: Subscription;
 
   protected readonly ROUTES = ROUTES;
 
@@ -84,7 +64,7 @@ export class MergedListComponent {
   protected boughtItems = computed(() => this.list()?.items.filter((item) => item.isBought).length ?? 0);
 
   constructor() {
-    this.loadList();
+    this.mergedList.load();
   }
 
   protected onAddItem(): void {
@@ -92,81 +72,19 @@ export class MergedListComponent {
     if (!name) return;
 
     this.newItemName.set('');
-    this.mutationState.execute(
-      this.api.addItem({ name }),
-      ERROR_MAPS.shopping.merged.add,
-      (added) => {
-        // Read-after-write across an async projection: add lands in the
-        // ShoppingLedger event store + Wolverine outbox, then the projection
-        // updates ShoppingLedgerReadItem on its own listener thread. A naive
-        // GET right after POST returns the pre-add state, so the new item
-        // briefly disappears from the UI. Patch the local signal optimistically
-        // first, then re-fetch with backoff until the projection catches up
-        // and we can replace the optimistic state with server truth.
-        this.list.set(applyOptimisticAdd(this.list(), added));
-        this.refreshUntilContains(added);
-      },
-      (errorKey) => this.error.set(errorKey),
-    );
+    this.mergedList.add(name);
   }
 
   protected onToggleBought(item: MergedShoppingItem): void {
-    const isBought = !item.isBought;
-    this.catchUpRequest?.unsubscribe();
-    // Optimistic: the merged list is an async projection, so re-reading right away would show the old state.
-    this.list.set(setBought(this.list(), item, isBought));
-    this.mutationState.execute(
-      this.api.checkOffMergedItem({ name: item.itemName, unit: item.unit, isChecked: isBought }),
-      ERROR_MAPS.shopping.merged.check,
-      () => undefined,
-      (errorKey) => {
-        this.list.set(setBought(this.list(), item, !isBought));
-        this.error.set(errorKey);
-      },
-    );
+    this.mergedList.toggleBought(item);
   }
 
   protected onRemoveItem(item: MergedShoppingItem): void {
-    this.catchUpRequest?.unsubscribe();
-    // Optimistic for the same reason as above.
-    this.list.set(withoutItem(this.list(), item));
-    this.mutationState.execute(
-      // Without amount and unit the API takes off a default amount, e.g. 1 pc of "500 g flour".
-      this.api.removeItem({ name: item.itemName, quantity: item.totalQuantity, unit: item.unit ?? undefined }),
-      ERROR_MAPS.shopping.merged.remove,
-      () => undefined,
-      (errorKey) => {
-        this.list.update((list) => list && { ...list, items: [...list.items, item] });
-        this.error.set(errorKey);
-      },
-    );
+    this.mergedList.remove(item);
   }
 
   protected onExport(): void {
-    this.mutationState.execute(
-      this.api.exportList(),
-      ERROR_MAPS.shopping.merged.export,
-      (text) => {
-        if (text.trim().length === 0) {
-          this.toasts.info('shopping.export.nothing');
-          return;
-        }
-
-        if (navigator.share) {
-          navigator
-            .share({ text })
-            .then(() => this.toasts.success('shopping.export.shared'))
-            .catch((shareError: unknown) => {
-              // AbortError = user dismissed share sheet; do not fall back.
-              if (shareError instanceof DOMException && shareError.name === 'AbortError') return;
-              this.copyToClipboard(text);
-            });
-        } else {
-          this.copyToClipboard(text);
-        }
-      },
-      (errorKey) => this.error.set(errorKey),
-    );
+    this.listExport.export((errorKey) => this.mergedList.error.set(errorKey));
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -176,12 +94,11 @@ export class MergedListComponent {
   }
 
   protected onRetry(): void {
-    this.loadList();
+    this.mergedList.load();
   }
 
   protected onTogglePastPurchases(): void {
-    this.showPastPurchases.update((current) => !current);
-    this.loadList();
+    this.mergedList.togglePastPurchases();
   }
 
   protected onToggleExpanded(item: MergedShoppingItem): void {
@@ -205,60 +122,4 @@ export class MergedListComponent {
   protected readonly sourceTranslationKey = sourceTranslationKey;
   protected readonly sourceLiteral = sourceLiteral;
   protected readonly formatSourceQuantity = formatSourceQuantity;
-
-  private loadList(): void {
-    this.cancelListRequests();
-    this.loading.set(true);
-    this.error.set(null);
-    this.loadRequest = this.api
-      .getMergedList(this.showPastPurchases())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (list) => {
-          this.list.set(list);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('shopping.errors.loadFailed');
-          this.loading.set(false);
-        },
-      });
-  }
-
-  private cancelListRequests(): void {
-    this.loadRequest?.unsubscribe();
-    this.catchUpRequest?.unsubscribe();
-    this.loading.set(false);
-  }
-
-  private copyToClipboard(text: string): void {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => this.toasts.success('shopping.export.copied'))
-      .catch(() => this.error.set('shopping.errors.exportFailed'));
-  }
-
-  private refreshUntilContains(added: AddedItem): void {
-    const expectedTotal = totalOf(this.list(), added);
-    this.cancelListRequests();
-    this.catchUpRequest = this.api
-      .getMergedList(this.showPastPurchases())
-      .pipe(
-        tap((list) => {
-          if (!hasCaughtUp(list, added, expectedTotal)) throw PROJECTION_BEHIND;
-        }),
-        retry({
-          count: PROJECTION_RETRIES,
-          delay: (error, attempt) => (error === PROJECTION_BEHIND ? timer(PROJECTION_RETRY_MS * attempt) : throwError(() => error)),
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (list) => this.list.set(list),
-        error: (error) => {
-          // Still behind: keep the optimistic state, the next load brings the truth.
-          if (error !== PROJECTION_BEHIND) this.error.set('shopping.errors.loadFailed');
-        },
-      });
-  }
 }
