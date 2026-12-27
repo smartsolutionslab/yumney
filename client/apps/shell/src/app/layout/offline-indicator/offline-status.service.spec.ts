@@ -75,4 +75,18 @@ describe('OfflineStatusService', () => {
 
     expect(service.justCameOnline()).toBe(false);
   });
+
+  it('should show justCameOnline for its full time when the connection drops and returns', () => {
+    const service = createService();
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(UI.ONLINE_TOAST_DURATION_MS - 1);
+
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(UI.ONLINE_TOAST_DURATION_MS - 1);
+    expect(service.justCameOnline()).toBe(true);
+
+    vi.advanceTimersByTime(1);
+    expect(service.justCameOnline()).toBe(false);
+  });
 });

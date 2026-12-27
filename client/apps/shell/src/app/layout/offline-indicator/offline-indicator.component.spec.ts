@@ -13,69 +13,6 @@ const en = {
   },
 };
 
-describe('OfflineStatusService', () => {
-  let service: OfflineStatusService;
-  let listeners: Record<string, EventListener>;
-
-  beforeEach(() => {
-    listeners = {};
-    vi.spyOn(window, 'addEventListener').mockImplementation((event, handler) => {
-      listeners[event as string] = handler as EventListener;
-    });
-    Object.defineProperty(navigator, 'onLine', {
-      value: true,
-      writable: true,
-      configurable: true,
-    });
-    service = new OfflineStatusService();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('should initialize as online when navigator.onLine is true', () => {
-    expect(service.isOffline()).toBe(false);
-  });
-
-  it('should initialize as offline when navigator.onLine is false', () => {
-    Object.defineProperty(navigator, 'onLine', {
-      value: false,
-      configurable: true,
-    });
-    const offlineService = new OfflineStatusService();
-    expect(offlineService.isOffline()).toBe(true);
-  });
-
-  it('should set isOffline to true on offline event', () => {
-    listeners['offline'](new Event('offline'));
-    expect(service.isOffline()).toBe(true);
-  });
-
-  it('should set isOffline to false on online event', () => {
-    listeners['offline'](new Event('offline'));
-    listeners['online'](new Event('online'));
-    expect(service.isOffline()).toBe(false);
-  });
-
-  it('should set justCameOnline to true on online event', () => {
-    listeners['offline'](new Event('offline'));
-    listeners['online'](new Event('online'));
-    expect(service.justCameOnline()).toBe(true);
-  });
-
-  it('should reset justCameOnline after timeout', () => {
-    vi.useFakeTimers();
-    listeners['offline'](new Event('offline'));
-    listeners['online'](new Event('online'));
-    expect(service.justCameOnline()).toBe(true);
-
-    vi.advanceTimersByTime(3000);
-    expect(service.justCameOnline()).toBe(false);
-    vi.useRealTimers();
-  });
-});
-
 describe('OfflineIndicatorComponent', () => {
   let fixture: ComponentFixture<OfflineIndicatorComponent>;
   let offlineStatusMock: {
