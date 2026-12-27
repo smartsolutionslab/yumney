@@ -26,6 +26,8 @@ export class RecipeEditComponent implements OnInit {
   private router = inject(Router);
   private loadState = createAsyncState();
   private saveState = createAsyncState();
+  // The form does not show the tags, but saving must not lose them.
+  private tags: string[] = [];
 
   recipeData = signal<ImportRecipeResponse | null>(null);
   isLoading = this.loadState.isLoading;
@@ -44,13 +46,14 @@ export class RecipeEditComponent implements OnInit {
       return;
     }
 
-    this.loadState.execute(this.recipeApi.getRecipeById(this.identifier()), ERROR_MAPS.recipes.edit, (recipe) =>
-      this.recipeData.set(mapDetailToImportResponse(recipe)),
-    );
+    this.loadState.execute(this.recipeApi.getRecipeById(this.identifier()), ERROR_MAPS.recipes.edit, (recipe) => {
+      this.tags = recipe.tags;
+      this.recipeData.set(mapDetailToImportResponse(recipe));
+    });
   }
 
   onSave(recipe: ImportRecipeResponse): void {
-    const request = mapToUpdateRecipeRequest(recipe);
+    const request = mapToUpdateRecipeRequest(recipe, this.tags);
 
     this.saveState.execute(this.recipeApi.updateRecipe(this.identifier(), request), ERROR_MAPS.recipes.edit, () =>
       this.router.navigate([ROUTES.recipes.list, this.identifier()]),

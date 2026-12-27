@@ -18,6 +18,7 @@ const mockRecipeDetail: RecipeDetail = {
   imageUrl: 'https://example.com/image.jpg',
   sourceUrl: 'https://example.com/recipe',
   createdAt: '2026-03-10T00:00:00Z',
+  tags: ['italian', 'quick'],
   ingredients: [
     { name: 'Spaghetti', amount: 400, unit: 'g' },
     { name: 'Eggs', amount: 4, unit: null },
@@ -283,7 +284,19 @@ describe('RecipeEditComponent', () => {
       cookTimeMinutes: 10,
       difficulty: 'easy',
       imageUrl: null,
+      tags: ['italian', 'quick'],
     });
+  }));
+
+  it('should keep the tags of the recipe on save', fakeAsync(() => {
+    setupTestBed(vi.fn().mockReturnValue(of(mockRecipeDetail)), vi.fn().mockReturnValue(of(mockRecipeDetail)));
+    fixture.detectChanges();
+    tick();
+
+    component.onSave(component.recipeData()!);
+    tick();
+
+    expect(recipeApiMock.updateRecipe).toHaveBeenCalledWith('abc-123', expect.objectContaining({ tags: ['italian', 'quick'] }));
   }));
 
   it('should navigate to detail on successful update', fakeAsync(() => {

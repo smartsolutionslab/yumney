@@ -18,8 +18,9 @@ export function mapToSaveRecipeRequest(recipe: ImportRecipeResponse, sourceUrl?:
   return { ...extractRecipeFields(recipe), ...(sourceUrl != null && { sourceUrl }) };
 }
 
-export function mapToUpdateRecipeRequest(recipe: ImportRecipeResponse): UpdateRecipeRequest {
-  return extractRecipeFields(recipe);
+/** An update replaces the whole recipe, so leaving out the tags would delete them. */
+export function mapToUpdateRecipeRequest(recipe: ImportRecipeResponse, tags: string[]): UpdateRecipeRequest {
+  return { ...extractRecipeFields(recipe), tags };
 }
 
 export function mapDetailToImportResponse(detail: RecipeDetail): ImportRecipeResponse {

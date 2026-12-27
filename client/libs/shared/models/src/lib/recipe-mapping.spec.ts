@@ -59,11 +59,15 @@ describe('mapToSaveRecipeRequest', () => {
 
 describe('mapToUpdateRecipeRequest', () => {
   it('produces the same shape as save, without sourceUrl', () => {
-    const result = mapToUpdateRecipeRequest(imported);
+    const result = mapToUpdateRecipeRequest(imported, []);
 
     expect('sourceUrl' in result).toBe(false);
     expect(result.title).toBe('Pasta Carbonara');
     expect(result.ingredients).toHaveLength(2);
+  });
+
+  it('includes the tags', () => {
+    expect(mapToUpdateRecipeRequest(imported, ['italian']).tags).toEqual(['italian']);
   });
 });
 
