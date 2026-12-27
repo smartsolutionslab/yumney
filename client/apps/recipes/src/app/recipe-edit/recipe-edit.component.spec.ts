@@ -4,20 +4,19 @@ import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { RecipeEditComponent } from './recipe-edit.component';
 import { RecipeApiService, RecipeDetail } from '../api';
+import { recipeDetail } from '../testing/recipe-fixtures';
 import { HttpErrorResponse } from '@angular/common/http';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 
-const mockRecipeDetail: RecipeDetail = {
+const mockRecipeDetail = recipeDetail({
   identifier: 'abc-123',
   title: 'Pasta Carbonara',
   description: 'A classic Italian dish',
-  servings: 4,
   prepTimeMinutes: 10,
   cookTimeMinutes: 20,
   difficulty: 'medium',
   imageUrl: 'https://example.com/image.jpg',
   sourceUrl: 'https://example.com/recipe',
-  createdAt: '2026-03-10T00:00:00Z',
   tags: ['italian', 'quick'],
   ingredients: [
     { name: 'Spaghetti', amount: 400, unit: 'g' },
@@ -27,7 +26,7 @@ const mockRecipeDetail: RecipeDetail = {
     { number: 1, description: 'Cook pasta' },
     { number: 2, description: 'Mix eggs' },
   ],
-};
+});
 
 const en = {
   shared: {

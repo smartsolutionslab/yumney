@@ -1,40 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { RecipeApiService, type RecipeListItem } from '../api';
+import { recipeListItem } from '../testing/recipe-fixtures';
 import { RecipeChatSearchService } from '../integrations/chat/recipe-chat-search.service';
 import { RecipeListLoaderService } from './recipe-list-loader.service';
 
 const mockItems: RecipeListItem[] = [
-  {
+  recipeListItem({
     identifier: 'r1',
     title: 'Carbonara',
-    description: null,
-    servings: 4,
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     difficulty: 'medium',
-    imageUrl: null,
-    createdAt: '2026-04-10T00:00:00Z',
     tags: ['pasta', 'italian'],
-    isFavorite: false,
-    rating: null,
-    hasNotes: false,
-  },
-  {
+  }),
+  recipeListItem({
     identifier: 'r2',
     title: 'Salad',
-    description: null,
     servings: 2,
     prepTimeMinutes: 5,
-    cookTimeMinutes: null,
     difficulty: 'easy',
-    imageUrl: null,
-    createdAt: '2026-04-11T00:00:00Z',
     tags: ['vegetarian'],
-    isFavorite: false,
-    rating: null,
-    hasNotes: false,
-  },
+  }),
 ];
 
 describe('RecipeListLoaderService', () => {

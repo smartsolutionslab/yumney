@@ -2,28 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { RecipeApiService, RecipeDetail } from '../api';
+import { recipeDetail } from '../testing/recipe-fixtures';
 import { RecipeNotesAutosaveService } from './recipe-notes-autosave.service';
-
-function buildRecipe(overrides: Partial<RecipeDetail> = {}): RecipeDetail {
-  return {
-    identifier: 'r1',
-    title: 'Test',
-    description: null,
-    ingredients: [],
-    steps: [],
-    servings: 4,
-    prepTimeMinutes: null,
-    cookTimeMinutes: null,
-    difficulty: null,
-    imageUrl: null,
-    rating: null,
-    isFavorite: false,
-    notes: null,
-    sourceUrl: null,
-    tags: [],
-    ...overrides,
-  } as RecipeDetail;
-}
 
 describe('RecipeNotesAutosaveService', () => {
   function createService(api: Partial<RecipeApiService>): RecipeNotesAutosaveService {
@@ -35,7 +15,7 @@ describe('RecipeNotesAutosaveService', () => {
 
   it('seeds the draft from the attached recipe notes', () => {
     const service = createService({ updateRecipeNotes: vi.fn() });
-    const recipeRef = signal<RecipeDetail | null>(buildRecipe({ notes: 'existing' }));
+    const recipeRef = signal<RecipeDetail | null>(recipeDetail({ notes: 'existing' }));
 
     service.attach(recipeRef);
 
@@ -44,7 +24,7 @@ describe('RecipeNotesAutosaveService', () => {
 
   it('treats absent notes as an empty draft', () => {
     const service = createService({ updateRecipeNotes: vi.fn() });
-    const recipeRef = signal<RecipeDetail | null>(buildRecipe({ notes: null }));
+    const recipeRef = signal<RecipeDetail | null>(recipeDetail({ notes: null }));
 
     service.attach(recipeRef);
 
@@ -53,7 +33,7 @@ describe('RecipeNotesAutosaveService', () => {
 
   it('update() sets the draft and clears saved', () => {
     const service = createService({ updateRecipeNotes: vi.fn() });
-    const recipeRef = signal<RecipeDetail | null>(buildRecipe({ notes: 'old' }));
+    const recipeRef = signal<RecipeDetail | null>(recipeDetail({ notes: 'old' }));
     service.attach(recipeRef);
     service.saved.set(true);
 
@@ -66,7 +46,7 @@ describe('RecipeNotesAutosaveService', () => {
   it('persists once after the debounce interval elapses', fakeAsync(() => {
     const updateRecipeNotes = vi.fn().mockReturnValue(of(undefined));
     const service = createService({ updateRecipeNotes });
-    const recipeRef = signal<RecipeDetail | null>(buildRecipe({ notes: null }));
+    const recipeRef = signal<RecipeDetail | null>(recipeDetail({ notes: null }));
     service.attach(recipeRef);
     TestBed.tick();
 
@@ -88,7 +68,7 @@ describe('RecipeNotesAutosaveService', () => {
   it('should save an edit still waiting when the user leaves the page', fakeAsync(() => {
     const updateRecipeNotes = vi.fn().mockReturnValue(of(undefined));
     const service = createService({ updateRecipeNotes });
-    service.attach(signal<RecipeDetail | null>(buildRecipe()));
+    service.attach(signal<RecipeDetail | null>(recipeDetail()));
     TestBed.tick();
 
     service.update('less salt');
@@ -101,7 +81,7 @@ describe('RecipeNotesAutosaveService', () => {
   it('should keep changes made to the recipe while the notes are being saved', fakeAsync(() => {
     const response = new Subject<void>();
     const service = createService({ updateRecipeNotes: vi.fn().mockReturnValue(response) });
-    const recipeRef = signal<RecipeDetail | null>(buildRecipe());
+    const recipeRef = signal<RecipeDetail | null>(recipeDetail());
     service.attach(recipeRef);
     TestBed.tick();
     service.update('less salt');
@@ -119,7 +99,7 @@ describe('RecipeNotesAutosaveService', () => {
     const first = new Subject<void>();
     const updateRecipeNotes = vi.fn().mockReturnValueOnce(first).mockReturnValue(of(undefined));
     const service = createService({ updateRecipeNotes });
-    service.attach(signal<RecipeDetail | null>(buildRecipe({ notes: 'old' })));
+    service.attach(signal<RecipeDetail | null>(recipeDetail({ notes: 'old' })));
     TestBed.tick();
     service.update('new');
     TestBed.tick();

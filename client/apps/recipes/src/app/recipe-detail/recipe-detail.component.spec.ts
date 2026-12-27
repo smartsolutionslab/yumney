@@ -4,21 +4,20 @@ import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { of, Subject, throwError, EMPTY } from 'rxjs';
 import { RecipeDetailComponent } from './recipe-detail.component';
 import { ActivityApiService, RecipeApiService, RecipeDetail, ShoppingApiService, ShoppingListDetail } from '../api';
+import { recipeDetail } from '../testing/recipe-fixtures';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { setupTranslocoTesting, UserPreferencesService } from '@yumney/shared/models';
 
-const mockRecipe: RecipeDetail = {
+const mockRecipe = recipeDetail({
   identifier: 'abc-123',
   title: 'Pasta Carbonara',
   description: 'A classic Italian dish with eggs and bacon',
-  servings: 4,
   prepTimeMinutes: 10,
   cookTimeMinutes: 20,
   difficulty: 'medium',
   imageUrl: 'https://example.com/image.jpg',
   sourceUrl: 'https://example.com/recipe',
-  createdAt: '2026-03-10T00:00:00Z',
   ingredients: [
     { name: 'Spaghetti', amount: 400, unit: 'g' },
     { name: 'Eggs', amount: 4, unit: null },
@@ -29,7 +28,7 @@ const mockRecipe: RecipeDetail = {
     { number: 2, description: 'Mix eggs and cheese' },
     { number: 3, description: 'Combine everything' },
   ],
-};
+});
 
 const en = {
   recipes: {

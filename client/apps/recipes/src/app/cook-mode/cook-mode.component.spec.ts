@@ -3,23 +3,18 @@ import { provideRouter, ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { CookModeComponent } from './cook-mode.component';
-import { ChatApiService, RecipeApiService, type RecipeDetail } from '../api';
+import { ChatApiService, RecipeApiService } from '../api';
+import { recipeDetail } from '../testing/recipe-fixtures';
 import { UserPreferencesService, VoiceService, WakeLockService, CookingTimerService, setupTranslocoTesting } from '@yumney/shared/models';
 import { provideYumneyIcons } from '@yumney/ui';
 
-const mockRecipe: RecipeDetail = {
+const mockRecipe = recipeDetail({
   identifier: 'test-id',
   title: 'Test Recipe',
   description: 'A test recipe',
-  servings: 4,
   prepTimeMinutes: 10,
   cookTimeMinutes: 20,
   difficulty: 'easy',
-  imageUrl: null,
-  sourceUrl: null,
-  createdAt: '2026-04-01T00:00:00Z',
-  tags: [],
-  isFavorite: false,
   ingredients: [
     { name: 'Flour', amount: 200, unit: 'g' },
     { name: 'Sugar', amount: 100, unit: 'g' },
@@ -29,7 +24,7 @@ const mockRecipe: RecipeDetail = {
     { number: 2, description: 'Second step' },
     { number: 3, description: 'Third step' },
   ],
-};
+});
 
 const en = {
   recipes: {

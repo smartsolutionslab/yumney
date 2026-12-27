@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { RecipeCardComponent } from './recipe-card.component';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import type { RecipeListItem } from '../../api';
+import { recipeListItem } from '../../testing/recipe-fixtures';
 
 const en = {
   recipes: {
@@ -25,19 +26,16 @@ const en = {
   },
 };
 
-const mockRecipe: RecipeListItem = {
+const mockRecipe = recipeListItem({
   identifier: 'abc-123',
   title: 'Spaghetti Bolognese',
   description: 'A hearty Italian classic',
-  servings: 4,
   prepTimeMinutes: 15,
   cookTimeMinutes: 30,
   difficulty: 'medium',
   imageUrl: 'https://example.com/spaghetti.jpg',
-  createdAt: '2026-01-01T00:00:00Z',
   tags: ['italian', 'pasta'],
-  isFavorite: false,
-};
+});
 
 @Component({
   template: `
