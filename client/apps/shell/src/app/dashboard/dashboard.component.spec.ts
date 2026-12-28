@@ -79,6 +79,11 @@ const en = {
   },
 };
 
+function isImportSectionExpanded(fixture: ComponentFixture<DashboardComponent>): boolean {
+  fixture.detectChanges();
+  return fixture.nativeElement.querySelector('[data-testid="import-toggle"]').dataset.expanded === 'true';
+}
+
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let importPanel: ImportPanelComponent;
@@ -551,9 +556,13 @@ describe('DashboardComponent', () => {
   });
 
   it('should expand the import section for any other quick action', () => {
+    // The empty dashboard opens the section by itself, so close it first.
+    fixture.nativeElement.querySelector('[data-testid="import-toggle"]').click();
+    expect(isImportSectionExpanded(fixture)).toBe(false);
+
     component.onQuickAction('try_something_new');
 
-    expect(importPanel.importSectionExpanded()).toBe(true);
+    expect(isImportSectionExpanded(fixture)).toBe(true);
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 });
@@ -579,7 +588,8 @@ describe('DashboardComponent – Share Intent', () => {
 
   function createComponentWithQueryParams(queryParams: Record<string, string>) {
     const dashboardMock = {
-      getSuggestions: vi.fn().mockReturnValue(of({ suggestions: [], quickActions: [] })),
+      // Not empty: an empty dashboard would open the import section without a shared URL.
+      getSuggestions: vi.fn().mockReturnValue(of({ suggestions: [], quickActions: ['cook_now'] })),
       getRecentActivity: vi.fn().mockReturnValue(of([])),
     };
     TestBed.configureTestingModule({
@@ -711,24 +721,24 @@ describe('DashboardComponent – Share Intent', () => {
   }));
 
   it('should expand import section when URL is shared', fakeAsync(() => {
-    const { fixture, importPanel } = createComponentWithQueryParams({
+    const { fixture } = createComponentWithQueryParams({
       url: 'https://example.com/recipe',
     });
 
     runShareFlow(fixture);
 
-    expect(importPanel.importSectionExpanded()).toBe(true);
+    expect(isImportSectionExpanded(fixture)).toBe(true);
   }));
 
   it('should show error when shared text contains no URL', () => {
-    const { fixture, component, importPanel } = createComponentWithQueryParams({
+    const { fixture, component } = createComponentWithQueryParams({
       text: 'Just some text without a link',
     });
 
     fixture.detectChanges();
 
     expect(component.serverError()).toBe('dashboard.share.noUrlFound');
-    expect(importPanel.importSectionExpanded()).toBe(true);
+    expect(isImportSectionExpanded(fixture)).toBe(true);
     expect(recipeApiMock.importRecipeStream).not.toHaveBeenCalled();
   });
 
