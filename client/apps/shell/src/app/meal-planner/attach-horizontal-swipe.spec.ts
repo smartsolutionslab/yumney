@@ -1,18 +1,25 @@
 import { DestroyRef } from '@angular/core';
+import type { Mock } from 'vitest';
 import { attachHorizontalSwipe } from './attach-horizontal-swipe';
 
 function makeDestroyRef(): { ref: DestroyRef; destroy: () => void } {
   const callbacks: Array<() => void> = [];
   return {
-    ref: { destroyed: false, onDestroy: (cb: () => void) => callbacks.push(cb) },
-    destroy: () => callbacks.forEach((cb) => cb()),
+    ref: {
+      destroyed: false,
+      onDestroy: (callback: () => void) => {
+        callbacks.push(callback);
+        return () => callbacks.splice(callbacks.indexOf(callback), 1);
+      },
+    },
+    destroy: () => callbacks.forEach((callback) => callback()),
   };
 }
 
 describe('attachHorizontalSwipe', () => {
   let host: HTMLElement;
-  let onSwipeLeft: ReturnType<typeof vi.fn>;
-  let onSwipeRight: ReturnType<typeof vi.fn>;
+  let onSwipeLeft: Mock<() => void>;
+  let onSwipeRight: Mock<() => void>;
   let destroyRef: ReturnType<typeof makeDestroyRef>;
 
   beforeEach(() => {
