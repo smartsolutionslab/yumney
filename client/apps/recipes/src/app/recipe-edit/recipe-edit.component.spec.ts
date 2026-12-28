@@ -226,8 +226,8 @@ describe('RecipeEditComponent', () => {
     expect(data?.imageUrl).toBe('https://example.com/image.jpg');
     expect(data?.ingredients).toEqual(mockRecipeDetail.ingredients);
     expect(data?.steps).toEqual(mockRecipeDetail.steps);
-    expect((data as Record<string, unknown>)['sourceUrl']).toBeUndefined();
-    expect((data as Record<string, unknown>)['createdAt']).toBeUndefined();
+    expect(data).not.toHaveProperty('sourceUrl');
+    expect(data).not.toHaveProperty('createdAt');
   }));
 
   it('should open discard confirm dialog and navigate on confirm', fakeAsync(() => {
