@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { RecipeListComponent } from './recipe-list.component';
 import { ChatApiService, RecipeApiService, RecipeListResponse, ShoppingApiService, ShoppingListDetail } from '../api';
+import { MultiRecipeShoppingListService } from '../integrations/shopping/multi-recipe-shopping-list.service';
 import { recipeDetail, recipeListItem } from '../testing/recipe-fixtures';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 import { Router } from '@angular/router';
@@ -22,6 +23,7 @@ let intersectionCallback: IntersectionObserverCallback;
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin: string = '';
+  readonly scrollMargin: string = '';
   readonly thresholds: ReadonlyArray<number> = [];
   observedElement: Element | null = null;
 
@@ -123,6 +125,7 @@ const en = {
 
 describe('RecipeListComponent', () => {
   let component: RecipeListComponent;
+  let multiSelect: MultiRecipeShoppingListService;
   let fixture: ComponentFixture<RecipeListComponent>;
   let recipeApiMock: {
     getRecipes: ReturnType<typeof vi.fn>;
@@ -170,6 +173,7 @@ describe('RecipeListComponent', () => {
 
     fixture = TestBed.createComponent(RecipeListComponent);
     component = fixture.componentInstance;
+    multiSelect = fixture.debugElement.injector.get(MultiRecipeShoppingListService);
   }
 
   function triggerIntersection(isIntersecting: boolean): void {
@@ -685,7 +689,7 @@ describe('RecipeListComponent', () => {
     tick();
     fixture.detectChanges();
 
-    component.multiSelect.toggleMode();
+    multiSelect.toggleMode();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="recipe-list-multi-select-fab"]')).toBeNull();
@@ -697,9 +701,9 @@ describe('RecipeListComponent', () => {
     tick();
     fixture.detectChanges();
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.toggleSelection('def-456');
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.toggleSelection('def-456');
     fixture.detectChanges();
 
     const fab = fixture.nativeElement.querySelector('[data-testid="recipe-list-multi-select-fab"]');
@@ -712,12 +716,12 @@ describe('RecipeListComponent', () => {
     fixture.detectChanges();
     tick();
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    expect(component.multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    expect(multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
 
-    component.multiSelect.toggleSelection('abc-123');
-    expect(component.multiSelect.selectedRecipeIds().has('abc-123')).toBe(false);
+    multiSelect.toggleSelection('abc-123');
+    expect(multiSelect.selectedRecipeIds().has('abc-123')).toBe(false);
   }));
 
   it('should clear selection when leaving multi-select mode', fakeAsync(() => {
@@ -725,14 +729,14 @@ describe('RecipeListComponent', () => {
     fixture.detectChanges();
     tick();
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    expect(component.multiSelect.selectedRecipeIds().size).toBe(1);
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    expect(multiSelect.selectedRecipeIds().size).toBe(1);
 
-    component.multiSelect.toggleMode();
+    multiSelect.toggleMode();
 
-    expect(component.multiSelect.multiSelectMode()).toBe(false);
-    expect(component.multiSelect.selectedRecipeIds().size).toBe(0);
+    expect(multiSelect.multiSelectMode()).toBe(false);
+    expect(multiSelect.selectedRecipeIds().size).toBe(0);
   }));
 
   it('should open the preview dialog and load each selected recipe', fakeAsync(() => {
@@ -749,17 +753,17 @@ describe('RecipeListComponent', () => {
       }),
     );
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.toggleSelection('def-456');
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.toggleSelection('def-456');
+    multiSelect.openPreview();
     tick();
 
-    expect(component.multiSelect.showPreviewDialog()).toBe(true);
+    expect(multiSelect.showPreviewDialog()).toBe(true);
     expect(recipeApiMock.getRecipeById).toHaveBeenCalledTimes(2);
-    expect(component.multiSelect.previewSelections()).toHaveLength(2);
-    expect(component.multiSelect.previewSelections()[0].desiredServings).toBe(4);
-    expect(component.multiSelect.previewSelections()[1].desiredServings).toBe(2);
+    expect(multiSelect.previewSelections()).toHaveLength(2);
+    expect(multiSelect.previewSelections()[0].desiredServings).toBe(4);
+    expect(multiSelect.previewSelections()[1].desiredServings).toBe(2);
     expect(shoppingApiMock.createShoppingListFromRecipes).not.toHaveBeenCalled();
   }));
 
@@ -780,12 +784,12 @@ describe('RecipeListComponent', () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.openPreview();
     tick();
-    component.multiSelect.changeServings('abc-123', 6);
-    component.multiSelect.confirmPreview();
+    multiSelect.changeServings('abc-123', 6);
+    multiSelect.confirmPreview();
     tick();
 
     expect(shoppingApiMock.createShoppingListFromRecipes).toHaveBeenCalledTimes(1);
@@ -793,8 +797,8 @@ describe('RecipeListComponent', () => {
     expect(payload.title).toBe('Meal Prep (1 recipes)');
     expect(payload.recipes).toEqual([{ recipeIdentifier: 'abc-123', servings: 6 }]);
     expect(navigateSpy).toHaveBeenCalledWith('/shopping/lists/list-1');
-    expect(component.multiSelect.showPreviewDialog()).toBe(false);
-    expect(component.multiSelect.multiSelectMode()).toBe(false);
+    expect(multiSelect.showPreviewDialog()).toBe(false);
+    expect(multiSelect.multiSelectMode()).toBe(false);
     navigateSpy.mockRestore();
   }));
 
@@ -812,15 +816,15 @@ describe('RecipeListComponent', () => {
       ),
     );
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.openPreview();
     tick();
-    component.multiSelect.cancelPreview();
+    multiSelect.cancelPreview();
 
-    expect(component.multiSelect.showPreviewDialog()).toBe(false);
-    expect(component.multiSelect.multiSelectMode()).toBe(true);
-    expect(component.multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
+    expect(multiSelect.showPreviewDialog()).toBe(false);
+    expect(multiSelect.multiSelectMode()).toBe(true);
+    expect(multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
     expect(shoppingApiMock.createShoppingListFromRecipes).not.toHaveBeenCalled();
   }));
 
@@ -829,8 +833,8 @@ describe('RecipeListComponent', () => {
     fixture.detectChanges();
     tick();
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.openPreview();
     tick();
 
     expect(shoppingApiMock.createShoppingListFromRecipes).not.toHaveBeenCalled();
@@ -851,17 +855,17 @@ describe('RecipeListComponent', () => {
     );
     shoppingApiMock.createShoppingListFromRecipes.mockReturnValue(throwError(() => ({ status: 500 })));
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.openPreview();
     tick();
-    component.multiSelect.confirmPreview();
+    multiSelect.confirmPreview();
     tick();
     fixture.detectChanges();
 
     expect(component.serverError()).toBeTruthy();
-    expect(component.multiSelect.multiSelectMode()).toBe(true);
-    expect(component.multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
+    expect(multiSelect.multiSelectMode()).toBe(true);
+    expect(multiSelect.selectedRecipeIds().has('abc-123')).toBe(true);
   }));
 
   it('should surface a server error if the recipe detail fetch fails', fakeAsync(() => {
@@ -871,13 +875,13 @@ describe('RecipeListComponent', () => {
 
     recipeApiMock.getRecipeById.mockReturnValue(throwError(() => ({ status: 500 })));
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.openPreview();
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.openPreview();
     tick();
     fixture.detectChanges();
 
-    expect(component.multiSelect.showPreviewDialog()).toBe(false);
+    expect(multiSelect.showPreviewDialog()).toBe(false);
     expect(component.serverError()).toBeTruthy();
     expect(shoppingApiMock.createShoppingListFromRecipes).not.toHaveBeenCalled();
   }));
@@ -887,16 +891,16 @@ describe('RecipeListComponent', () => {
     fixture.detectChanges();
     tick();
 
-    component.multiSelect.toggleMode();
-    component.multiSelect.toggleSelection('abc-123');
-    component.multiSelect.toggleSelection('def-456');
-    expect(component.multiSelect.selectedRecipeIds().size).toBe(2);
+    multiSelect.toggleMode();
+    multiSelect.toggleSelection('abc-123');
+    multiSelect.toggleSelection('def-456');
+    expect(multiSelect.selectedRecipeIds().size).toBe(2);
 
     component.onSortSelect('name-asc');
     tick();
 
-    expect(component.multiSelect.selectedRecipeIds().size).toBe(0);
-    expect(component.multiSelect.multiSelectMode()).toBe(true);
+    expect(multiSelect.selectedRecipeIds().size).toBe(0);
+    expect(multiSelect.multiSelectMode()).toBe(true);
   }));
 
   it('should hide the multi-select toggle while in assign mode', fakeAsync(() => {

@@ -18,6 +18,7 @@ vi.mock('@yumney/ui', async (importOriginal) => {
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin: string = '';
+  readonly scrollMargin: string = '';
   readonly thresholds: ReadonlyArray<number> = [];
 
   // eslint-disable-next-line @typescript-eslint/no-empty-function

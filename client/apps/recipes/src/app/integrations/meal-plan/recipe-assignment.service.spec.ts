@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
-import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
 import { MealPlanApiService } from '../../api';
 import { recipeListItem } from '../../testing/recipe-fixtures';
 import { RecipeAssignmentService } from './recipe-assignment.service';
@@ -17,7 +17,7 @@ describe('RecipeAssignmentService', () => {
   let navigate: ReturnType<typeof vi.fn>;
   let queryParamMap: BehaviorSubject<ParamMap>;
 
-  const setup = (initialParam: string | null = null, apiResponse: ReturnType<typeof of> | ReturnType<typeof throwError> = of({})) => {
+  const setup = (initialParam: string | null = null, apiResponse: Observable<unknown> = of({})) => {
     queryParamMap = new BehaviorSubject(convertToParamMap(initialParam === null ? {} : { assignTo: initialParam }));
     assignRecipe = vi.fn().mockReturnValue(apiResponse);
     navigate = vi.fn();

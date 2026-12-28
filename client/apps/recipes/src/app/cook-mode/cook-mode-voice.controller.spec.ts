@@ -2,6 +2,7 @@ import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
 import { ChatMessageDispatcher, CookingTimerService, VoiceService, type VoiceCommand } from '@yumney/shared/models';
 import { CookModeVoiceController, type CookVoiceActions } from './cook-mode-voice.controller';
 
@@ -15,7 +16,7 @@ describe('CookModeVoiceController', () => {
   let timers: { cancelAll: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn> };
   let transloco: { translate: ReturnType<typeof vi.fn> };
   let dispatcher: { dispatch: ReturnType<typeof vi.fn> };
-  let actions: { [K in keyof CookVoiceActions]: ReturnType<typeof vi.fn> };
+  let actions: { [K in keyof CookVoiceActions]: Mock<CookVoiceActions[K]> };
 
   beforeEach(() => {
     voice = { startListeningWithFallback: vi.fn(), stopSpeaking: vi.fn(), speak: vi.fn() };
