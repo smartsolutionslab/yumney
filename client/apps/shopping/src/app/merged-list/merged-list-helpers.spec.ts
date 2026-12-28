@@ -1,4 +1,5 @@
-import type { AddedItem, MergedShoppingList } from '../api';
+import type { MergedShoppingList } from '../api';
+import { addedItem, itemSource } from '../testing/shopping-fixtures';
 import {
   applyOptimisticAdd,
   expandKey,
@@ -34,46 +35,49 @@ const list: MergedShoppingList = {
   ],
 };
 
+// The API type rules a missing source out; the helpers still guard against one at runtime.
+const missingSource = null as unknown as string;
+
 describe('sourceTranslationKey', () => {
   it('maps "manual" to the manual key', () => {
-    expect(sourceTranslationKey({ source: 'manual', quantity: 1 })).toBe('shopping.sources.manual');
+    expect(sourceTranslationKey(itemSource({ source: 'manual' }))).toBe('shopping.sources.manual');
   });
 
   it('maps "chat" to the manual key', () => {
-    expect(sourceTranslationKey({ source: 'chat', quantity: 1 })).toBe('shopping.sources.manual');
+    expect(sourceTranslationKey(itemSource({ source: 'chat' }))).toBe('shopping.sources.manual');
   });
 
   it('maps null/empty/whitespace source to the manual key', () => {
-    expect(sourceTranslationKey({ source: null, quantity: 1 })).toBe('shopping.sources.manual');
-    expect(sourceTranslationKey({ source: '   ', quantity: 1 })).toBe('shopping.sources.manual');
+    expect(sourceTranslationKey(itemSource({ source: missingSource }))).toBe('shopping.sources.manual');
+    expect(sourceTranslationKey(itemSource({ source: '   ' }))).toBe('shopping.sources.manual');
   });
 
   it('returns null for free-text recipe labels', () => {
-    expect(sourceTranslationKey({ source: 'Pasta Carbonara', quantity: 1 })).toBeNull();
+    expect(sourceTranslationKey(itemSource({ source: 'Pasta Carbonara' }))).toBeNull();
   });
 
   it('is case-insensitive for the well-known cases', () => {
-    expect(sourceTranslationKey({ source: 'MANUAL', quantity: 1 })).toBe('shopping.sources.manual');
+    expect(sourceTranslationKey(itemSource({ source: 'MANUAL' }))).toBe('shopping.sources.manual');
   });
 });
 
 describe('sourceLiteral', () => {
   it('returns the raw source string', () => {
-    expect(sourceLiteral({ source: 'Pasta', quantity: 1 })).toBe('Pasta');
+    expect(sourceLiteral(itemSource({ source: 'Pasta' }))).toBe('Pasta');
   });
 
   it('returns empty string when source is null', () => {
-    expect(sourceLiteral({ source: null, quantity: 1 })).toBe('');
+    expect(sourceLiteral(itemSource({ source: missingSource }))).toBe('');
   });
 });
 
 describe('formatSourceQuantity', () => {
   it('appends the unit when the item has one', () => {
-    expect(formatSourceQuantity({ source: 'manual', quantity: 200 }, list.items[1])).toBe('200 g');
+    expect(formatSourceQuantity(itemSource({ source: 'manual', quantity: 200 }), list.items[1])).toBe('200 g');
   });
 
   it('omits the unit when the item has none', () => {
-    expect(formatSourceQuantity({ source: 'manual', quantity: 6 }, list.items[0])).toBe('6');
+    expect(formatSourceQuantity(itemSource({ source: 'manual', quantity: 6 }), list.items[0])).toBe('6');
   });
 });
 
@@ -89,7 +93,7 @@ describe('expandKey', () => {
 
 describe('applyOptimisticAdd', () => {
   it('merges into an existing item with the same name+unit', () => {
-    const added: AddedItem = { itemName: 'Eggs', quantity: 4, unit: null, category: 'dairy' };
+    const added = addedItem({ itemName: 'Eggs', quantity: 4, unit: null, category: 'dairy' });
 
     const result = applyOptimisticAdd(list, added);
 
@@ -98,7 +102,7 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('appends a new item when no match exists', () => {
-    const added: AddedItem = { itemName: 'Salt', quantity: 1, unit: 'tsp', category: 'pantry' };
+    const added = addedItem({ itemName: 'Salt', quantity: 1, unit: 'tsp', category: 'pantry' });
 
     const result = applyOptimisticAdd(list, added);
 
@@ -107,7 +111,7 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('matches case-insensitively on name', () => {
-    const added: AddedItem = { itemName: 'EGGS', quantity: 2, unit: null, category: 'dairy' };
+    const added = addedItem({ itemName: 'EGGS', quantity: 2, unit: null, category: 'dairy' });
 
     const result = applyOptimisticAdd(list, added);
 
@@ -116,7 +120,7 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('treats different units as distinct items', () => {
-    const added: AddedItem = { itemName: 'Flour', quantity: 1, unit: 'kg', category: 'pantry' };
+    const added = addedItem({ itemName: 'Flour', quantity: 1, unit: 'kg', category: 'pantry' });
 
     const result = applyOptimisticAdd(list, added);
 
@@ -129,7 +133,7 @@ describe('applyOptimisticAdd', () => {
         { itemName: 'Butter', totalQuantity: 0.2, displayQuantity: 0.25, unit: 'kg', category: 'dairy', isBought: false, sources: [] },
       ],
     };
-    const added: AddedItem = { itemName: 'Butter', quantity: 0.11, unit: 'kg', category: 'dairy' };
+    const added = addedItem({ itemName: 'Butter', quantity: 0.11, unit: 'kg', category: 'dairy' });
 
     const result = applyOptimisticAdd(withButter, added);
 
@@ -137,7 +141,7 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('should round a new item up to its purchase step when it is appended', () => {
-    const added: AddedItem = { itemName: 'Onion', quantity: 0.5, unit: 'piece', category: 'produce' };
+    const added = addedItem({ itemName: 'Onion', quantity: 0.5, unit: 'piece', category: 'produce' });
 
     const result = applyOptimisticAdd(list, added);
 
@@ -145,8 +149,10 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('should start over with the new amount when the item was already bought', () => {
-    const bought: MergedShoppingList = { items: [{ ...list.items[0], isBought: true, sources: [{ source: 'manual', quantity: 6 }] }] };
-    const added: AddedItem = { itemName: 'Eggs', quantity: 4, unit: null, category: 'dairy' };
+    const bought: MergedShoppingList = {
+      items: [{ ...list.items[0], isBought: true, sources: [itemSource({ source: 'manual', quantity: 6 })] }],
+    };
+    const added = addedItem({ itemName: 'Eggs', quantity: 4, unit: null, category: 'dairy' });
 
     const result = applyOptimisticAdd(bought, added);
 
@@ -154,7 +160,7 @@ describe('applyOptimisticAdd', () => {
   });
 
   it('handles a null initial list', () => {
-    const added: AddedItem = { itemName: 'Eggs', quantity: 2, unit: null, category: 'dairy' };
+    const added = addedItem({ itemName: 'Eggs', quantity: 2, unit: null, category: 'dairy' });
 
     const result = applyOptimisticAdd(null, added);
 

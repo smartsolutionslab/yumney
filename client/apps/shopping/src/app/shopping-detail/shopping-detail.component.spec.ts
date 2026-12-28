@@ -5,6 +5,7 @@ import { of, throwError, Subject } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ShoppingDetailComponent } from './shopping-detail.component';
 import { ShoppingApiService, ShoppingListDetail } from '../api';
+import { shoppingListItem } from '../testing/shopping-fixtures';
 import { setupTranslocoTesting, ToastService } from '@yumney/shared/models';
 
 const mockDetail: ShoppingListDetail = {
@@ -13,8 +14,8 @@ const mockDetail: ShoppingListDetail = {
   recipeIdentifier: 'recipe-abc',
   createdAt: '2026-03-10T00:00:00Z',
   items: [
-    { name: 'Spaghetti', amount: 400, unit: 'g' },
-    { name: 'Eggs', amount: 4, unit: null },
+    shoppingListItem({ identifier: 'item-1', name: 'Spaghetti', amount: 400, unit: 'g' }),
+    shoppingListItem({ identifier: 'item-2', name: 'Eggs', amount: 4, unit: null, category: 'dairy' }),
   ],
 };
 

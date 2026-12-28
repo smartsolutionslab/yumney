@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { ShoppingCreateComponent } from './shopping-create.component';
 import { RecipeApiService, RecipeDetail, ShoppingApiService, ShoppingListDetail } from '../api';
 import { HttpErrorResponse } from '@angular/common/http';
+import { shoppingListItem } from '../testing/shopping-fixtures';
 import { setupTranslocoTesting } from '@yumney/shared/models';
 
 const mockRecipe: RecipeDetail = {
@@ -27,6 +28,10 @@ const mockRecipe: RecipeDetail = {
     { number: 1, description: 'Cook pasta' },
     { number: 2, description: 'Mix eggs and cheese' },
   ],
+  tags: [],
+  isFavorite: false,
+  rating: null,
+  notes: null,
 };
 
 const mockShoppingListDetail: ShoppingListDetail = {
@@ -35,9 +40,9 @@ const mockShoppingListDetail: ShoppingListDetail = {
   recipeIdentifier: 'recipe-abc',
   createdAt: '2026-03-10T00:00:00Z',
   items: [
-    { name: 'Spaghetti', amount: 400, unit: 'g' },
-    { name: 'Eggs', amount: 4, unit: null },
-    { name: 'Parmesan', amount: 100, unit: 'g' },
+    shoppingListItem({ identifier: 'item-1', name: 'Spaghetti', amount: 400, unit: 'g' }),
+    shoppingListItem({ identifier: 'item-2', name: 'Eggs', amount: 4, unit: null, category: 'dairy' }),
+    shoppingListItem({ identifier: 'item-3', name: 'Parmesan', amount: 100, unit: 'g', category: 'dairy' }),
   ],
 };
 
