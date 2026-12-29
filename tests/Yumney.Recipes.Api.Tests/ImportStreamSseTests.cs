@@ -196,6 +196,18 @@ public class ImportStreamSseTests
 		events.Should().Contain(e => e.Type == "fail" && e.Data == "Extraction failed");
 	}
 
+	[Fact]
+	public async Task ImportStreamAsync_TruncatedLlmOutput_EmitsFailEvent()
+	{
+		var (body, scraper, extraction) = SetupStreamTest("{\"title\":\"Lasa");
+
+		await InvokeImportStreamAsync("https://example.com/recipe", scraper, extraction, body);
+
+		var events = ParseSseEvents(Encoding.UTF8.GetString(body.ToArray()));
+
+		events[^1].Should().Be(new SseEvent("fail", "Extraction failed"));
+	}
+
 	private static (MemoryStream Body, IWebScraper Scraper, IRecipeExtractionService Extraction) SetupStreamTest(
 		string llmOutput)
 	{

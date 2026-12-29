@@ -10,19 +10,20 @@ test.describe('Dashboard — Share Intent (US-124)', () => {
   });
 
   test('should auto-start import when ?url is provided', async ({ authenticatedPage }) => {
-    const dashboard = new DashboardPage(authenticatedPage);
-
-    await authenticatedPage.route('**/api/v1/recipes/import/stream*', (route) =>
+    const importStream = '**/api/v1/recipes/import/stream*';
+    await authenticatedPage.route(importStream, (route) =>
       route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
-        body: 'event: status\ndata: Fetching page...\n\n',
+        body: 'event: fail\ndata: Extraction failed\n\n',
       }),
     );
+    const importRequest = authenticatedPage.waitForRequest(importStream);
 
     await authenticatedPage.goto('/dashboard?url=https://example.com/recipe');
 
-    await expect(dashboard.importStatusMessage).toBeVisible({ timeout: 5_000 });
+    const requestedUrl = new URL((await importRequest).url());
+    expect(requestedUrl.searchParams.get('url')).toBe('https://example.com/recipe');
   });
 
   test('should extract URL from ?text query param', async ({ authenticatedPage }) => {

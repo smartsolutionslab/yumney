@@ -92,6 +92,7 @@ public static partial class RecipesEndpoints
 
 		var buffer = new StringBuilder();
 		var detector = new StreamingJsonFieldDetector();
+		string recipeJson;
 		try
 		{
 			await foreach (var chunk in extraction.StreamExtractAsync(content, cancellationToken))
@@ -113,6 +114,8 @@ public static partial class RecipesEndpoints
 					await WriteSseEventAsync(SseEvent.Field, payload);
 				}
 			}
+
+			recipeJson = CompactJson(LlmResponseParser.ExtractJson(buffer.ToString()));
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -125,8 +128,7 @@ public static partial class RecipesEndpoints
 			return;
 		}
 
-		var json = CompactJson(LlmResponseParser.ExtractJson(buffer.ToString()));
-		await WriteSseEventAsync(SseEvent.Done, json);
+		await WriteSseEventAsync(SseEvent.Done, recipeJson);
 	}
 
 	private static void MapImportEndpoints(RouteGroupBuilder group)

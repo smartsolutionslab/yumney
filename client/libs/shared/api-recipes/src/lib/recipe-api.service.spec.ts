@@ -2,6 +2,7 @@ import { ReadableStream } from 'node:stream/web';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom, toArray } from 'rxjs';
 import { RecipeApiService } from './recipe-api.service';
 import type { ImportRecipeRequest } from './import-recipe-request';
 import type { ImportRecipeResponse } from './import-recipe-response';
@@ -365,6 +366,38 @@ describe('RecipeApiService', () => {
 
       const doneEvent = received.find((evt) => evt.type === 'done');
       expect(doneEvent).toBeDefined();
+    });
+
+    it('should connect again when the stream ends without a result', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(makeFakeFetchResponse(['event: status\ndata: Fetching page...\n\n']))
+        .mockResolvedValueOnce(makeFakeFetchResponse(['event: done\ndata: {"title":"Carbonara"}\n\n']));
+
+      const received = await firstValueFrom(service.importRecipeStream('https://example.com/recipe').pipe(toArray()));
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(received.map((event) => event.type)).toEqual(['status', 'done']);
+    });
+
+    it('should report a lost connection when the second stream ends without a result too', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => makeFakeFetchResponse(['event: status\ndata: a\n\n']));
+
+      const result = firstValueFrom(service.importRecipeStream('https://example.com/recipe').pipe(toArray()));
+
+      await expect(result).rejects.toMatchObject({ status: 502, statusText: 'Connection lost' });
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not connect again when the server reports a failure', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => makeFakeFetchResponse(['event: fail\ndata: Extraction failed\n\n']));
+
+      const received = await firstValueFrom(service.importRecipeStream('https://example.com/recipe').pipe(toArray()));
+
+      expect(received.map((event) => event.type)).toEqual(['fail']);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

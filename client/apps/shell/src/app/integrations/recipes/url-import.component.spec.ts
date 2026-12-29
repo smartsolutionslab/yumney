@@ -220,6 +220,19 @@ describe('UrlImportComponent', () => {
     expect(component.form.controls.url.value).toBe('');
   }));
 
+  it('should drop the text of a lost connection when the import starts over', () => {
+    const events = new Subject<ImportStreamEvent>();
+    recipeApiMock.importRecipeStream.mockReturnValue(events);
+    component.form.controls.url.setValue('https://example.com/recipe');
+    component.onSubmit();
+
+    events.next({ type: 'chunk', data: 'first ' });
+    events.next({ type: 'status', data: 'Fetching page...' });
+    events.next({ type: 'chunk', data: 'second' });
+
+    expect(component.streamingChunks()).toBe('second');
+  });
+
   it('should emit unreachable error key on 502 from the stream', fakeAsync(() => {
     recipeApiMock.importRecipeStream.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 502, statusText: 'Connection failed' })),

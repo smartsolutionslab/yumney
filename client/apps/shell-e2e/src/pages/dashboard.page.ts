@@ -12,7 +12,6 @@ export class DashboardPage {
   readonly recipePreview: Locator;
   readonly successBanner: Locator;
   readonly errorBanner: Locator;
-  readonly importStatusMessage: Locator;
   readonly fetchingMessage: Locator;
   readonly previewSaveButton: Locator;
 
@@ -30,7 +29,6 @@ export class DashboardPage {
     this.errorBanner = page.locator('[role="alert"]');
     // Surfaced by the import-stream SSE handler while the request is in
     // flight ("Fetching page…", "Extracting recipe…", etc.).
-    this.importStatusMessage = page.getByText(/fetching|extracting|loading/i);
     this.fetchingMessage = page.getByText(/fetching|extracting/i);
     // Save button inside the recipe-preview — scoped to avoid colliding
     // with other .save-btn instances elsewhere on the dashboard.
