@@ -37,6 +37,9 @@ export class RecipeApiService {
 
   private static readonly SSE_TIMEOUT_MS = 60_000;
 
+  // A restarting server drops its open streams; another instance can take over.
+  private static readonly SSE_MAX_CONNECTIONS = 2;
+
   importRecipeStream(url: string): Observable<ImportStreamEvent> {
     return new Observable((subscriber) => {
       const abortController = new AbortController();
@@ -55,7 +58,7 @@ export class RecipeApiService {
         subscriber.error(new HttpErrorResponse({ status: 504, statusText: 'Import timed out' }));
       }, RecipeApiService.SSE_TIMEOUT_MS);
 
-      this.fetchSseStream(url, abortController, subscriber).finally(() => clearTimeout(timeout));
+      this.streamImport(url, abortController, subscriber).finally(() => clearTimeout(timeout));
 
       return () => {
         clearTimeout(timeout);
@@ -64,11 +67,29 @@ export class RecipeApiService {
     });
   }
 
-  private async fetchSseStream(
+  private async streamImport(
     url: string,
     abortController: AbortController,
     subscriber: import('rxjs').Subscriber<ImportStreamEvent>,
   ): Promise<void> {
+    for (let connection = 1; connection <= RecipeApiService.SSE_MAX_CONNECTIONS; connection++) {
+      const body = await this.openSseStream(url, abortController, subscriber);
+      if (!body) return;
+
+      const finished = await this.readSseBody(body, abortController, subscriber);
+      if (finished || abortController.signal.aborted) return;
+    }
+
+    // Same family as a failed connection: surface as 502 so consumers route
+    // it through the unreachable error mapping.
+    subscriber.error(new HttpErrorResponse({ status: 502, statusText: 'Connection lost' }));
+  }
+
+  private async openSseStream(
+    url: string,
+    abortController: AbortController,
+    subscriber: import('rxjs').Subscriber<ImportStreamEvent>,
+  ): Promise<ReadableStream<Uint8Array> | null> {
     const headers = { Accept: 'text/event-stream' };
     const { signal } = abortController;
 
@@ -81,22 +102,23 @@ export class RecipeApiService {
         // any response). Lets mapHttpError pick the unreachable message.
         subscriber.error(new HttpErrorResponse({ status: 502, statusText: 'Connection failed' }));
       }
-      return;
+      return null;
     }
 
     if (!response.ok || !response.body) {
       subscriber.error(new HttpErrorResponse({ status: response.status, statusText: response.statusText }));
-      return;
+      return null;
     }
 
-    await this.readSseBody(response.body, abortController, subscriber);
+    return response.body;
   }
 
+  /** Whether the stream delivered its result; false when it ended or broke before that. */
   private async readSseBody(
     body: ReadableStream<Uint8Array>,
     abortController: AbortController,
     subscriber: import('rxjs').Subscriber<ImportStreamEvent>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -110,7 +132,7 @@ export class RecipeApiService {
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) return false;
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
@@ -121,19 +143,11 @@ export class RecipeApiService {
           await reader.cancel();
           abortController.abort();
           subscriber.complete();
-          return;
+          return true;
         }
       }
-
-      abortController.abort();
-      subscriber.complete();
     } catch {
-      if (!abortController.signal.aborted) {
-        // Stream broke after we'd started reading. Same family as the
-        // pre-response failure above: surface as 502 so consumers route it
-        // through the unreachable error mapping.
-        subscriber.error(new HttpErrorResponse({ status: 502, statusText: 'Connection lost' }));
-      }
+      return false;
     }
   }
 

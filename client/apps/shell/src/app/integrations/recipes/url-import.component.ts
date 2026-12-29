@@ -73,6 +73,8 @@ export class UrlImportComponent {
     switch (event.type) {
       case 'status':
         this.streamingStatus.set(event.data);
+        // A status comes before any text, so text shown here is from a lost connection.
+        this.streamingChunks.set('');
         break;
       case 'chunk':
         this.streamingChunks.update((prev) => prev + event.data);
