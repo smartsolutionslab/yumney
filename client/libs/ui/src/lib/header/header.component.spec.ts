@@ -57,7 +57,7 @@ describe('HeaderComponent', () => {
     };
 
     themeMock = {
-      theme: computed(() => theme()),
+      theme,
       toggle: vi.fn(),
     };
 
