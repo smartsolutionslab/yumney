@@ -115,7 +115,7 @@ export class DashboardComponent implements OnInit {
       void this.router.navigate([ROUTES.recipes.list], { queryParams });
       return;
     }
-    this.shouldExpandImport.set(true);
+    this.importPanel()?.expand();
   }
 
   onRecipeSaved(payload: { identifier: string; title: string }): void {

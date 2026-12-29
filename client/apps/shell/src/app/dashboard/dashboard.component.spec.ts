@@ -565,6 +565,18 @@ describe('DashboardComponent', () => {
     expect(isImportSectionExpanded(fixture)).toBe(true);
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
+
+  it('should expand the import section again when it was closed after a quick action', () => {
+    const toggle = fixture.nativeElement.querySelector('[data-testid="import-toggle"]');
+    component.onQuickAction('try_something_new');
+    expect(isImportSectionExpanded(fixture)).toBe(true);
+    toggle.click();
+    expect(isImportSectionExpanded(fixture)).toBe(false);
+
+    component.onQuickAction('try_something_new');
+
+    expect(isImportSectionExpanded(fixture)).toBe(true);
+  });
 });
 
 describe('DashboardComponent – Share Intent', () => {
