@@ -6,7 +6,8 @@ name: Mutation Testing
 #
 # The `Mutation Gate` job runs on every pull request so branch protection can
 # require it: without the label it passes and says so; with the label it
-# fails when any backend project drops below its `break` threshold.
+# fails when a backend project or the frontend drops below its `break`
+# threshold.
 on:
   pull_request:
     branches: [main, develop]
@@ -147,14 +148,8 @@ jobs:
         run: yarn install --immutable
 
       - name: Run StrykerJS
-        # StrykerJS + Vitest currently throws "Cannot destructure property
-        # 'moduleGraph' of 'project.server' as it is undefined" during the
-        # initial dry run on this project — known interop issue between
-        # @stryker-mutator/vitest-runner and recent Vitest versions, not
-        # a real threshold breach. Run advisory until the upstream
-        # incompatibility is resolved (or we pin a working pair). Backend
-        # gating is unaffected.
-        continue-on-error: true
+        # Exits non-zero below the `break` threshold in stryker.config.json,
+        # like the backend projects.
         run: npx stryker run
 
       - name: Upload HTML report
@@ -177,21 +172,22 @@ jobs:
     name: Mutation Gate
     runs-on: ubuntu-latest
     if: always() && github.event_name == 'pull_request'
-    needs: [backend]
+    needs: [backend, frontend]
 
     steps:
-      - name: Check backend mutation results
+      - name: Check mutation results
         env:
           LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'mutation') }}
           BACKEND_RESULT: ${{ needs.backend.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
         run: |
           if [ "$LABELED" != "true" ]; then
             echo "No \`mutation\` label: mutation tests not run, gate passes." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "Backend mutation result: $BACKEND_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$BACKEND_RESULT" != "success" ]; then
-            echo "::error::Backend mutation testing did not succeed ($BACKEND_RESULT): a project is below its break threshold in stryker-config.json, or a job failed."
+          echo "Mutation results: backend $BACKEND_RESULT, frontend $FRONTEND_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BACKEND_RESULT" != "success" ] || [ "$FRONTEND_RESULT" != "success" ]; then
+            echo "::error::Mutation testing did not succeed (backend: $BACKEND_RESULT, frontend: $FRONTEND_RESULT): a score is below its break threshold, or a job failed."
             exit 1
           fi
 
@@ -292,7 +288,7 @@ jobs:
             }
 
             body += '\n> **Thresholds:** 🟢 ≥ 80% | 🟡 ≥ 60% | 🔴 < 60%\n';
-            body += '> Per-project `break` thresholds in `stryker-config.json` gate the matrix cells; branch protection requires `Mutation Gate`, so a labeled PR with low scores cannot merge.\n';
+            body += '> Per-project `break` thresholds in the Stryker configs gate the jobs; branch protection requires `Mutation Gate`, so a labeled PR with low scores cannot merge.\n';
 
             // Find existing comment to update
             const { data: comments } = await github.rest.issues.listComments({

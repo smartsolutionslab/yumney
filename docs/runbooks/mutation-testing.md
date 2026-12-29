@@ -12,9 +12,10 @@ A failing mutation gate is a louder signal than a coverage gate — coverage jus
 | Shared (libraries) | 85 | 75 | **75** |
 | Application | 75 | 60 | **60** |
 | Infrastructure | 60 | 45 | 0 (advisory — replays + EF + Wolverine paths are hard to mutate cleanly) |
-| Api | 65 | 50 | 5–15 (advisory — minimal logic, most behaviour delegated to handlers) |
+| Frontend (shell) | 80 | 60 | **60** |
+| Api | 65 | 50 | 5–45 (advisory — minimal logic, most behaviour delegated to handlers) |
 
-Targets match the issue #467 proposal. The Domain and Application targets are blocking; Infrastructure/Api stay advisory until we have a deterministic mutation strategy for the bus/handler dispatch layers.
+Targets match the issue #467 proposal. The Domain, Shared, Application and frontend targets are blocking; Infrastructure/Api stay advisory until we have a deterministic mutation strategy for the bus/handler dispatch layers.
 
 ## Current state vs. targets
 
@@ -39,12 +40,12 @@ Every Domain, Shared and Application project now gates at its layer's low target
 
 ## How to enforce
 
-Mutation testing is too expensive for every PR, so the backend matrix runs on a PR only when it carries the `mutation` label (plus weekly and on dispatch). The `Mutation Gate` job runs on every PR and is the one status branch protection requires:
+Mutation testing is too expensive for every PR, so it runs on a PR only when it carries the `mutation` label (plus weekly and on dispatch). The `Mutation Gate` job runs on every PR and is the one status branch protection requires:
 
 | PR | `Mutation Gate` |
 |---|---|
 | without the `mutation` label | passes; the job summary says the tests were not run |
-| with the label, every project at or above `break` | passes |
+| with the label, every backend project and the frontend at or above `break` | passes |
 | with the label, a project below `break` (or a job failed) | fails, so the PR cannot merge |
 
 To turn it on: GitHub → repo **Settings** → **Branches** → rule for `develop` → **Status checks** → add `Mutation Gate` as required. Label a PR `mutation` when it touches Domain, Shared or Application code whose tests matter.
@@ -64,5 +65,5 @@ Don't raise `break` aggressively to "force" coverage work — a build that fails
 
 ## What this policy does NOT enforce
 
-- **Mutation testing on the frontend.** StrykerJS + Vitest has a known destructure bug that we hit; the workflow runs the JS suite advisory-only (see comment in the workflow). Re-enable when [stryker-mutator/stryker-js#X] lands.
+- **Mutation testing of the other frontend apps and libs.** `client/stryker.config.json` covers `apps/shell` only.
 - **Per-file targets.** Stryker supports `mutate` patterns to scope coverage to specific files; we use whole-project breaks today. Per-file granularity is a follow-up if specific hot paths need stronger guarantees.
